@@ -605,7 +605,7 @@ function WebRelayCard() {
   return (
     <>
       <p class="muted">
-        On iPhone and iPad, Safari blocks a few services — Hardcover, Audible listings and Goodreads — unless they go through a small relay in your
+        On iPhone and iPad, Safari blocks a few services — Hardcover and Audible listings — unless they go through a small relay in your
         Supabase project. Everything else (TorBox, Real-Debrid, Audiobookshelf over https, free sources) works directly.
       </p>
       <div class="set-row">

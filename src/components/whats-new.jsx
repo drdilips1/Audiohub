@@ -49,6 +49,11 @@ const STEPS = [
     text: 'Type “sleep” or “folders” at the top of Settings and only the matching settings show. On a book page each source has its results in its own box, the audio files sit beside the ebook files, and ♡ is next to 👍 / 👎. Press and hold → Play works for books from Audible and Home’s lists too.',
   },
   {
+    icon: 'bolt',
+    title: 'Fewer wasted requests',
+    text: 'When Goodreads, Apple Books or Hardcover say no, the app leaves them alone for a while instead of asking again and again, and keeps their answers so the same book isn’t looked up twice. Pages load a little faster, and ratings still come from Audible meanwhile.',
+  },
+  {
     icon: 'book',
     title: 'Send to Kindle from any e-mail',
     text: 'Not just Gmail: Outlook, iCloud, Yahoo, Fastmail and others are filled in by themselves, or enter your own mail server. When finding an ebook for Live text, every source shows its best three, with covers.',
