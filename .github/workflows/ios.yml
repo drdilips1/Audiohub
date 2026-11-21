@@ -5,9 +5,8 @@ name: AudioYam iPhone app
 # here by Capacitor (`cap add ios`), so nothing iOS-specific lives in the repo. The Android-only
 # plugins (InkwellPlayer, InkwellTts, …) are absent on iOS and the app uses its web paths for those.
 on:
-  push:
-    paths:
-      - '.github/workflows/ios.yml'
+  # Started by hand only (Actions → AudioYam iPhone app → Run workflow): every run publishes an
+  # iPhone release and updates the AltStore source, so a push must never start one by itself.
   workflow_dispatch:
 
 permissions:
