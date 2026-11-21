@@ -259,6 +259,27 @@ export function Library() {
           <h1 class="screen-title">Library</h1>
         )}
         <div class="library-head-actions">
+          {/* Your own files and folders on the phone: their books, Add folder, Rescan.
+              No folder chosen yet: choose one now. */}
+          {localSrc.available && (
+            <button
+              class="icon-btn glass"
+              aria-label="Your files and folders on this phone"
+              title="Your files and folders on this phone"
+              onClick={async () => {
+                const show = () => (libView.set((v) => ({ ...v, tab: 'audio', where: 'phone', open: true })), window.scrollTo(0, 0));
+                if (localSrc.connected()) return show();
+                try {
+                  await localSrc.addFolder();
+                  show();
+                } catch (e) {
+                  if (!/no folder chosen|cancelled/i.test(e.message)) toast(e.message);
+                }
+              }}
+            >
+              <Icon name="folder" size={19} />
+            </button>
+          )}
           <button
             class={'icon-btn glass' + (finding ? ' active' : '')}
             onClick={() => {
@@ -300,7 +321,7 @@ export function Library() {
       ) : (
         <>
       {!detail ? (
-        <LibraryHome groups={groups} stats={stats} openTab={openTab} />
+        <LibraryHome groups={groups} stats={stats} openTab={openTab} openPhone={localSrc.available ? () => (libView.set((v) => ({ ...v, tab: 'audio', where: 'phone', open: true })), window.scrollTo(0, 0)) : null} />
       ) : (
         <>
       <div class="segmented scroll lib-tabs">
@@ -477,7 +498,7 @@ function ListView({ items, prog }) {
 }
 
 /** Run a phone-books action with a busy flag and a short result toast. */
-function usePhoneRun() {
+export function usePhoneRun() {
   const [busy, setBusy] = useState('');
   const run = (label, fn) => async () => {
     setBusy(label);
@@ -495,12 +516,12 @@ function usePhoneRun() {
 }
 
 /** Choose folder / Add EPUB or PDF files / Rescan. */
-function PhoneButtons({ busy, run }) {
+export function PhoneButtons({ busy, run }) {
   const cfg = useStore(localSrc.localCfg);
   return (
     <div class="phone-actions">
       <button class="btn primary" disabled={!!busy} onClick={run('add', localSrc.addFolder)}>
-        {busy === 'add' ? <span class="spinner" /> : <Icon name="plus" size={16} />} {cfg.folders.length ? 'Add folder' : 'Choose folder'}
+        {busy === 'add' ? <span class="spinner" /> : <Icon name="plus" size={16} />} {localSrc.isIos ? 'Add folder / audiobooks' : cfg.folders.length ? 'Add folder' : 'Choose folder'}
       </button>
       <button class="btn secondary" disabled={!!busy} onClick={run('files', localSrc.pickBooks)}>
         {busy === 'files' ? <span class="spinner" /> : <Icon name="book" size={16} />} Add EPUB / PDF
@@ -569,14 +590,16 @@ function PhoneEmpty() {
   if (!localSrc.available)
     return (
       <Empty icon="library" title="Books on your phone">
-        Audiobooks and ebooks (EPUB, PDF) already on the phone show here in the Android app.
+        Audiobooks and ebooks (EPUB, PDF) already on the phone show here in the Android and iPhone apps.
       </Empty>
     );
   return (
     <Empty icon="library" title={localSrc.connected() ? 'No books found' : 'Books on your phone'}>
       {localSrc.connected()
         ? 'Nothing playable in your chosen folders yet.'
-        : 'Choose the folder where your audiobooks and ebooks are (e.g. Audiobooks or Books), or add single EPUB / PDF files. They play and open straight from the phone, no internet needed.'}
+        : localSrc.isIos
+          ? 'Put audiobooks and ebooks in the Files app → On My iPhone → AudioYam (a folder per book), or tap Add folder / Add files to copy them in. They play straight from the phone, no internet needed.'
+          : 'Choose the folder where your audiobooks and ebooks are (e.g. Audiobooks or Books), or add single EPUB / PDF files. They play and open straight from the phone, no internet needed.'}
       <PhoneButtons busy={busy} run={run} />
     </Empty>
   );
@@ -599,6 +622,7 @@ async function remove(book, tab) {
   forgetBook(book.uid);
   if (book.kind === 'text') forgetEbook(book.uid);
   if (book.imported) await localSrc.removeImported(book.uid);
+  else if (book.source === 'loc') localSrc.hideBook(book.uid); // its file stays; a rescan leaves it out
   toast(`Removed "${book.title}"`);
 }
 

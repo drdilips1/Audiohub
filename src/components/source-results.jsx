@@ -40,7 +40,7 @@ async function saveToDownloads(link, name, format) {
 }
 import { shareEbook } from '../lib/kindle.js';
 
-const LABEL = { torbox: 'TorBox', realdebrid: 'Real-Debrid' };
+const LABEL = { torbox: 'TorBox', realdebrid: 'Real-Debrid', alldebrid: 'AllDebrid', premiumize: 'Premiumize', debridlink: 'Debrid-Link' };
 
 // ---- what's ready right now, for the book page's "Available" row --------------
 // Results that play at once (cached in your debrid, or ready in your account) and
@@ -146,7 +146,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const count = sourceAddons().length;
   const provider = cloud.preferredProvider(st.debridPreferred);
   // Every connected service, preferred one first.
-  const providers = [provider, cloud.tbConnected() && 'torbox', cloud.rdConnected() && 'realdebrid'].filter((p, i, a) => p && a.indexOf(p) === i);
+  const providers = cloud.connectedProviders(st.debridPreferred);
 
   const lastQuery = useRef(query);
   const mounted = useRef(true);
@@ -237,7 +237,16 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
           <span>{name}</span>
           <small>{groups.length}</small>
         </div>
-        <div class="src-list">{(more ? groups : topOf(groups)).map(item)}</div>
+        {/* A heading per source (AudiobookBay, Knaben…), its results under it. */}
+        {bySource(more ? groups : topOf(groups)).map(([src, gs]) => (
+          <div class="src-group" key={src}>
+            <div class="src-group-head">
+              <span>{sourceLabel(src) || 'Other'}</span>
+              <small>{gs.length} {gs.length === 1 ? 'result' : 'results'}</small>
+            </div>
+            <div class="src-list">{gs.map(item)}</div>
+          </div>
+        ))}
         {groups.length > topOf(groups).length && (
           <button class="src-more" onClick={() => setMore(!more)}>
             {more ? (
@@ -989,6 +998,17 @@ function topOf(groups) {
     }
   }
   return top;
+}
+
+/** Results by source, in order of each source's best result: [[name, groups]]. */
+function bySource(groups) {
+  const out = new Map();
+  for (const g of groups) {
+    const name = g.items[0]?.addon || '';
+    if (!out.has(name)) out.set(name, []);
+    out.get(name).push(g);
+  }
+  return [...out];
 }
 
 /** Which sources the hidden results come from ("from AudiobookBay, Knaben AudioBooks"). */

@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
 import { Native as Files, available as files, saveTextFile } from '../sources/local.js';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { nav } from '../lib/nav.js';
+import { MORE } from '../sources/moredebrid.js';
+import { smtpFor, knownServer } from '../lib/smtp.js';
+import { usenetCfg, easynewsSearch, searchIndexer, apiBase } from '../sources/usenet.js';
+import * as localSrc from '../sources/local.js';
+import { PhoneButtons, usePhoneRun } from './Library.jsx';
 import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
 import { toast, AskButton, clearRowCache } from '../components/common.jsx';
@@ -30,16 +37,21 @@ import { pickTorrentFile } from '../lib/torrentfile.js';
 // Which sections are open; kept while the app runs so going back to Settings keeps them.
 const openSections = new Set();
 
-/** A settings group that stays collapsed until you tap its title. */
-function Section({ icon, title, children }) {
-  const [open, setOpen] = useState(openSections.has(title));
+// What's typed in Settings' search box: every section opens, and only matching settings show.
+const SearchCtx = createContext('');
+
+/** A settings group that stays collapsed until you tap its title (or a search finds it). */
+function Section({ icon, title, keys = '', children }) {
+  const searching = !!useContext(SearchCtx);
+  const [opened, setOpen] = useState(openSections.has(title));
+  const open = searching || opened;
   const toggle = () => {
     if (open) openSections.delete(title);
     else openSections.add(title);
     setOpen(!open);
   };
   return (
-    <section class={'set-section' + (open ? ' open' : '')}>
+    <section class={'set-section' + (open ? ' open' : '')} data-keys={`${title} ${keys}`}>
       <button class="set-head" aria-expanded={open} onClick={toggle}>
         <Icon name={icon} size={20} />
         <span>{title}</span>
@@ -47,6 +59,196 @@ function Section({ icon, title, children }) {
       </button>
       {open && <div class="set-card">{children}</div>}
     </section>
+  );
+}
+
+/**
+ * Usenet: Easynews (plays straight from it with your sign-in) and Newznab indexers (NZBgeek,
+ * NinjaCentral, Treasure Maps…: their NZBs go to TorBox's Usenet downloader). Kept on this phone.
+ */
+function UsenetCard() {
+  const u = useStore(usenetCfg);
+  const [en, setEn] = useState({ user: '', pass: '' });
+  const [ix, setIx] = useState({ name: '', url: '', apikey: '' });
+  const [busy, setBusy] = useState('');
+  const enSaved = !!(u.easynews?.user && u.easynews?.pass);
+  return (
+    <>
+      <p class="muted">Usenet results show on a book's page next to your other sources. Every language is kept (German books too).</p>
+      <b class="set-sub">Easynews</b>
+      {enSaved ? (
+        <div class="set-row">
+          <div>
+            <b>{u.easynews.user}</b>
+            <small>Signed in — Easynews books play straight away</small>
+          </div>
+          <button class="pill danger small" onClick={() => usenetCfg.set((c) => ({ ...c, easynews: { user: '', pass: '' } }))}>
+            Remove
+          </button>
+        </div>
+      ) : (
+        <form
+          class="set-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy('en');
+            const prev = usenetCfg.get().easynews;
+            usenetCfg.set((c) => ({ ...c, easynews: { user: en.user.trim(), pass: en.pass } }));
+            try {
+              await easynewsSearch('audiobook', { limit: 5, timeout: 30000 });
+              setEn({ user: '', pass: '' });
+              toast('Easynews connected');
+            } catch (err) {
+              // Only a refused sign-in undoes it; a slow answer keeps it (searches wait longer).
+              if (err.status === 401 || err.status === 403 || /HTTP 40[13]/.test(err.message || '')) {
+                usenetCfg.set((c) => ({ ...c, easynews: prev }));
+                toast('Easynews rejected that username or password');
+              } else {
+                setEn({ user: '', pass: '' });
+                toast(`Saved — Easynews didn't answer the test in time (${err.message}); book pages will try again`);
+              }
+            } finally {
+              setBusy('');
+            }
+          }}
+        >
+          <input value={en.user} placeholder="Easynews username" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setEn({ ...en, user: e.currentTarget.value })} />
+          <input type="password" value={en.pass} placeholder="Easynews password" onInput={(e) => setEn({ ...en, pass: e.currentTarget.value })} />
+          <button class="btn primary" disabled={busy === 'en' || !en.user.trim() || !en.pass}>
+            {busy === 'en' ? <span class="spinner" /> : <Icon name="link" size={16} />} Connect Easynews
+          </button>
+        </form>
+      )}
+
+      <b class="set-sub">Indexers (Newznab)</b>
+      {(u.indexers || []).map((x, i) => (
+        <div class="set-row">
+          <div>
+            <b>{x.name || apiBase(x.url)}</b>
+            <small>{apiBase(x.url)} · NZBs go to your TorBox</small>
+          </div>
+          <button class="icon-btn" aria-label={`Remove ${x.name}`} onClick={() => usenetCfg.set((c) => ({ ...c, indexers: c.indexers.filter((_, j) => j !== i) }))}>
+            <Icon name="trash" size={18} />
+          </button>
+        </div>
+      ))}
+      <div class="chips">
+        {[
+          ['NZBgeek', 'https://api.nzbgeek.info'],
+          ['NinjaCentral', 'https://ninjacentral.co.za'],
+          ['Treasure Maps', ''],
+        ].map(([name, url]) => (
+          <button type="button" class="pill small" onClick={() => setIx({ ...ix, name, url: url || ix.url })}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <form
+        class="set-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const entry = { name: ix.name.trim() || apiBase(ix.url).replace(/^https?:\/\//, ''), url: apiBase(ix.url), apikey: ix.apikey.trim() };
+          setBusy('ix');
+          try {
+            await searchIndexer(entry, 'book');
+            usenetCfg.set((c) => ({ ...c, indexers: [...(c.indexers || []).filter((y) => apiBase(y.url) !== entry.url), entry] }));
+            setIx({ name: '', url: '', apikey: '' });
+            toast(`${entry.name} added`);
+          } catch (err) {
+            toast(`${entry.name} didn't answer: ${err.message}`);
+          } finally {
+            setBusy('');
+          }
+        }}
+      >
+        <input value={ix.name} placeholder="Name, e.g. NZBgeek" onInput={(e) => setIx({ ...ix, name: e.currentTarget.value })} />
+        <input value={ix.url} placeholder="Indexer address (its API page shows it)" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setIx({ ...ix, url: e.currentTarget.value })} />
+        <input type="password" value={ix.apikey} placeholder="API key" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setIx({ ...ix, apikey: e.currentTarget.value })} />
+        <button class="btn primary" disabled={busy === 'ix' || !ix.url.trim() || !ix.apikey.trim()}>
+          {busy === 'ix' ? <span class="spinner" /> : <Icon name="plus" size={16} />} Add indexer
+        </button>
+      </form>
+      <p class="muted small">Indexer results are sent to TorBox's Usenet downloader (connect TorBox above), then play like any TorBox book.</p>
+    </>
+  );
+}
+
+/**
+ * An addon that asks for your own details (an addon on your own server that needs your sign-in):
+ * entered here, kept on this device (and your synced devices), sent with its searches.
+ */
+function AddonDetails({ a }) {
+  const fields = a.manifest.userConfig.fields;
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState(() => ({ ...(a.config || {}) }));
+  const filled = fields.some((f) => String(a.config?.[f.key] || '').trim());
+  const save = () => {
+    addons.set((list) => list.map((x) => (x.manifest?.id === a.manifest.id ? { ...x, config: Object.fromEntries(fields.map((f) => [f.key, String(v[f.key] || '').trim()])) } : x)));
+    setOpen(false);
+    toast('Saved — used for its next searches');
+  };
+  return (
+    <div class="addon-details">
+      <button class="pill small" onClick={() => setOpen(!open)}>
+        <Icon name="user" size={14} /> {filled ? 'Your details ✓' : 'Your details'}
+      </button>
+      {open && (
+        <div class="set-form">
+          {a.manifest.userConfig.note && <p class="muted small">{a.manifest.userConfig.note}</p>}
+          {fields.map((f) => (
+            <input type={f.secret ? 'password' : 'text'} value={v[f.key] || ''} placeholder={f.label} autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setV({ ...v, [f.key]: e.currentTarget.value })} />
+          ))}
+          <button class="btn primary" onClick={save}>
+            Save
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Your own audiobook / ebook files: the folders the app reads, and adding more (also in Library). */
+function PhoneFilesCard() {
+  const cfg = useStore(localSrc.localCfg);
+  const [busy, run] = usePhoneRun();
+  if (!localSrc.available) return <p class="muted">Audiobooks and ebooks already on the phone are played from the Android and iPhone apps.</p>;
+  const books = cfg.books || [];
+  const au = books.filter((b) => b.kind !== 'text').length;
+  return (
+    <>
+      <p class="muted">
+        {localSrc.isIos
+          ? 'Your own audiobooks and ebooks: put them in the Files app → On My iPhone → AudioYam (a folder per book), or add them here. They play straight from the phone.'
+          : 'Your own audiobooks and ebooks: choose the folder they’re in (e.g. Audiobooks or Download), or add single EPUB / PDF files. They play straight from the phone.'}
+      </p>
+      {cfg.folders.length > 0 && (
+        <div class="set-row">
+          <div>
+            <b>{cfg.folders.map((f) => f.name).join(', ')}</b>
+            <small>
+              {au} audiobook{au === 1 ? '' : 's'} · {books.length - au} ebook{books.length - au === 1 ? '' : 's'}
+            </small>
+          </div>
+          <button
+            class="pill small"
+            onClick={() =>
+              import('./Library.jsx').then((m) => {
+                m.libView.set((v) => ({ ...v, tab: 'audio', where: 'phone', open: true }));
+                nav.tab('library');
+              })
+            }
+          >
+            Show them
+          </button>
+        </div>
+      )}
+      <PhoneButtons busy={busy} run={run} />
+      {(cfg.hidden || []).length > 0 && (
+        <button class="link-btn" onClick={run('unhide', localSrc.unhideAll)}>
+          Bring back {cfg.hidden.length} deleted book{cfg.hidden.length === 1 ? '' : 's'} (their files are still in the folder)
+        </button>
+      )}
+    </>
   );
 }
 
@@ -1202,6 +1404,7 @@ function AddonsCard() {
           <button class="icon-btn" aria-label="Remove addon" onClick={() => addonSrc.uninstall(a.manifest.id)}>
             <Icon name="trash" size={18} />
           </button>
+          {a.manifest.userConfig?.fields?.length > 0 && <AddonDetails a={a} />}
         </div>
       ))}
       <form
@@ -1304,8 +1507,11 @@ function MetadataCard() {
 
 function PreferredDebrid() {
   const st = useStore(settings);
-  const d = useStore(debrid);
-  if (!d.torbox || !d.realdebrid) return null;
+  useStore(debrid);
+  // Two or more services connected: which one Add / Play uses.
+  const list = [['torbox', 'TorBox'], ['realdebrid', 'Real-Debrid'], ...Object.entries(MORE).map(([p, m]) => [p, m.name])].filter(([p]) => cloud.connectedProviders(p).includes(p));
+  if (list.length < 2) return null;
+  const current = cloud.preferredProvider(st.debridPreferred);
   return (
     <Section icon="cloud" title="Default debrid">
       <div class="set-row">
@@ -1314,11 +1520,8 @@ function PreferredDebrid() {
           <small>Source addon results go to this service</small>
         </div>
         <div class="chips">
-          {[
-            ['torbox', 'TorBox'],
-            ['realdebrid', 'Real-Debrid'],
-          ].map(([k, label]) => (
-            <button class={'pill small' + (st.debridPreferred === k ? ' active' : '')} onClick={() => settings.patch({ debridPreferred: k })}>
+          {list.map(([k, label]) => (
+            <button class={'pill small' + (current === k ? ' active' : '')} onClick={() => settings.patch({ debridPreferred: k })}>
               {label}
             </button>
           ))}
@@ -1328,16 +1531,77 @@ function PreferredDebrid() {
   );
 }
 
+// Things looked for in Settings that live elsewhere in the app: a way there.
+const ELSEWHERE = [
+  {
+    words: 'downloads offline saved on phone storage space',
+    label: 'Books saved on this phone (downloads)',
+    note: 'Library → Audiobooks → Downloaded',
+    go: async () => {
+      const { libView } = await import('./Library.jsx');
+      libView.set((v) => ({ ...v, tab: 'audio', where: 'downloaded', open: true }));
+      nav.tab('library');
+    },
+  },
+];
+
+/** Every word typed is somewhere in the text (any order, any case). */
+const hasAll = (text, q) => {
+  const t = String(text || '').toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => t.includes(w));
+};
+
+/**
+ * Searching: hides the settings (each row of each section) that don't have the words, and the
+ * sections and group names left with nothing. A section whose name (or keywords) fits keeps all
+ * of its rows. Done on the page itself, so every label and hint is searched as it reads.
+ */
+function useFilter(root, q) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const all = el.querySelectorAll('.set-section, .set-section .set-card > *, .set-group, .update-card');
+    all.forEach((n) => (n.style.display = ''));
+    if (!q) return;
+    for (const sec of el.querySelectorAll('.set-section')) {
+      const whole = hasAll(sec.dataset.keys, q);
+      let any = whole;
+      for (const row of sec.querySelectorAll('.set-card > *')) {
+        const fits = whole || hasAll(row.textContent, q) || [...row.querySelectorAll('input[placeholder]')].some((i) => hasAll(i.placeholder, q));
+        row.style.display = fits ? '' : 'none';
+        any ||= fits;
+      }
+      sec.style.display = any ? '' : 'none';
+    }
+    el.querySelectorAll('.set-group, .update-card').forEach((n) => (n.style.display = 'none'));
+  });
+}
+
 export function Settings() {
   const st = useStore(settings);
   useStore(aiOff); // AI switched on / off: show or hide its settings
   const setSource = (k, v) => settings.patch({ sources: { ...st.sources, [k]: v } });
+  const [q, setQ] = useState('');
+  const root = useRef(null);
+  useFilter(root, q.trim());
+  const away = q.trim() ? ELSEWHERE.filter((x) => q.trim().toLowerCase().split(/\s+/).some((w) => w.length > 2 && x.words.includes(w))) : [];
   return (
-    <div class="screen settings">
+    <SearchCtx.Provider value={q.trim()}>
+    <div class="screen settings" ref={root}>
       <div class="screen-head">
         <h1 class="screen-title">Settings</h1>
         <AskButton />
       </div>
+      <div class="set-search">
+        <Icon name="search" size={17} />
+        <input type="search" value={q} placeholder="Search settings — “music”, “folders”, “sleep”…" onInput={(e) => setQ(e.currentTarget.value)} />
+      </div>
+      {away.map((x) => (
+        <button class="set-away" onClick={x.go}>
+          <b>{x.label}</b>
+          <small>{x.note} ›</small>
+        </button>
+      ))}
 
       <UpdateCard />
       <button class="btn ghost-wide whats-new-btn" onClick={() => showWhatsNew()}>
@@ -1355,7 +1619,10 @@ export function Settings() {
       </Section>
 
       <p class="set-group">Where your books are</p>
-      <Section icon="server" title="Audiobookshelf">
+      <Section icon="headphones" title="Your files on this phone" keys="local files folders storage phone own audiobooks downloaded mp3 m4b epub pdf add folder">
+        <PhoneFilesCard />
+      </Section>
+      <Section icon="server" title="Audiobookshelf" keys="server files library abs sign in">
         <AbsCard />
       </Section>
       <Section icon="server" title="Home server (qBittorrent)">
@@ -1364,22 +1631,30 @@ export function Settings() {
       <Section icon="external" title="Tracker">
         <TrackerCard />
       </Section>
-      <Section icon="cloud" title="TorBox">
+      <Section icon="cloud" title="TorBox" keys="cloud debrid music files key">
         <DebridCard provider="torbox" label="TorBox" keyHint="torbox.app/settings" keyUrl="https://torbox.app/settings" />
         <MusicToggle />
       </Section>
-      <Section icon="cloud" title="Real-Debrid">
+      <Section icon="cloud" title="Real-Debrid" keys="cloud debrid music files key">
         <DebridCard provider="realdebrid" label="Real-Debrid" keyHint="real-debrid.com/apitoken" keyUrl="https://real-debrid.com/apitoken" />
         <MusicToggle />
       </Section>
+      {Object.entries(MORE).map(([p, m]) => (
+        <Section icon="cloud" title={m.name} keys="cloud debrid key alldebrid premiumize debrid-link">
+          <DebridCard provider={p} label={m.name} keyHint={m.keyHint} keyUrl={m.keyUrl} />
+        </Section>
+      ))}
       <PreferredDebrid />
-      <Section icon="search" title="Finding your books">
+      <Section icon="cloud" title="Usenet (Easynews, indexers)" keys="usenet easynews newznab nzb nzbgeek ninja ninjacentral treasure maps indexer german">
+        <UsenetCard />
+      </Section>
+      <Section icon="search" title="Finding your books" keys="order phone cloud server first copy">
         <FindOrderCard />
       </Section>
       <Section icon="puzzle" title="Addons">
         <AddonsCard />
       </Section>
-      <Section icon="download" title="Downloads">
+      <Section icon="download" title="Downloads" keys="storage offline phone files space">
         <DownloadsCard />
       </Section>
       <Section icon="upload" title="Send to Kindle">
@@ -1400,7 +1675,7 @@ export function Settings() {
       </Section>
 
       <p class="set-group">App</p>
-      <Section icon="palette" title="Appearance">
+      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion">
         <div class="set-row column">
           <div>
             <b>Mode</b>
@@ -1417,7 +1692,7 @@ export function Settings() {
         <div class="set-row column">
           <div>
             <b>Motion</b>
-            <small>Small animations: the cover breathing while it plays, play ⇄ pause, a ripple on skip, the cover growing into the player, a moon for the sleep timer. Gentle follows your phone's "reduce motion".</small>
+            <small>Small animations: the cover breathing while it plays, play ⇄ pause, a ripple on skip, a moon for the sleep timer. Gentle follows your phone's "reduce motion".</small>
           </div>
           <div class="chips">
             {[
@@ -1487,7 +1762,7 @@ export function Settings() {
         )}
       </Section>
 
-      <Section icon="headphones" title="Playback">
+      <Section icon="headphones" title="Playback" keys="skip speed sleep timer silence boost car">
         <Stepper label="Skip back" value={st.skipBack} options={[5, 10, 15, 30]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipBack: v })} />
         <Stepper label="Skip forward" value={st.skipForward} options={[10, 15, 30, 45, 60]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipForward: v })} />
         <Toggle label="Scenes: find the exact spot" hint="After jumping to a scene you asked for, the app listens to a few seconds with live text and moves to the scene's own sentence (about 15 seconds more). Off: it stays at its first estimate." on={st.sceneCorrect !== false} onChange={(v) => settings.patch({ sceneCorrect: v })} />
@@ -1512,7 +1787,7 @@ export function Settings() {
       </Section>
 
 
-      <Section icon="list" title="Sources">
+      <Section icon="list" title="Sources" keys="search torrents ebooks audiobooks addons">
         <SourceOrder st={st} setSource={setSource} />
         <Stepper label="Ebook language" value={st.language} options={['en', 'fr', 'de', 'es', 'it', 'pt', 'nl']} fmt={(v) => v.toUpperCase()} onChange={(v) => settings.patch({ language: v })} />
       </Section>
@@ -1553,8 +1828,10 @@ export function Settings() {
         <br />
         Addons and servers you add are your responsibility.
       </p>
+      {q.trim() && <p class="muted pad set-none">Not what you're after? Try another word — or ask in Issues & support.</p>}
       <div class="footer-space" />
     </div>
+    </SearchCtx.Provider>
   );
 }
 
@@ -1588,20 +1865,24 @@ function AutoSendStatus() {
   );
 }
 
-/** Send to Kindle: your Kindles (name + @kindle.com address) and the Gmail account(s) that send to them. */
+/** Send to Kindle: your Kindles (name + @kindle.com address) and the e-mail account(s) that send to them — Gmail or any mail server. */
 function KindleCard() {
   const k = useStore(kindle);
   const [t, setT] = useState({ name: '', email: '' });
-  const [g, setG] = useState({ email: '', password: '' });
+  const [g, setG] = useState({ email: '', password: '', host: '', port: '', security: 'starttls', user: '' });
+  const [ownServer, setOwnServer] = useState(false);
   const okKindle = /^[^\s@]+@(free\.)?kindle\.(com|cn)$/i.test(t.email.trim());
   const okGmail = /^[^\s@]+@(gmail|googlemail)\.com$/i.test(g.email.trim()) || /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(g.email.trim());
-  const okPass = g.password.replace(/\s/g, '').length === 16;
+  // Gmail's app password is 16 letters; other servers have their own rules.
+  const gmail = !ownServer && /@(gmail|googlemail)\.com$/i.test(g.email.trim());
+  const okPass = gmail ? g.password.replace(/\s/g, '').length === 16 : g.password.length > 0;
+  const known = knownServer(g.email);
   const remove = (key, i) => kindle.set((x) => ({ ...x, [key]: x[key].filter((_, j) => j !== i) }));
   return (
     <>
       <p class="muted">
-        With a Kindle and a Gmail account below, Kindle buttons e-mail the book <b>straight to the Kindle</b> — no e-mail app. With several Kindles, you pick one (or all) each
-        time. Without a Gmail account, Kindle buttons open your e-mail app instead.
+        With a Kindle and an e-mail account below (Gmail, Outlook, iCloud… or your own mail server), Kindle buttons e-mail the book <b>straight to the Kindle</b> — no e-mail app.
+        With several Kindles, you pick one (or all) each time. Without an account here, Kindle buttons open your e-mail app instead.
       </p>
 
       <b class="set-sub">Kindles</b>
@@ -1636,12 +1917,14 @@ function KindleCard() {
         Find a Kindle's address: <b>amazon.com → Manage Your Content and Devices → Preferences → Personal Document Settings</b>.
       </p>
 
-      <b class="set-sub">Send from (Gmail)</b>
+      <b class="set-sub">Send from</b>
       {k.senders.map((x, i) => (
         <div class="set-row">
           <div>
             <b>{x.email}</b>
-            <small>App password saved on this phone</small>
+            <small>
+              {smtpFor(x).host}:{smtpFor(x).port} · password saved on this phone
+            </small>
           </div>
           <button class="icon-btn" aria-label={`Remove ${x.email}`} onClick={() => remove('senders', i)}>
             <Icon name="trash" size={18} />
@@ -1652,23 +1935,57 @@ function KindleCard() {
         class="set-form kindle-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!okGmail) return toast('Enter the Gmail address to send from');
-          if (!okPass) return toast('An app password is 16 letters (Google shows it as 4 groups of 4)');
-          kindle.set((x) => ({ ...x, senders: [...x.senders.filter((y) => y.email.toLowerCase() !== g.email.trim().toLowerCase()), { email: g.email.trim(), password: g.password.replace(/\s/g, '') }] }));
-          setG({ email: '', password: '' });
-          toast('Gmail added — Kindle buttons now send directly');
+          if (!okGmail) return toast('Enter the e-mail address to send from');
+          if (!okPass) return toast(gmail ? 'A Gmail app password is 16 letters (Google shows it as 4 groups of 4)' : 'Enter the password for this mail server');
+          if (!ownServer && !known && !/@(gmail|googlemail)\.com$/i.test(g.email.trim())) {
+            setOwnServer(true);
+            return toast('Enter your mail server (SMTP) for this address');
+          }
+          if (ownServer && !g.host.trim()) return toast('Enter the mail server, e.g. smtp.example.com');
+          const own = ownServer ? { host: g.host.trim(), port: Number(g.port) || 0, security: g.security, user: g.user.trim() } : {};
+          kindle.set((x) => ({ ...x, senders: [...x.senders.filter((y) => y.email.toLowerCase() !== g.email.trim().toLowerCase()), { email: g.email.trim(), password: gmail ? g.password.replace(/\s/g, '') : g.password, ...own }] }));
+          setG({ email: '', password: '', host: '', port: '', security: 'starttls', user: '' });
+          setOwnServer(false);
+          toast('Added — Kindle buttons now send directly');
         }}
       >
-        <input type="email" value={g.email} placeholder="you@gmail.com" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setG({ ...g, email: e.currentTarget.value })} />
-        <input type="password" value={g.password} placeholder="App password (16 letters)" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setG({ ...g, password: e.currentTarget.value })} />
+        <input type="email" value={g.email} placeholder="you@gmail.com (or any address)" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setG({ ...g, email: e.currentTarget.value })} />
+        <input type="password" value={g.password} placeholder={gmail ? 'App password (16 letters)' : 'Password (or app password)'} autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setG({ ...g, password: e.currentTarget.value })} />
+        {!ownServer && g.email.includes('@') && (
+          <small class="muted">
+            {known || gmail ? `Sends through ${smtpFor(g).host}. ` : 'Unknown provider — '}
+            <a href="#" onClick={(e) => (e.preventDefault(), setOwnServer(true))}>
+              Use my own mail server
+            </a>
+          </small>
+        )}
+        {ownServer && (
+          <>
+            <input value={g.host} placeholder="Mail server (SMTP), e.g. smtp.example.com" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setG({ ...g, host: e.currentTarget.value })} />
+            <input value={g.port} inputMode="numeric" placeholder="Port (587 or 465)" onInput={(e) => setG({ ...g, port: e.currentTarget.value.replace(/\D/g, '') })} />
+            <div class="chips">
+              {[
+                ['starttls', 'STARTTLS (587)'],
+                ['ssl', 'SSL / TLS (465)'],
+                ['none', 'None'],
+              ].map(([k, label]) => (
+                <button type="button" class={'pill small' + (g.security === k ? ' active' : '')} onClick={() => setG({ ...g, security: k })}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <input value={g.user} placeholder="Username (if not the e-mail address)" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setG({ ...g, user: e.currentTarget.value })} />
+          </>
+        )}
         <button class="btn primary" disabled={!g.email.trim() || !g.password.trim()}>
-          <Icon name="plus" size={16} /> Add Gmail
+          <Icon name="plus" size={16} /> Add sender
         </button>
       </form>
       <p class="muted small">
-        <b>App password</b> (not your normal password): turn on 2-Step Verification in your Google account, then <b>myaccount.google.com/apppasswords</b> → create one named
-        "AudioYam" → copy the 16 letters here. Then add this Gmail address to each Kindle's <b>Approved Personal Document E-mail List</b> (same Amazon page as above). EPUB and PDF
-        work; Gmail sends books up to about 18 MB.
+        <b>Gmail:</b> use an <b>app password</b> (not your normal password): turn on 2-Step Verification in your Google account, then <b>myaccount.google.com/apppasswords</b> →
+        create one named "AudioYam" → copy the 16 letters here. <b>Other providers</b> (Outlook, iCloud, Yahoo, Fastmail…) are filled in by themselves — most want an app password
+        too; or enter <b>your own mail server</b>. Then add the sending address to each Kindle's <b>Approved Personal Document E-mail List</b> (same Amazon page as above). EPUB and
+        PDF work; books up to about 18 MB.
       </p>
     </>
   );

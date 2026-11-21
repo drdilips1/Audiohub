@@ -1310,7 +1310,7 @@ h3 {
   padding: calc(var(--safe-top) + 6px) 24px calc(var(--safe-bottom) + 20px);
   color: #fff;
   background: #07060d;
-  animation: sheetUp 0.42s cubic-bezier(0.2, 0.85, 0.25, 1);
+  /* Opens at once: the slide-up / growing-cover animation flickered on phones (feedback 19 Nov). */
   overflow: hidden;
 }
 @keyframes sheetUp {
@@ -3116,17 +3116,6 @@ pre.sql {
 .src-folder.open .src-row {
   margin: 10px;
 }
-.parts-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  background: none;
-  border: 0;
-  color: inherit;
-  padding: 0;
-  cursor: pointer;
-}
 .other-sources summary {
   display: flex;
   align-items: center;
@@ -4349,6 +4338,14 @@ textarea {
   background: var(--tint, var(--accent));
   color: var(--on-grad, #111);
 }
+
+/* Audio files on the book page: the same rows as the ebook files. */
+.audio-files .audio-file { width: 100%; text-align: left; font: inherit; color: inherit; border: 0; }
+.audio-files .audio-file .fmt-chip { min-width: 34px; text-align: center; }
+.audio-files .audio-file.active { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.audio-files .audio-file.done .cloud-ebook-name b { color: var(--muted); }
+.audio-files .audio-file > .icon { flex: none; color: var(--muted); }
+.audio-files .link-btn { justify-self: start; }
 
 /* Download links panel on source results */
 .links-panel {
@@ -8778,6 +8775,7 @@ button.stats {
   color: inherit;
   text-align: left;
 }
+.tl-ebook-thumb { flex: none; width: 38px; height: 54px; border-radius: 5px; object-fit: cover; background: var(--surface-2); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); }
 .tl-ebook-hit span {
   flex: 1;
   min-width: 0;
@@ -9562,13 +9560,20 @@ button.notes-book-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 4px 2px 8px;
-  font-size: 11.5px;
+  margin: 4px 2px 10px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--faint);
 }
+/* A heading per source inside Audiobooks / Ebooks (feedback 19 Nov). */
+/* Each source's results in a box of its own, with its name on top (snug: little space around). */
+.src-group { margin: 0 -10px; padding: 8px 6px 6px; border-radius: 18px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); box-shadow: 0 6px 18px -14px rgba(60, 40, 15, 0.45); }
+.src-group + .src-group { margin-top: 10px; }
+.src-group .src-list { gap: 6px; }
+.src-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 6px 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 750; color: var(--text); }
+.src-group-head small { flex: none; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .src-sec .src-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -9709,12 +9714,17 @@ button.notes-book-head {
   z-index: 2;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0) 30%);
+  /* Frosted-glass sheen: light across the top-left, a fine bright top edge, a soft fade below. */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06) 28%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0) 30%);
 }
 :root[data-mode='light'] .cover::after {
-  box-shadow: inset 0 0 0 1px rgba(30, 20, 10, 0.08);
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 30%);
+  box-shadow: inset 0 0 0 1px rgba(30, 20, 10, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.08) 28%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(to top, rgba(40, 25, 10, 0.08), rgba(40, 25, 10, 0) 30%);
 }
 /* The jacket (shown until — or instead of — a cover image) */
 :root[data-palette][data-mode] .cover-fallback {
@@ -10891,36 +10901,6 @@ button.notes-book-head {
 }
 
 /* Book page: the audio files as one line ("6 files · you're on 1 · …", Show all). */
-.parts-toggle {
-  padding: 10px 0;
-  text-align: left;
-}
-.parts-sum {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-.parts-sum b {
-  font-size: 15px;
-}
-.parts-sum small {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.parts-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-}
 /* Your verdict: one slim row — the label, then five small faces (the picked one says its name). */
 .book .myrate,
 .myrate {
@@ -12102,7 +12082,6 @@ button.cr-tile.on > img {
 .home-bar .home-top-actions .icon-btn { background: none; border: 0; box-shadow: none; }
 .home-greet { padding: 10px 20px 4px; }
 .home-greet h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; }
-.home-greet p { margin: 4px 0 0; color: var(--muted); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The banner as a card, inset like everything else. */
 
 .home .continue-section { padding-top: 22px; }
@@ -12337,9 +12316,12 @@ button.cr-tile.on > img {
 :root .screen.book .book-meta { margin-top: 10px; }
 /* The main button: full width, light; the quiet ones (download, library, Kindle) beside below. */
 :root .screen.book .book-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 20px; }
-:root .screen.book .book-actions > .btn.primary.big { flex: 1 1 100%; border-radius: 999px; background: #f4f6fb; color: #0a1222; box-shadow: none; font-weight: 700; font-size: 17px; min-height: 54px; }
+:root .screen.book .book-actions > .btn.primary.big { flex: 1 1 0; min-width: 0; border-radius: 999px; background: #f4f6fb; color: #0a1222; box-shadow: none; font-weight: 700; font-size: 17px; min-height: 54px; }
 :root .screen.book .book-actions > .btn.secondary.big:not(.sq) { flex: 1 1 100%; border-radius: 999px; background: none; border: 1.5px solid color-mix(in srgb, var(--text) 35%, transparent); }
 :root .screen.book .book-actions > .btn.sq { border-radius: 999px; background: none; border: 1.5px solid color-mix(in srgb, var(--text) 30%, transparent); }
+/* Listen and the download button on one line: Listen a little narrower, download on its right. */
+:root .screen.book .book-actions { flex-wrap: wrap; align-items: center; }
+:root .screen.book .book-actions > .btn.sq { flex: none; width: 54px; height: 54px; min-height: 54px; padding: 0; }
 :root[data-mode='light'] .screen.book .book-actions > .btn.primary.big { background: var(--text); color: var(--bg); }
 .book-pill.thumbs { display: inline-flex; padding: 0; overflow: hidden; }
 .book-pill.thumbs button { background: none; border: 0; padding: 7px 13px; font-size: 16px; opacity: 0.6; filter: grayscale(0.6); }
@@ -12361,7 +12343,7 @@ button.cr-tile.on > img {
 .pp-bio.open { -webkit-line-clamp: unset; }
 .pp-bio a { color: var(--accent); font-weight: 600; }
 .pp-facts { font-size: 13px; color: var(--muted); margin-top: 8px; }
-.pp-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+.pp-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
 .pp-btn { padding: 10px 18px; border-radius: 999px; font: 700 15px var(--font); border: 1.5px solid color-mix(in srgb, var(--text) 25%, transparent); background: none; color: var(--text); }
 .pp-btn.pri { background: var(--text); color: var(--bg); border-color: var(--text); }
 .pp-btn.pri.on { background: none; color: var(--text); }
@@ -12442,6 +12424,11 @@ button.cr-tile.on > img {
   gap: 10px;
   margin-bottom: 8px;
 }
+.found-shelf-head > div { flex: 1; min-width: 0; }
+.found-edit { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.found-edit li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08)); }
+.found-edit li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found-edit small { color: var(--muted); }
 .found-shelf-head h3 {
   font-size: 17px;
   font-weight: 650;
@@ -12582,13 +12569,6 @@ html[data-motion='full'] .fp-art.playing .fp-glow { animation-name: mo-breathe-f
 .mo-tick { stroke-dasharray: 24; stroke-dashoffset: 0; animation: mo-draw 0.45s var(--mo-ease); }
 @keyframes mo-draw { from { stroke-dashoffset: 24; } }
 
-/* 8 · the cover grows from the mini player into the player */
-.mo-fly { position: fixed; z-index: 9999; border-radius: 8px; background-size: cover; background-position: center; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.55); pointer-events: none; transition: left 0.5s var(--mo-ease), top 0.5s var(--mo-ease), width 0.5s var(--mo-ease), height 0.5s var(--mo-ease), border-radius 0.5s var(--mo-ease), opacity 0.18s; }
-.mo-fly.done { opacity: 0; }
-html.mo-opening .full-player .fp-ring { opacity: 0; }
-html.mo-opening .full-player { animation: mo-fade 0.35s var(--mo-ease); }
-@keyframes mo-fade { from { opacity: 0; } }
-
 /* 9 · sleep timer: a moon rises, a few stars twinkle */
 .fp-sky { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .fp-moon { z-index: 2; }
@@ -12608,8 +12588,7 @@ html[data-motion='full'] .fp-sky i { animation-iteration-count: infinite; }
 html[data-motion='off'] .fp-glow,
 html[data-motion='off'] .fp-sky,
 html[data-motion='off'] .mo-ripple,
-html[data-motion='off'] .mo-spark,
-html[data-motion='off'] .mo-fly { display: none !important; }
+html[data-motion='off'] .mo-spark { display: none !important; }
 html[data-motion='off'] .fp-ch-label,
 html[data-motion='off'] .mo-tick,
 html[data-motion='off'] .btn.sq.liked svg,
@@ -12645,10 +12624,6 @@ html.app-hidden .fp-scrub.playing input[type='range']::-webkit-slider-thumb { an
 /* progress: a bigger, stronger pulse */
 @keyframes mo-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dyn, var(--accent)) 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 16px transparent; } }
 .fp-scrub.playing input[type='range']::-webkit-slider-thumb { animation-duration: 2s; }
-/* opening: a little slower, the player slides up behind the cover */
-.mo-fly { transition-duration: 0.62s, 0.62s, 0.62s, 0.62s, 0.62s, 0.18s; }
-html.mo-opening .full-player { animation: mo-rise-up 0.55s var(--mo-ease); }
-@keyframes mo-rise-up { from { opacity: 0; transform: translateY(60px); } }
 /* sleep: a bigger moon, more stars, the player warms and dims a little */
 .fp-moon { width: 36px; height: 36px; box-shadow: -8px 4px 0 0 #f4e3b5; filter: drop-shadow(0 0 10px rgba(244, 227, 181, 0.7)); }
 .fp-sky i { width: 4px; height: 4px; box-shadow: 0 0 6px rgba(255, 247, 223, 0.9); }
@@ -12677,25 +12652,10 @@ html.mo-opening .full-player { animation: mo-rise-up 0.55s var(--mo-ease); }
 html[data-motion='off'] .fp-ring-sweep, html[data-motion='off'] .mo-sweep { display: none !important; }
 html[data-motion='off'] .fp-ribbon, html[data-motion='off'] .fp-chapters.mo-flash, html[data-motion='off'] .play-btn.mo-squash, html[data-motion='off'] .mo-turn svg, html[data-motion='off'] .full-player.mo-swap .fp-art, html[data-motion='off'] .full-player.mo-swap .fp-meta { animation: none !important; }
 
-/* Opening the player, smooth: the copy only moves and scales; the player only fades; the glow waits */
-.mo-fly { transition: none !important; transform-origin: 0 0; will-change: transform; border-radius: 14px; contain: strict; }
-.mo-fly.go { transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s !important; }
-.mo-fly.done { opacity: 0; }
-html.mo-opening .full-player { animation: mo-fade 0.3s ease-out !important; }
-html.mo-opening .fp-glow { animation: none !important; opacity: 0 !important; }
-html.mo-opening .fp-sky { opacity: 0; }
-/* Opening the player: the heavy blurs (the full-screen blurred cover behind it, the glow, the
-   cover's soft edge) are drawn only once the cover has landed — drawing them on the same frames
-   as the flying cover made it stutter on phones. Then the backdrop fades in. */
-html.mo-opening .full-player .fp-bg,
-html.mo-opening .full-player .fp-ring,
-html.mo-opening .full-player .fp-glow { visibility: hidden; }
-html.mo-opening .full-player .fp-bg img { animation: none; }
+/* The player's background and the glow fade in as it opens (the glow popping on at full
+   strength was a flash of light behind the cover). */
 .full-player .fp-bg img { animation: fadeIn 0.45s ease-out; }
-/* …and once it has landed, the background and the glow fade in (the glow had popped on at full
-   strength the moment it landed, a flash of light behind the cover). */
 .full-player .fp-bg { animation: fadeIn 0.5s ease-out; }
-html.mo-opening .full-player .fp-bg { animation: none; }
 .fp-art.playing .fp-glow { animation: mo-glow-in 0.9s ease-out, mo-breathe 4.5s ease-in-out 0.9s infinite; }
 html[data-motion='full'] .fp-art.playing .fp-glow { animation: mo-glow-in-full 0.9s ease-out, mo-breathe-full 3.6s ease-in-out 0.9s infinite; }
 @keyframes mo-glow-in { from { opacity: 0; transform: translate(-50%, -50%) scale(1.08); } to { opacity: 0.6; transform: translate(-50%, -50%) scale(1.08); } }
@@ -12711,3 +12671,45 @@ html[data-motion='full'] .fp-art.playing .fp-glow { animation: mo-glow-in-full 0
 :root .home-top .home-logo { min-width: 0; flex: 0 1 auto; margin-right: 6px; gap: 9px; }
 :root .home-top .home-logo .home-tagline { font-size: 10.5px; white-space: nowrap; letter-spacing: -0.01em; }
 :root .home-top .home-logo .home-hello b { font-size: 18px; }
+/* Home: a smaller greeting (feedback 19 Nov). */
+.home .home-greet h1, .home-greet h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+
+/* Settings: a search box at the top (feedback 21 Nov). */
+.set-search { display: flex; align-items: center; gap: 8px; margin: 4px 16px 12px; padding: 0 12px; border-radius: 14px; background: var(--surface-2, rgba(0, 0, 0, 0.05)); color: var(--muted); }
+.set-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 11px 0; font: inherit; color: var(--text); outline: none; }
+.set-away { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: calc(100% - 32px); margin: 0 16px 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line, rgba(0, 0, 0, 0.1)); background: var(--surface, transparent); color: var(--text); text-align: left; font: inherit; }
+.set-away small { color: var(--muted); }
+
+
+/* Book cards in one faint glowing frame (cover + the text under it), so each book is one tile.
+   Dark: a soft warm glow. Light: a thin warm line and a soft shadow (a glow would vanish). */
+.book-card:not(.broken) {
+  width: 146px;
+  padding: 7px 7px 10px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 0 14px -4px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 0 12px -8px color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 3%, transparent);
+}
+:root[data-mode='light'] .book-card:not(.broken) {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  box-shadow: 0 6px 16px -12px rgba(80, 55, 20, 0.45);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.book-card:not(.broken) .book-card-cover,
+.book-card:not(.broken) .cover { border-radius: 12px; }
+.grid .book-card:not(.broken) { width: auto; }
+/* iPhone: no blurred glow on every card (slow to draw in its web view); the thin line stays. */
+html.ios .book-card:not(.broken) { box-shadow: none; }
+/* An addon's own details (your sign-in for it): under its row, full width. */
+.addon-row { flex-wrap: wrap; }
+.addon-details { flex-basis: 100%; display: grid; gap: 8px; padding: 2px 0 6px 46px; justify-items: start; }
+.addon-details .set-form { width: 100%; }
+/* Usenet results: type chip, title over its details, the button on the right. */
+.usenet-row { display: flex; align-items: center; gap: 10px; }
+.usenet-row .fmt-chip { flex: none; }
+.usenet-text { flex: 1; min-width: 0; }
+.usenet-text b { display: block; font-size: 14px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.usenet-text small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.usenet-row .pill { flex: none; }
+

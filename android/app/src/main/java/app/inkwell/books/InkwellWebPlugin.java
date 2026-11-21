@@ -48,7 +48,7 @@ public class InkwellWebPlugin extends Plugin {
         call.resolve();
     }
 
-    /** Hand a link to Android, so an installed app (e.g. Libby) opens it; otherwise the browser does. */
+    /** Hand a link to Android, so an installed app opens it; otherwise the browser does. */
     @PluginMethod
     public void openExternal(PluginCall call) {
         String url = call.getString("url");
@@ -209,6 +209,94 @@ public class InkwellWebPlugin extends Plugin {
                 call.reject("Couldn't get the ebook: " + e.getMessage());
             }
         }).start();
+    }
+
+    /**
+     * Download a file and e-mail it straight to Kindle addresses through your mail server (Gmail
+     * by default, see GmailSender) — no e-mail app or share menu.
+     */
+    @PluginMethod
+    public void mailFile(PluginCall call) {
+        String url = call.getString("url");
+        String name = call.getString("name", "book.epub").replaceAll("[\\\\/:*?\"<>|]", " ").trim();
+        String mime = call.getString("mime", "application/epub+zip");
+        String from = call.getString("from", "");
+        String password = call.getString("password", "");
+        // The mail server (Settings → Send to Kindle); Gmail when none is given.
+        String host = call.getString("host", "smtp.gmail.com");
+        int port = call.getInt("port", 465);
+        String security = call.getString("security", "ssl");
+        String user = call.getString("user", from);
+        java.util.List<String> to = new java.util.ArrayList<>();
+        try {
+            com.getcapacitor.JSArray list = call.getArray("to");
+            for (int i = 0; list != null && i < list.length(); i++) to.add(list.getString(i));
+        } catch (Exception ignored) {
+        }
+        if (url == null || to.isEmpty() || from.isEmpty() || password.isEmpty()) {
+            call.reject("Missing book, Kindle address or sender");
+            return;
+        }
+        new Thread(() -> {
+            File f = null;
+            try {
+                File dir = new File(getContext().getCacheDir(), "share");
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                f = new File(dir, name);
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+                ParallelDownloader.fetch(url, f, 2, null);
+                if (looksLikeWebPage(f)) throw new Exception("the link gave a web page instead of the ebook file");
+                GmailSender.send(host, port, security, user, from, password, to, name.replaceAll("\\.[A-Za-z0-9]{2,5}$", ""), f, name, mime);
+                call.resolve();
+            } catch (Throwable e) {
+                call.reject("Couldn't send it: " + e.getMessage());
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                if (f != null) f.delete();
+            }
+        }).start();
+    }
+
+    /** Share a picture made in the app (a quote card) with text, through the share sheet. */
+    @PluginMethod
+    public void shareImage(PluginCall call) {
+        String data = call.getString("data");
+        String name = call.getString("name", "audiohub-quote.jpg").replaceAll("[\\\\/:*?\"<>|]", " ").trim();
+        String text = call.getString("text", "");
+        String title = call.getString("title", "Share");
+        if (data == null || data.isEmpty()) {
+            call.reject("Missing picture");
+            return;
+        }
+        try {
+            File dir = new File(getContext().getCacheDir(), "share");
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File f = new File(dir, name);
+            try (FileOutputStream out = new FileOutputStream(f)) {
+                out.write(android.util.Base64.decode(data, android.util.Base64.DEFAULT));
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(call.getString("mime", "image/jpeg"));
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(send, title);
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().runOnUiThread(() -> {
+                try {
+                    getActivity().startActivity(chooser);
+                    call.resolve();
+                } catch (Throwable t) {
+                    call.reject("Couldn't open the share menu: " + t.getMessage());
+                }
+            });
+        } catch (Throwable e) {
+            call.reject("Couldn't share it: " + e.getMessage());
+        }
     }
 
     /**

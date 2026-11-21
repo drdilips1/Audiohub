@@ -62,7 +62,7 @@ export function firstName(typed, account = {}) {
   // Something typed without letters (a lone "." or "-") means "no name": greet without one.
   if (t) return /\p{L}/u.test(t) ? t.slice(0, 24) : '';
   if (account.name) return pick(account.name);
-  // dilip.aiims@… → Dilip (only a plain word; skip addresses like x7f2k@…)
+  // sam.reader@… → Sam (only a plain word; skip addresses like x7f2k@…)
   const w = String(account.email || '').split('@')[0].split(/[._\-+\d]/)[0];
   return /^[a-z]{2,15}$/i.test(w) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '';
 }

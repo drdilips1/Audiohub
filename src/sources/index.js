@@ -8,6 +8,7 @@ import * as addonSrc from './addons.js';
 import * as cloud from './debrid.js';
 import * as itunes from './itunes.js';
 import * as localSrc from './local.js';
+import * as usenetSrc from './usenet.js';
 import * as hc from './hardcover.js';
 import * as gr from './goodreads.js';
 import * as pods from './podcasts.js';
@@ -34,6 +35,10 @@ export const SOURCES = {
   abs: { name: 'Audiobookshelf', short: 'My Server', hue: 265, kind: 'Listen', blurb: 'Your self-hosted audiobook server', impl: absSrc },
   tb: { name: 'TorBox', short: 'TorBox', hue: 130, kind: 'Cloud', blurb: 'Stream audiobooks from your TorBox cloud', impl: cloud },
   rd: { name: 'Real-Debrid', short: 'Real-Debrid', hue: 45, kind: 'Cloud', blurb: 'Stream audiobooks from your Real-Debrid cloud', impl: cloud },
+  en: { name: 'Easynews', short: 'Easynews', hue: 210, kind: 'Cloud', blurb: 'Audiobooks on Usenet, played straight from Easynews', impl: usenetSrc, hidden: true },
+  ad: { name: 'AllDebrid', short: 'AllDebrid', hue: 15, kind: 'Cloud', blurb: 'Stream audiobooks from your AllDebrid cloud', impl: cloud },
+  pm: { name: 'Premiumize', short: 'Premiumize', hue: 5, kind: 'Cloud', blurb: 'Stream audiobooks from your Premiumize cloud', impl: cloud },
+  dl: { name: 'Debrid-Link', short: 'Debrid-Link', hue: 190, kind: 'Cloud', blurb: 'Stream audiobooks from your Debrid-Link cloud', impl: cloud },
   addon: { name: 'Addons', short: 'Addon', hue: 185, kind: 'Listen', blurb: 'Community catalog addons', impl: addonSrc },
   hc: { name: 'Hardcover', short: 'Hardcover', hue: 255, kind: 'Shelves', blurb: 'Your reading shelves, synced both ways', impl: hc },
   pod: { name: 'Podcasts', short: 'Podcast', hue: 280, kind: 'Listen', blurb: 'Podcast episodes', impl: pods, hidden: true },
@@ -47,7 +52,7 @@ export const SOURCES = {
 const enabled = (k) => !SOURCES[k]?.free && settings.get().sources[k === 'addon' ? 'addons' : k] !== false;
 
 // Your own services first, then listings, then free catalogues — until the user rearranges them.
-const DEFAULT_ORDER = ['loc', 'abs', 'tb', 'rd', 'hc', 'gr', 'addon', 'au', 'gbk', 'ia', 'lv', 'gb', 'se', 'ol', 'hi'];
+const DEFAULT_ORDER = ['loc', 'abs', 'tb', 'rd', 'ad', 'pm', 'dl', 'hc', 'gr', 'addon', 'au', 'gbk', 'ia', 'lv', 'gb', 'se', 'ol', 'hi'];
 /** Source keys in the user's chosen order (Settings → Sources). */
 export function sourceOrder() {
   const saved = (settings.get().sourceOrder || []).filter((k) => SOURCES[k] && !SOURCES[k].hidden);

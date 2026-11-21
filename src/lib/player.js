@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 // Global audiobook player: multi-track books, chapters, speed, sleep timer,
 // bookmarks, progress persistence and system media controls. Audio output is
 // delegated to an engine (native Media3 on Android, <audio> on the web).
@@ -22,6 +23,7 @@ const artworkOf = (b) => fixFor(b?.uid)?.cover || (b?.source === 'loc' && (local
 // have (downloaded, on the phone, Audiobookshelf, TorBox / Real-Debrid), at the
 // same point in the book.
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+const IOS = typeof navigator !== 'undefined' && Capacitor.getPlatform() === 'ios';
 let rescue = { key: '', step: 0 };
 const rescueTried = new Set(); // copies already tried for this listen
 /**
@@ -54,7 +56,7 @@ async function instantCopy(book, why) {
   const { searchSources, sourceAddons } = await import('../sources/sourceaddons.js');
   if (!sourceAddons().length) return null;
   const { getDetails } = await import('../sources/index.js');
-  const where = provider === 'torbox' ? 'TorBox' : 'Real-Debrid';
+  const where = cloud.providerName(provider);
   const ebookish = /\b(epub|pdf|mobi|azw3?|ebook)\b/i;
   const { matches } = await import('./match.js');
   const usable = (r, title) =>
@@ -424,6 +426,17 @@ export function applyAudio() {
   engine.setBoost?.(boost ?? s.boost ?? 0)?.catch?.(() => {});
 }
 applyAudio();
+// The skip lengths, also for the car's and headset's skip buttons (the phone does those itself).
+let skipsSent = '';
+const sendSkips = () => {
+  const s = settings.get();
+  const key = `${s.skipForward || 30}/${s.skipBack || 15}`;
+  if (key === skipsSent) return;
+  skipsSent = key;
+  engine.setSkips?.(s.skipForward || 30, s.skipBack || 15)?.catch?.(() => {});
+};
+sendSkips();
+settings.subscribe(sendSkips);
 export function setAudio(patch) {
   settings.patch(patch);
   if ('boost' in patch) savePref({ boost: patch.boost });
@@ -1150,7 +1163,8 @@ let lastSaved = { uid: '', g: -1 }; // the place last saved (to skip saving an u
 function saveProgress(force = false) {
   if (!state.book || !state.tracks.length) return;
   const now = Date.now();
-  if (!force && now - lastSave < 4000) return;
+  // iPhone: every 12 s (each save rewrites the whole progress list, slow in its web view); Android 4 s.
+  if (!force && now - lastSave < (IOS ? 12000 : 4000)) return;
   const total = totalDuration();
   const g = globalTime();
   // Paused and not moved: nothing new to save. (Saving it again would stamp an old place as

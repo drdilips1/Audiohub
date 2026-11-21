@@ -6,6 +6,7 @@
 // edited on several devices (progress, library, bookmarks, addons) merge item
 // by item, everything else takes the newest copy.
 import { qbit, qbitSent } from '../sources/qbit.js';
+import { mergeAddonLog, mergeAddons, addonId } from './addonmerge.js';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { App as CapApp } from '@capacitor/app';
@@ -36,6 +37,10 @@ export const account = persisted('account', {
   status: '',
 });
 
+// When each addon was added and removed on any device ({ id: { added, removed } }), so the addon
+// lists of your devices merge instead of one replacing the other (the Android app saving its list
+// used to wipe an addon you had just added in the web app).
+const addonLog = persisted('addonLog', {});
 const SECTIONS = {
   settings: { store: settings },
   // Removals first, so the merges below can drop books removed on any device.
@@ -43,7 +48,8 @@ const SECTIONS = {
   library: { store: library, merge: (l, r) => cleanLibrary(mergeById(l, r)) },
   progress: { store: progress, merge: (l, r) => cleanProgress(mergeNewest(l, r)) },
   bookmarks: { store: bookmarks, merge: mergeBookmarks },
-  addons: { store: addons },
+  addonLog: { store: addonLog, merge: mergeAddonLog },
+  addons: { store: addons, merge: (l, r) => mergeAddons(l, r, addonLog.get()) },
   goodreads: { store: goodreads },
   myRatings: { store: myRatings, merge: mergeNewest },
   podcasts: { store: podcasts },
@@ -74,6 +80,19 @@ let applying = false;
 function mergeById(local, remote) {
   return { ...remote, ...local };
 }
+// Note each addon added or removed here (not ones that arrive by sync).
+let addonIds = new Set((addons.get() || []).map(addonId));
+addons.subscribe((list) => {
+  const now = new Set((list || []).map(addonId));
+  if (!applying) {
+    const t = Date.now();
+    const changes = {};
+    for (const id of now) if (!addonIds.has(id)) changes[id] = { ...(addonLog.get()[id] || {}), added: t };
+    for (const id of addonIds) if (!now.has(id)) changes[id] = { ...(addonLog.get()[id] || {}), removed: t };
+    if (Object.keys(changes).length) addonLog.set((all) => ({ ...all, ...changes }));
+  }
+  addonIds = now;
+});
 // uid -> time: the later time of the two sides.
 function mergeLatest(local, remote) {
   const out = { ...(remote || {}) };

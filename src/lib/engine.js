@@ -6,6 +6,9 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const Native = registerPlugin('InkwellPlayer');
 export const isNative = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('InkwellPlayer');
+// Skip silence, volume boost and drift-off detection: the Android player's extras (the iPhone /
+// iPad player is Apple's own, without them).
+export const nativeExtras = isNative && Capacitor.getPlatform() === 'android';
 
 /**
  * handlers: { time(pos, dur), playing(bool), waiting(), ready(), ended(), error(msg), remote(action) }
@@ -66,6 +69,8 @@ function nativeEngine(h) {
     },
     setSkipSilence: (on) => Native.setSkipSilence({ on: !!on }),
     setBoost: (db) => Native.setBoost({ db: Number(db) || 0 }),
+    /** Skip lengths, so the car's / headset's skip buttons work with the app asleep. */
+    setSkips: (forward, back) => Native.setSkips({ forward: Number(forward) || 30, back: Number(back) || 15 }),
     /** The parts after the current one, played next by the phone itself. */
     queue: (items) => Native.queue({ items }),
     play: () => ((wantPlay = true), Native.play()),

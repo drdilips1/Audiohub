@@ -35,7 +35,12 @@ jobs:
           # iPhone-only plugin (live transcript via Apple speech recognition). Listed as a
           # dependency here only, so the Android app and its build are unaffected.
           npm pkg set "dependencies.inkwell-transcribe-ios=file:ios-plugins/transcribe"
-          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe
+          # iPhone-only: your own audiobook / ebook files (the AudioYam folder in the Files app).
+          npm pkg set "dependencies.inkwell-files-ios=file:ios-plugins/files"
+          # iPhone-only: the audiobook player (Apple's AVPlayer), same calls as the Android player.
+          # If it misbehaves, take it off these two lines: the app falls back to the web-view audio.
+          npm pkg set "dependencies.inkwell-player-ios=file:ios-plugins/player"
+          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player
 
       - name: Build the screens
         env:
@@ -73,6 +78,9 @@ jobs:
           pb "Add :NSMicrophoneUsageDescription string Ask questions about your book by voice."
           pb "Add :NSSpeechRecognitionUsageDescription string Shows the words of your audiobook as it plays (Text), and lets you ask questions by voice."
           pb "Add :ITSAppUsesNonExemptEncryption bool false"
+          # The app's folder shows in the Files app (On My iPhone → AudioYam): put audiobooks there.
+          pb "Add :UIFileSharingEnabled bool true"
+          pb "Add :LSSupportsOpeningDocumentsInPlace bool true"
           /usr/libexec/PlistBuddy -c Print "$P"
 
       - name: Build

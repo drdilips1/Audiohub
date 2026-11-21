@@ -7,45 +7,45 @@ import { persisted, useStore } from '../lib/store.js';
 import { useBackClose } from '../lib/nav.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026f';
+const EDITION = 'nov-2026g';
 const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
   {
-    icon: 'home',
-    title: 'A new Home, Discover and Library',
-    bold: 'Calmer pages, made around what you’re listening to.',
-    text: 'Home leads with your book and what’s close to finished. Discover has tabs for you, top lists, new books and moods. The Library opens on a front page — continue, read later, your shelves — with the full list one tap away. Podcasts got the same new look.',
+    icon: 'folder',
+    title: 'Your own audiobooks on iPhone',
+    bold: 'Files app → On My iPhone → AudioYam.',
+    text: 'Put your audiobooks there (a folder per book) or tap Library → the folder button → Add folder / audiobooks, and Add EPUB / PDF for ebooks. They play straight from the phone, no internet needed, and are found again after every update. Settings → Your files on this phone has the same buttons.',
+  },
+  {
+    icon: 'headphones',
+    title: 'A real player on iPhone and iPad',
+    text: 'Books play through Apple’s own player: big TorBox / Real-Debrid files start faster and don’t stop to buffer, and the lock screen, headphones and Control Centre work. Settings shows which iPhone build you have.',
+  },
+  {
+    icon: 'car',
+    title: 'Android Auto with the screen off',
+    text: 'Skip buttons, picking a book and searching in the car keep working with the phone locked, and the car shows “Loading…” with the book’s name while it gets ready.',
+  },
+  {
+    icon: 'cloud',
+    title: 'More cloud services, and Usenet',
+    text: 'AllDebrid, Premiumize and Debrid-Link connect in Settings like TorBox and Real-Debrid. Settings → Usenet: sign in to Easynews (books play straight from it) or add your indexers, whose NZBs go to your TorBox. Real-Debrid books now show on all your phones, and every service has its own row on Home, newest first.',
+  },
+  {
+    icon: 'trash',
+    title: 'Delete a book',
+    text: 'Press and hold a book → Delete…: your place, library entry and download go (TorBox / Real-Debrid copies too, if you say so). A book from a phone folder is only hidden — the file stays, and Settings → Your files on this phone brings it back.',
+  },
+  {
+    icon: 'search',
+    title: 'Search in Settings, tidier book pages',
+    text: 'Type “sleep” or “folders” at the top of Settings and only the matching settings show. On a book page each source has its results in its own box, the audio files sit beside the ebook files, and ♡ is next to 👍 / 👎. Press and hold → Play works for books from Audible and Home’s lists too.',
   },
   {
     icon: 'book',
-    title: 'Book pages, authors and narrators',
-    text: 'The book page opens on its cover’s colour, with 👍 / 👎 and names you can tap. Authors and narrators have their own pages: their books, a photo (pick one or add your own) and Follow, so their new books show up for you.',
-  },
-  {
-    icon: 'play',
-    title: 'A player in the cover’s colours',
-    text: 'The controls take the cover’s colour, a ring shows how far through the chapter you are, and the minutes left in the chapter sit under it. At night the player turns dark and warm with bigger buttons, and dims itself after a little while (tap to wake).',
-  },
-  {
-    icon: 'replay',
-    title: 'Back a little, credits skipped, caught up',
-    text: 'After a pause it starts a few seconds back (longer after a long break), so you never lose a sentence. Opening and closing credits can be skipped, and if the sleep timer stopped the book, “Catch me up” tells you what you missed in the last minutes before it stopped.',
-  },
-  {
-    icon: 'bookmark',
-    title: 'Bookmarks with names',
-    text: 'Bookmarks name themselves from what was being said — when Live text is on or the book’s ebook is attached (otherwise they keep the chapter’s name). To save the exact words, press and hold a line in Live text: it becomes a highlight. Bookmarks show as a ribbon on the chapter bar, and Live text keeps its place better and follows the narrator more smoothly.',
-  },
-  {
-    icon: 'sparkle',
-    title: 'Motion',
-    text: 'Small, light animations: play turning into pause, a ripple on skip, sparks on a like, the cover growing into the player. Settings → Appearance → Motion: Off, Gentle or Full (the phone’s “reduce motion” is respected).',
-  },
-  {
-    icon: 'covers',
-    title: 'Covers and finding your copy',
-    text: 'Missing covers are filled in by themselves, and Audiobookshelf covers stop disappearing. Your own copy is found even when titles differ in punctuation or a subtitle after a dash, an offline server no longer holds things up, Read later removals stay removed on every device, and a problem report now includes a short log.',
+    title: 'Send to Kindle from any e-mail',
+    text: 'Not just Gmail: Outlook, iCloud, Yahoo, Fastmail and others are filled in by themselves, or enter your own mail server. When finding an ebook for Live text, every source shows its best three, with covers.',
   },
 ];
 

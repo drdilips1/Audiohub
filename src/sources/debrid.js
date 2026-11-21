@@ -2,8 +2,10 @@
 // TorBox or Real-Debrid account, and add new magnets / links to it.
 import { getJson, sendForm, qs } from '../lib/http.js';
 import { logError } from '../lib/report.js';
-import { debrid, persisted, progress } from '../lib/store.js';
+import { debrid, persisted } from '../lib/store.js';
 import { matches } from '../lib/match.js';
+import { groupDownloads } from '../lib/rdgroups.js';
+import { MORE, isMore, moreConnected, connectedMore, morePrepare, moreDetails, verifyMore } from './moredebrid.js';
 
 const AUDIO = /\.(mp3|m4a|m4b|aac|flac|ogg|oga|opus|wav|wma|mka|mp4a)$/i;
 // Ebook files in the cloud: EPUB opens in the app's reader; the rest go to Kindle or another app.
@@ -186,11 +188,8 @@ export const forget = () => {
 };
 
 // Most recent first: whichever is later — added to the cloud, or last played.
-const recentFirst = (list) => {
-  const prog = progress.get() || {};
-  const when = (b) => Math.max(b.addedAt || 0, prog[b.uid]?.updatedAt || 0);
-  return list.slice().sort((a, b) => when(b) - when(a));
-};
+// Newest added first (what you played lately is under Continue listening, not moved up here).
+const recentFirst = (list) => list.slice().sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
 export const torboxLibrary = () => (tbConnected() ? remember('tb', torboxLibraryRaw).then(recentFirst) : Promise.resolve([]));
 export const realdebridLibrary = () => (rdConnected() ? remember('rd', realdebridLibraryRaw).then(recentFirst) : Promise.resolve([]));
 
@@ -294,6 +293,36 @@ async function tbAddFile(file) {
   return r?.detail || 'Added to TorBox';
 }
 
+/**
+ * An NZB (from your Usenet indexer) into TorBox's Usenet downloader. Ready within half a minute
+ * (TorBox often has it already): a book stub to open; else it's left downloading there — it shows in
+ * Your TorBox when done. Resolves { book } or { pending: true }.
+ */
+export async function sendNzbToTorbox(nzbUrl, name, onStatus) {
+  if (!tbConnected()) throw new Error('Connect TorBox in Settings to send Usenet downloads there');
+  onStatus?.('Sending to TorBox Usenet…');
+  const form = new FormData();
+  form.append('link', nzbUrl);
+  if (name) form.append('name', String(name).slice(0, 200));
+  const res = await fetch(TB + '/usenet/createusenetdownload', { method: 'POST', headers: tbHeaders(), body: form });
+  const r = await res.json().catch(() => null);
+  if (!res.ok || r?.success === false) throw new Error(r?.detail || `TorBox didn't take the NZB (HTTP ${res.status})`);
+  const id = r?.data?.usenetdownload_id || r?.data?.id;
+  forget();
+  if (!id) return { pending: true };
+  for (let i = 0; i < 12; i++) {
+    const data = await getJson(`${TB}/usenet/mylist?` + qs({ id, bypass_cache: 'true' }), { headers: tbHeaders(), fresh: true }).catch(() => null);
+    const it = (Array.isArray(data?.data) ? data.data[0] : data?.data) || null;
+    if (it && (it.download_finished || it.download_present) && (it.files || []).length) {
+      forget();
+      return { book: toBook('tb', 'tb', `u:${it.id}`, it.name || name, it.files || []) };
+    }
+    onStatus?.(`TorBox is fetching it… ${it?.progress ? Math.round(it.progress * 100) + '%' : ''}`.trim());
+    await sleep(2500);
+  }
+  return { pending: true };
+}
+
 // ---------------- Real-Debrid ----------------
 const rdHeaders = () => ({ Authorization: `Bearer ${rdKey()}` });
 
@@ -332,8 +361,41 @@ function sentBooks() {
   });
 }
 
+// Real-Debrid's own Downloads list as books (for another phone that didn't send them), by uid.
+const rdDownloaded = new Map();
+
+/** Books from Real-Debrid's Downloads list that this phone doesn't keep itself. */
+async function downloadBooks() {
+  const list = [];
+  for (let page = 1; page <= 3; page++) {
+    const got = await getJson(`${RD}/downloads?limit=500&page=${page}`, { headers: rdHeaders(), fresh: true }).catch(() => []);
+    if (!Array.isArray(got) || !got.length) break;
+    list.push(...got);
+    if (got.length < 500) break;
+  }
+  const known = new Set(rdSent.get().flatMap((x) => x.links || []));
+  return groupDownloads(list, known).map((g) => {
+    const uid = `rd:d:${g.key.slice(0, 80)}`;
+    rdDownloaded.set(uid, g);
+    const audio = g.files.some((f) => SENT_AUDIO.test(f.name));
+    return { uid, source: 'rd', kind: audio ? 'audio' : 'text', title: g.title, author: '', cover: '', rawName: g.files[0].name, parts: g.files.length, addedAt: g.at };
+  });
+}
+
+/** Real-Debrid's torrents, all of them (it gives a page at a time). */
+async function rdTorrents() {
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    const got = await getJson(`${RD}/torrents?limit=500&page=${page}`, { headers: rdHeaders(), fresh: true });
+    if (!Array.isArray(got) || !got.length) break;
+    all.push(...got);
+    if (got.length < 500) break;
+  }
+  return all;
+}
+
 function sentDetails(book) {
-  const x = rdSent.get().find((s) => `rd:l:${s.id}` === book.uid);
+  const x = rdSent.get().find((s) => `rd:l:${s.id}` === book.uid) || rdDownloaded.get(book.uid);
   if (!x) throw new Error('This one is no longer in your Real-Debrid list — send it again from its topic');
   const fresh = async (f) => (await unrestrict(f.link)).url;
   const files = x.files.filter((f) => SENT_AUDIO.test(f.name)).sort(naturalSort);
@@ -351,8 +413,9 @@ function sentDetails(book) {
 }
 
 async function realdebridLibraryRaw() {
-  const sent = sentBooks();
-  const items = await getJson(`${RD}/torrents?limit=200`, { headers: rdHeaders(), fresh: true }).catch((e) => {
+  // Books sent from this phone, then Real-Debrid's Downloads list (books another phone sent).
+  const sent = [...sentBooks(), ...(await downloadBooks())];
+  const items = await rdTorrents().catch((e) => {
     if (sent.length) return [];
     throw e;
   });
@@ -369,6 +432,10 @@ async function realdebridLibraryRaw() {
 
 async function rdDetails(book) {
   if (book.uid.startsWith('rd:l:')) return sentDetails(book);
+  if (book.uid.startsWith('rd:d:')) {
+    if (!rdDownloaded.has(book.uid)) await downloadBooks(); // opened before the library loaded
+    return sentDetails(book);
+  }
   const id = book.uid.slice(3);
   const info = await getJson(`${RD}/torrents/info/${id}`, { headers: rdHeaders(), fresh: true });
   // Links map 1:1 onto the selected files, in file order.
@@ -456,6 +523,7 @@ async function rdAddFile(file) {
 export async function addTorrentFile(provider, file) {
   if (!file) throw new Error('No file chosen');
   if (!/\.torrent$/i.test(file.name || '') && file.type !== 'application/x-bittorrent') throw new Error('Choose a .torrent file');
+  if (isMore(provider)) throw new Error(`For ${MORE[provider].name}, paste the magnet link instead`);
   return provider === 'torbox' ? tbAddFile(file) : rdAddFile(file);
 }
 
@@ -480,7 +548,7 @@ async function rdAdd(link) {
 
 // ---------------- shared ----------------
 function pendingError(st) {
-  const e = new Error(`${st.provider === 'torbox' ? 'TorBox' : 'Real-Debrid'} is still downloading this (${Math.round((st.progress || 0) * 100)}%)`);
+  const e = new Error(`${providerName(st.provider)} is still downloading this (${Math.round((st.progress || 0) * 100)}%)`);
   e.pending = st;
   return e;
 }
@@ -507,6 +575,7 @@ export async function fetchStatus(book) {
 
 export async function verify(provider, key) {
   key = key.trim();
+  if (isMore(provider)) return verifyMore(provider, key);
   if (provider === 'torbox') {
     const r = await getJson(`${TB}/user/me`, { headers: { Authorization: `Bearer ${key}` }, fresh: true });
     return r?.data?.email || 'TorBox account';
@@ -515,7 +584,12 @@ export async function verify(provider, key) {
   return `${r?.username || 'Real-Debrid'}${r?.type ? ` · ${r.type}` : ''}`;
 }
 
-export const addLink = (provider, link) => (provider === 'torbox' ? tbAdd(link.trim()) : rdAdd(link.trim()));
+export const addLink = (provider, link) => {
+  if (!isMore(provider)) return provider === 'torbox' ? tbAdd(link.trim()) : rdAdd(link.trim());
+  // AllDebrid, Premiumize, Debrid-Link: magnet links here.
+  if (!/^magnet:/i.test(link.trim())) return Promise.reject(new Error('Paste a magnet link (magnet:?…)'));
+  return addMagnetOnly(provider, { magnet: link.trim() });
+};
 
 /**
  * Is this cloud item an audiobook (has audio files)? TorBox items already list
@@ -524,14 +598,38 @@ export const addLink = (provider, link) => (provider === 'torbox' ? tbAdd(link.t
  */
 export async function hasAudio(book) {
   if (book.kind === 'text' || EBOOK.test(book.rawName || '')) return false;
-  if (book.uid?.startsWith('tb:')) return book.kind === 'audio';
+  if (book.uid?.startsWith('tb:') || /^rd:[ld]:/.test(book.uid || '')) return book.kind === 'audio'; // file-host books: no torrent to ask about
   const info = await getJson(`${RD}/torrents/info/${book.uid.slice(3)}`, { headers: rdHeaders(), fresh: true });
   return audioOf(info.files, info.filename || '').length > 0;
 }
 
 export function details(book) {
+  if (/^(ad|pm|dl):/.test(book.uid || '')) return moreDetails(book);
   return book.uid.startsWith('tb:') ? tbDetails(book) : rdDetails(book);
 }
+
+/** Can this book be deleted from your cloud by the app (TorBox, Real-Debrid)? */
+export const cloudDeletable = (book) => /^tb:[tuw]:|^rd:(l:)?[^:]+$/.test(book?.uid || '') && !/^rd:d:/.test(book?.uid || '');
+
+/** Delete a book from your TorBox / Real-Debrid (the files there go too). */
+export async function deleteFromCloud(book) {
+  const uid = String(book?.uid || '');
+  const tb = /^tb:([tuw]):(.+)$/.exec(uid);
+  if (tb) {
+    const [path, idKey] = { t: ['/torrents/controltorrent', 'torrent_id'], u: ['/usenet/controlusenetdownload', 'usenet_id'], w: ['/webdl/controlwebdownload', 'webdl_id'] }[tb[1]];
+    const res = await fetch(TB + path, { method: 'POST', headers: { ...tbHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ [idKey]: Number(tb[2]) || tb[2], operation: 'delete' }) });
+    if (!res.ok) throw new Error(`TorBox didn't delete it (HTTP ${res.status})`);
+  } else if (uid.startsWith('rd:l:')) {
+    forgetSent(uid.slice(5)); // sent from a topic: only this phone kept it
+  } else if (/^rd:[^:]+$/.test(uid)) {
+    const res = await fetch(`${RD}/torrents/delete/${uid.slice(3)}`, { method: 'DELETE', headers: rdHeaders() });
+    if (!res.ok && res.status !== 404) throw new Error(`Real-Debrid didn't delete it (HTTP ${res.status})`);
+  } else throw new Error("This one can't be deleted from here — remove it on the service's website");
+  forget();
+}
+
+/** A service's name for messages ("TorBox", "Real-Debrid", "AllDebrid"…). */
+export const providerName = (p) => (p === 'torbox' ? 'TorBox' : p === 'realdebrid' ? 'Real-Debrid' : MORE[p]?.name || 'your debrid service');
 
 export async function search(term) {
   const [a, b] = await Promise.all([torboxLibrary().catch(() => []), realdebridLibrary().catch(() => [])]);
@@ -567,7 +665,10 @@ export function magnetFor(magnet, hash, name) {
 }
 
 export const preferredProvider = (pref) =>
-  pref === 'realdebrid' && rdConnected() ? 'realdebrid' : pref === 'torbox' && tbConnected() ? 'torbox' : tbConnected() ? 'torbox' : rdConnected() ? 'realdebrid' : null;
+  pref === 'realdebrid' && rdConnected() ? 'realdebrid' : pref === 'torbox' && tbConnected() ? 'torbox' : moreConnected(pref) ? pref : tbConnected() ? 'torbox' : rdConnected() ? 'realdebrid' : connectedMore()[0] || null;
+
+/** Every debrid service you've connected, the preferred one first. */
+export const connectedProviders = (pref) => [preferredProvider(pref), tbConnected() && 'torbox', rdConnected() && 'realdebrid', ...connectedMore()].filter((p, i, a) => p && a.indexOf(p) === i);
 
 /** Which of these hashes TorBox can stream instantly (one batched call). */
 export async function torboxCached(hashes) {
@@ -638,7 +739,7 @@ async function tbEnsure(magnet, hash, onStatus) {
 }
 
 async function rdEnsure(magnet, hash, onStatus) {
-  const list = await getJson(`${RD}/torrents?limit=200`, { headers: rdHeaders(), fresh: true });
+  const list = await rdTorrents();
   let t = (list || []).find((x) => String(x.hash || '').toLowerCase() === hash);
   if (!t) {
     onStatus?.('Adding to Real-Debrid…', null);
@@ -660,6 +761,8 @@ export async function prepareMagnet(provider, { magnet, hash, title }, onStatus,
   const h = infoHash(magnet, hash);
   const m = magnetFor(magnet, h, title);
   if (!m) throw new Error('This result has no magnet link');
+  // AllDebrid, Premiumize, Debrid-Link (sources/moredebrid.js).
+  if (isMore(provider)) return morePrepare(provider, m, h, title, onStatus);
 
   if (provider === 'torbox') {
     let it = await tbEnsure(m, h, onStatus);
@@ -726,6 +829,15 @@ export async function downloadLinks(provider, { magnet, hash, title }, onStatus)
   const h = infoHash(magnet, hash);
   const m = magnetFor(magnet, h, title);
   if (!m) throw new Error('This result has no magnet link');
+  // Another service: its files once it has them, each link fetched when tapped.
+  if (isMore(provider)) {
+    const stub = await morePrepare(provider, m, h, title, onStatus).catch((e) => {
+      throw e.pending ? new Error(`Still downloading on ${MORE[provider].name} — links work once it's finished`) : e;
+    });
+    const d = await moreDetails(stub);
+    const files = [...(d.tracks || []).map((t) => ({ name: t.title, size: t.size, resolve: t.resolve })), ...(d.ebooks || [])];
+    return { provider, name: stub.rawName || title, files, zip: null };
+  }
   if (provider === 'torbox') {
     let it = await tbEnsure(m, h, onStatus);
     const ready = (x) => x?.download_finished || x?.download_present;
@@ -784,6 +896,12 @@ export async function addMagnetOnly(provider, { magnet, hash, title }) {
   const h = infoHash(magnet, hash);
   const m = magnetFor(magnet, h, title);
   if (!m) throw new Error('This result has no magnet link');
+  if (isMore(provider)) {
+    await morePrepare(provider, m, h, title).catch((e) => {
+      if (!e.pending) throw e;
+    });
+    return `Added to ${MORE[provider].name}`;
+  }
   if (provider === 'torbox') await tbEnsure(m, h);
   else {
     const t = await rdEnsure(m, h);
@@ -826,7 +944,7 @@ export async function accountStatus() {
     );
   if (rdConnected())
     jobs.push(
-      remember('rd-status', async () => getJson(`${RD}/torrents?limit=200`, { headers: rdHeaders(), fresh: true }))
+      remember('rd-status', rdTorrents)
         .then((items) => {
           for (const t of items || []) {
             if (!t.hash) continue;

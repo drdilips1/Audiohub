@@ -124,7 +124,7 @@ async function run(addon, params, onSlow) {
       try {
         const r = await runOnce(addon, p, retry);
         // A wider search (title only) still has to be this book: same check as the precise one.
-        if (r.length) return title && author && !p.author ? sameBook(r, title, author) : r;
+        if (r.length) return title && author && !p.author ? Object.assign(sameBook(r, title, author), { partial: r.partial }) : r;
         break;
       } catch (e) {
         lastErr = e;
@@ -160,6 +160,16 @@ function runOnce(addon, p, retry = 0) {
   return inflight.get(key);
 }
 
+/** The headers an addon asks your details in (manifest.userConfig.fields), from what you entered. */
+export function userHeaders(addon) {
+  const out = {};
+  for (const f of addon?.manifest?.userConfig?.fields || []) {
+    const v = String(addon?.config?.[f.key] ?? '').trim();
+    if (f.header && v) out[f.header] = encodeURIComponent(v);
+  }
+  return out;
+}
+
 const slowSources = new Map(); // addon id -> { fails, at }: sources that keep timing out
 async function searchOnce(addon, vars, key, { title = '', author = '', query = '' }, retry) {
   const src = addon.manifest.adapters.source;
@@ -168,7 +178,9 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
   const req = src.request || {};
   const method = (req.method || 'GET').toUpperCase();
   const url = fill(req.url, vars, true);
-  const headers = req.headers || {};
+  // Your own details for this addon (an addon on your own server that asks for a sign-in), kept on
+  // this device and sent with each search in the headers the addon asks for.
+  const headers = { ...(req.headers || {}), ...userHeaders(addon) };
   // Torrent search sites can take a while; the second go waits longer. A source that timed out
   // twice in the last half hour (down, or very slow) gets only 10 s — the others aren't held up.
   const id = addon.manifest.id;
@@ -195,6 +207,10 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
   const hasData = data && typeof data === 'object' && Object.keys(data).length > 0;
   if ((list === undefined && hasData) || (list != null && !Array.isArray(list)))
     throw why(`unexpected reply — no result list at "${res.resultsPath || '(top level)'}" (keys: ${Object.keys(data || {}).slice(0, 6).join(', ')})`);
+  // Nothing found and the addon says why (e.g. "the site's bot check stopped the server"):
+  // shown under the results instead of an empty silence.
+  const said = data && typeof data.errors === 'object' ? Object.values(data.errors).filter(Boolean) : [];
+  if (Array.isArray(list) && !list.length && said.length) throw why(said.join(' · '));
   const map = res.mapping || {};
   const get = (row, field) => (map[field] ? at(row, map[field]) : row[field]);
   const threshold = addon.manifest.matching?.threshold ?? 0;
@@ -245,7 +261,11 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
     loose: results.filter((r) => r.loose).length,
   });
   // Only remember searches that found something, so a temporary empty answer isn't sticky.
-  if (results.length) remember(key, results);
+  // (Not when part of the addon failed: "Try again" should really ask again.)
+  if (results.length && !said.length) remember(key, results);
+  // Some found, but part of the addon failed (one of the sites it searches answered, another didn't):
+  // the results show, and why the rest is missing is said under them.
+  if (results.length && said.length) results.partial = said.join(' · ');
   return results;
 }
 
@@ -321,8 +341,9 @@ export function searchSources(params, onResult, only = null) {
             // Show results straight away; which ones TorBox can stream instantly is filled in after.
             // Didn't answer, but found this book before: show that, and say so.
             if (r.older) return onResult(a.manifest.name, r, Object.assign(new Error('older'), { older: r.older }));
-            onResult(a.manifest.name, r, null);
-            return markInstant(r).then((marked) => marked && onResult(a.manifest.name, marked, null));
+            const part = r.partial ? Object.assign(new Error(r.partial), { partial: true }) : null;
+            onResult(a.manifest.name, r, part);
+            return markInstant(r).then((marked) => marked && onResult(a.manifest.name, marked, part));
           })
           .catch((e) => {
             logError(`source ${a.manifest.name}`, `${e.status ? `HTTP ${e.status} ` : ''}${e.message}`);

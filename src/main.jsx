@@ -25,7 +25,7 @@ try {
   settings.subscribe(() => setTimeout(ivory, 0));
 } catch {}
 
-// Libby was removed: forget its saved sign-in and library links.
+// A library-lending source was removed: forget its saved sign-in and library links.
 try {
   ['inkwell:libby', 'inkwell:libbyAccount', 'inkwell:m4bChapters'].forEach((k) => localStorage.removeItem(k));
 } catch {}
@@ -61,3 +61,6 @@ try {
 } catch {}
 
 render(<App />, document.getElementById('app'));
+
+// iPhone: lighter drawing (no blurred glows on every card — slow in its web view).
+import('@capacitor/core').then(({ Capacitor }) => Capacitor.getPlatform() === 'ios' && document.documentElement.classList.add('ios')).catch(() => {});
