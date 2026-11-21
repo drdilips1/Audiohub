@@ -111,16 +111,10 @@ export function BookActionsSheet() {
       if (!d?.tracks?.length && !d?.resolveTracks) {
         close();
         toast(`Looking for ${book.title}…`);
-        try {
-          const { playScene } = await import('../lib/voicecmd.js');
-          const { mainTitle } = await import('../lib/match.js');
-          await playScene('', () => {}, { action: 'play_book', moment: false, title: mainTitle(book.title || ''), author: book.author || '' });
-          nav.openOverlay('player');
-        } catch (e) {
-          // Nothing to play: its page (ebooks and other sources are there).
-          if (!/downloading in your/i.test(e.message || '')) nav.push('book', { book });
-          toast(e.message);
-        }
+        const { getAndPlay } = await import('../lib/getplay.js');
+        const r = await getAndPlay({ title: book.title, author: book.author || '' }, () => {});
+        if (r.none) nav.push('book', { book });
+        if (!r.playing) toast(r.message);
         return;
       }
       close();

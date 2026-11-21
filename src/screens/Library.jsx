@@ -19,6 +19,7 @@ import { EbookSearchBox, EbookSearchResults } from '../components/ebook-search.j
 import { readLater, readElsewhere, removeReadLater } from '../lib/readlists.js';
 import { myRatings, alreadyRead } from '../lib/taste.js';
 import { LibraryHome, LibMenu } from '../components/library-home.jsx';
+import { foundShelves } from '../lib/findbooks.js';
 
 const TABS = [
   ['progress', 'Continue'],
@@ -73,6 +74,62 @@ function CoverGrid({ items }) {
         </button>
       )}
     </>
+  );
+}
+
+/** Lists saved from Find books (a photo, a screenshot or pasted text), newest first. */
+function FoundShelves({ shelves }) {
+  const day = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  // The list being edited: each book can be taken off it on its own.
+  const [editing, setEditing] = useState('');
+  const dropBook = (sh, uid) => foundShelves.set((all) => all.map((x) => (x.id === sh.id ? { ...x, books: x.books.filter((b) => b.uid !== uid) } : x)).filter((x) => x.books.length));
+  return (
+    <div class="found-shelves">
+      {shelves.map((sh) => (
+        <section class="found-shelf" key={sh.id}>
+          <div class="found-shelf-head pad">
+            <div>
+              <h3>{sh.name}</h3>
+              <span>
+                {sh.books.length} {sh.books.length === 1 ? 'book' : 'books'} · {day(sh.at)}
+              </span>
+            </div>
+            <button class="pill small" onClick={() => setEditing(editing === sh.id ? '' : sh.id)}>
+              {editing === sh.id ? 'Done' : 'Edit'}
+            </button>
+            <button
+              class="icon-btn"
+              aria-label={`Delete the list ${sh.name}`}
+              title="Delete this list"
+              onClick={() => {
+                if (!window.confirm(`Delete the list “${sh.name}”? (Only this list — the books stay wherever else they are.)`)) return;
+                foundShelves.set((all) => all.filter((x) => x.id !== sh.id));
+                toast('List deleted');
+              }}
+            >
+              <Icon name="trash" size={17} />
+            </button>
+          </div>
+          {editing === sh.id ? (
+            <ul class="found-edit pad">
+              {sh.books.map((b) => (
+                <li key={b.uid}>
+                  <span>
+                    <b>{b.title}</b>
+                    {b.author ? <small> · {b.author}</small> : null}
+                  </span>
+                  <button class="icon-btn" aria-label={`Take ${b.title} off this list`} onClick={() => dropBook(sh, b.uid)}>
+                    <Icon name="close" size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <CoverGrid items={sh.books} />
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -151,7 +208,8 @@ export function Library() {
   const later = useStore(readLater);
   const rated = useStore(myRatings);
   const readList = useStore(alreadyRead);
-  const tab = TABS.some(([k]) => k === view.tab) ? view.tab : 'progress';
+  const shelves = useStore(foundShelves) || [];
+  const tab = TABS.some(([k]) => k === view.tab) || (view.tab === 'found' && shelves.length) ? view.tab : 'progress';
   const where = view.where || 'all';
   const mode = view.mode || (view.list ? 'list' : 'grid');
   const setTab = (t) => libView.set((v) => ({ ...v, tab: t, where: 'all' }));
@@ -253,7 +311,7 @@ export function Library() {
         {detail ? (
           <button class="lib-back" onClick={closeTab} aria-label="Back to Library">
             <Icon name="back" size={20} />
-            <h1 class="screen-title">{(TABS.find(([k]) => k === tab) || [])[1] || 'Library'}</h1>
+            <h1 class="screen-title">{([...TABS, ['found', 'Found']].find(([k]) => k === tab) || [])[1] || 'Library'}</h1>
           </button>
         ) : (
           <h1 class="screen-title">Library</h1>
@@ -290,7 +348,7 @@ export function Library() {
           >
             <Icon name="search" size={19} />
           </button>
-          <LibMenu editing={editing} setEditing={setEditing} canEdit={detail && tab !== 'podcasts'} />
+          <LibMenu editing={editing} setEditing={setEditing} canEdit={detail && tab !== 'podcasts' && tab !== 'found'} />
         </div>
       </div>
       {finding && (
@@ -321,11 +379,11 @@ export function Library() {
       ) : (
         <>
       {!detail ? (
-        <LibraryHome groups={groups} stats={stats} openTab={openTab} openPhone={localSrc.available ? () => (libView.set((v) => ({ ...v, tab: 'audio', where: 'phone', open: true })), window.scrollTo(0, 0)) : null} />
+        <LibraryHome groups={groups} shelves={shelves} stats={stats} openTab={openTab} openPhone={localSrc.available ? () => (libView.set((v) => ({ ...v, tab: 'audio', where: 'phone', open: true })), window.scrollTo(0, 0)) : null} />
       ) : (
         <>
       <div class="segmented scroll lib-tabs">
-        {TABS.map(([k, label]) => (
+        {[...TABS.slice(0, 2), ...(shelves.length ? [['found', 'Found']] : []), ...TABS.slice(2)].map(([k, label]) => (
           <button class={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
             {label}
           </button>
@@ -356,7 +414,7 @@ export function Library() {
           <Icon name="download" size={16} /> Manage downloads
         </button>
       )}
-      {tab !== 'podcasts' && items.length > 1 && (
+      {tab !== 'podcasts' && tab !== 'found' && items.length > 1 && (
         <div class="lib-tools">
           <label class="lib-pick">
             <span>Sort</span>
@@ -375,9 +433,11 @@ export function Library() {
           </div>
         </div>
       )}
-      {tab !== 'podcasts' && <MissingCovers items={items} local={local} silent />}
+      {tab !== 'podcasts' && tab !== 'found' && <MissingCovers items={items} local={local} silent />}
       {subs && where === 'phone' && !items.length ? (
         <PhoneEmpty />
+      ) : tab === 'found' ? (
+        <FoundShelves shelves={shelves} />
       ) : tab === 'podcasts' ? (
         <div class="lib-pods">
           {items.length > 0 && (

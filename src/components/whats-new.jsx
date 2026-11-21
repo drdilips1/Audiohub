@@ -12,6 +12,12 @@ const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
   {
+    icon: 'camera',
+    title: 'Find books in a photo, a page or a link',
+    bold: 'Discover → the camera.',
+    text: 'Take a photo of a cover, a barcode or a shelf, a screenshot, or paste a link or a list: the books in it, and where you already have each. One book found plays by itself in a moment; a photo of a page in a paper book plays the audiobook from that page. Or share a page or picture from Chrome or any app → AudioYam. Lists you save are in Library → Found. Photos need a Gemini or Claude key (Settings → AI); lists, links and (on Android) barcodes work without one.',
+  },
+  {
     icon: 'folder',
     title: 'Your own audiobooks on iPhone',
     bold: 'Files app → On My iPhone → AudioYam.',

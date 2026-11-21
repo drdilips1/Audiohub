@@ -64,9 +64,11 @@ function ContinueCard({ book }) {
   );
 }
 
-export function LibraryHome({ groups, stats, openTab, openPhone }) {
+export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone }) {
   const inProgress = groups.progress.filter((b) => b.source !== 'pod');
   const [top, ...rest] = inProgress;
+  const seen = new Set();
+  const found = shelves.flatMap((s) => s.books).filter((b) => b?.uid && !seen.has(b.uid) && seen.add(b.uid));
   const empty = !inProgress.length && !groups.audio.all.length && !groups.text.all.length && !groups.later.length && !groups.finished.length;
   return (
     <div class="lib-home">
@@ -76,6 +78,7 @@ export function LibraryHome({ groups, stats, openTab, openPhone }) {
       {top && <ContinueCard book={top} />}
       <Shelf title="In progress" count={inProgress.length} items={rest} onAll={() => openTab('progress')} />
       <Shelf title="Read later" count={groups.later.length} items={groups.later} onAll={() => openTab('later')} />
+      <Shelf title="Found" count={found.length} items={found} onAll={() => openTab('found')} />
       <Shelf title="Audiobooks" count={groups.audio.all.length} items={groups.audio.all} onAll={() => openTab('audio')} />
       <Shelf title="Ebooks" count={groups.text.all.length} items={groups.text.all} onAll={() => openTab('text')} />
       <Shelf title="Podcast episodes" count={groups.podcasts.length} items={groups.podcasts} onAll={() => openTab('podcasts')} />
@@ -125,6 +128,9 @@ export function LibMenu({ editing, setEditing, canEdit }) {
             </button>
             <button onClick={go(() => nav.push('stats'))}>
               <Icon name="chart" size={17} /> Listening stats
+            </button>
+            <button onClick={go(() => nav.push('find'))}>
+              <Icon name="camera" size={17} /> Find books in a photo or page
             </button>
             {!off && (
               <button onClick={go(() => nav.push('ask', {}))}>
