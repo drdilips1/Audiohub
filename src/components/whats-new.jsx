@@ -12,10 +12,14 @@ const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
   {
-    icon: 'camera',
-    title: 'Find books in a photo, a page or a link',
-    bold: 'Discover → the camera.',
-    text: 'Take a photo of a cover, a barcode or a shelf, a screenshot, or paste a link or a list: the books in it, and where you already have each. One book found plays by itself in a moment; a photo of a page in a paper book plays the audiobook from that page. Or share a page or picture from Chrome or any app → AudioYam. Lists you save are in Library → Found. Photos need a Gemini or Claude key (Settings → AI); lists, links and (on Android) barcodes work without one.',
+    icon: 'cloud',
+    title: 'More cloud services, and Usenet',
+    text: 'AllDebrid, Premiumize and Debrid-Link connect in Settings like TorBox and Real-Debrid. Settings → Usenet: sign in to Easynews (books play straight from it) or add your indexers, whose NZBs go to your TorBox. Real-Debrid books now show on all your phones, and every service has its own row on Home, newest first.',
+  },
+  {
+    icon: 'book',
+    title: 'Send to Kindle from any e-mail',
+    text: 'Not just Gmail: Outlook, iCloud, Yahoo, Fastmail and others are filled in by themselves, or enter your own mail server. When finding an ebook for Live text, every source shows its best three, with covers.',
   },
   {
     icon: 'folder',
@@ -24,19 +28,10 @@ const STEPS = [
     text: 'Put your audiobooks there (a folder per book) or tap Library → the folder button → Add folder / audiobooks, and Add EPUB / PDF for ebooks. They play straight from the phone, no internet needed, and are found again after every update. Settings → Your files on this phone has the same buttons.',
   },
   {
-    icon: 'headphones',
-    title: 'A real player on iPhone and iPad',
-    text: 'Books play through Apple’s own player: big TorBox / Real-Debrid files start faster and don’t stop to buffer, and the lock screen, headphones and Control Centre work. Settings shows which iPhone build you have.',
-  },
-  {
-    icon: 'car',
-    title: 'Android Auto with the screen off',
-    text: 'Skip buttons, picking a book and searching in the car keep working with the phone locked, and the car shows “Loading…” with the book’s name while it gets ready.',
-  },
-  {
-    icon: 'cloud',
-    title: 'More cloud services, and Usenet',
-    text: 'AllDebrid, Premiumize and Debrid-Link connect in Settings like TorBox and Real-Debrid. Settings → Usenet: sign in to Easynews (books play straight from it) or add your indexers, whose NZBs go to your TorBox. Real-Debrid books now show on all your phones, and every service has its own row on Home, newest first.',
+    icon: 'camera',
+    title: 'Find books in a photo, a page or a link',
+    bold: 'Discover → the camera.',
+    text: 'Take a photo of a cover, a barcode or a shelf, a screenshot, or paste a link or a list: the books in it, and where you already have each. One book found plays by itself in a moment; a photo of a page in a paper book plays the audiobook from that page. Or share a page or picture from Chrome or any app → AudioYam. Lists you save are in Library → Found. Photos need a Gemini or Claude key (Settings → AI); lists, links and (on Android) barcodes work without one.',
   },
   {
     icon: 'trash',
@@ -44,19 +39,19 @@ const STEPS = [
     text: 'Press and hold a book → Delete…: your place, library entry and download go (TorBox / Real-Debrid copies too, if you say so). A book from a phone folder is only hidden — the file stays, and Settings → Your files on this phone brings it back.',
   },
   {
+    icon: 'car',
+    title: 'Android Auto with the screen off',
+    text: 'Skip buttons, picking a book and searching in the car keep working with the phone locked, and the car shows “Loading…” with the book’s name while it gets ready.',
+  },
+  {
+    icon: 'headphones',
+    title: 'A real player on iPhone and iPad',
+    text: 'Books play through Apple’s own player: big TorBox / Real-Debrid files start faster and don’t stop to buffer, and the lock screen, headphones and Control Centre work. Settings shows which iPhone build you have.',
+  },
+  {
     icon: 'search',
     title: 'Search in Settings, tidier book pages',
     text: 'Type “sleep” or “folders” at the top of Settings and only the matching settings show. On a book page each source has its results in its own box, the audio files sit beside the ebook files, and ♡ is next to 👍 / 👎. Press and hold → Play works for books from Audible and Home’s lists too.',
-  },
-  {
-    icon: 'bolt',
-    title: 'Fewer wasted requests',
-    text: 'When Goodreads, Apple Books or Hardcover say no, the app leaves them alone for a while instead of asking again and again, and keeps their answers so the same book isn’t looked up twice. Pages load a little faster, and ratings still come from Audible meanwhile.',
-  },
-  {
-    icon: 'book',
-    title: 'Send to Kindle from any e-mail',
-    text: 'Not just Gmail: Outlook, iCloud, Yahoo, Fastmail and others are filled in by themselves, or enter your own mail server. When finding an ebook for Live text, every source shows its best three, with covers.',
   },
 ];
 
