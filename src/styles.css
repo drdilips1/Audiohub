@@ -9460,9 +9460,6 @@ button.notes-book-head {
 .wn-btns .btn {
   flex: 1;
 }
-.whats-new-btn {
-  margin: 0 0 12px;
-}
 
 /* Reader: selection dock, this book's notes, translation, speed */
 .sel-dock {
