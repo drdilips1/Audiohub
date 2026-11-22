@@ -107,6 +107,10 @@ export function SupportLinks() {
       <a class="set-link" href={featureUrl()} target="_blank" rel="noopener">
         <Icon name="plus" size={18} /> Suggest a feature
       </a>
+      {/* AudioYam's own subreddit: news, questions and requests from other listeners. */}
+      <a class="set-link" href="https://www.reddit.com/r/audiohubapp/" target="_blank" rel="noopener">
+        <Icon name="user" size={18} /> Community on Reddit (r/audiohubapp)
+      </a>
       <label class="set-row">
         <div>
           <b>Detailed logging</b>
