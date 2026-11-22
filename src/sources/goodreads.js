@@ -143,11 +143,14 @@ export async function syncProfile() {
   const books = got.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
   if (got.every((r) => r.status === 'rejected')) {
     const e = got[0].reason;
+    // Goodreads' own answer (403 blocked, 404 not found…), so Report a problem and the message say which.
+    import('../lib/report.js').then((r) => r.logError('Goodreads sync', got.map((x, i) => `${SHELVES[i]}: ${x.reason?.status ? `HTTP ${x.reason.status} ` : ''}${x.reason?.message || ''}`).join(' · '))).catch(() => {});
+    const code = e?.status ? ` (HTTP ${e.status})` : '';
     if (e?.status === 404 || e?.status === 403 || e?.status === 401)
       throw new Error(
         key
-          ? 'Goodreads refused that RSS link — open your “Read” shelf on goodreads.com, copy the RSS link at the bottom again and paste it here — or import your Goodreads export file (CSV) below'
-          : 'Goodreads refused — profiles set to “Goodreads members only” count as private for this. Either set Goodreads → Settings → Privacy → “Who can view my profile” to “anyone”, or open your “Read” shelf on goodreads.com (in a browser), copy the RSS link at the bottom of the page and paste that here instead (it works whatever your privacy setting). Or import your Goodreads export file (CSV) below — that always works.'
+          ? `Goodreads refused that RSS link${code} — open your “Read” shelf on goodreads.com, copy the RSS link at the bottom again and paste it here — or import your Goodreads export file (CSV) below`
+          : `Goodreads refused${code} — profiles set to “Goodreads members only” count as private for this. Either set Goodreads → Settings → Privacy → “Who can view my profile” to “anyone”, or open your “Read” shelf on goodreads.com (in a browser), copy the RSS link at the bottom of the page and paste that here instead (it works whatever your privacy setting). Or import your Goodreads export file (CSV) below — that always works.`
       );
     throw e;
   }
