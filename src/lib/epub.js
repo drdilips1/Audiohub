@@ -232,7 +232,10 @@ export async function epubToHtml(bytes) {
 // ---- ebooks in your TorBox / Real-Debrid -------------------------------------
 
 /** Reader UIDs for cloud ebooks look like "tb:t:123#ebook" (kept apart from the item's audio progress). */
-export const isCloudEbook = (book) => /^(tb|rd|src|loc):/.test(book?.uid || '') && book.uid.endsWith('#ebook');
+// Ebooks opened from a cloud or a file (TorBox, Real-Debrid, AllDebrid, Premiumize, Debrid-Link,
+// Easynews, a source's link, the phone): downloaded as an EPUB / PDF. Anything else is a free
+// library book (Gutenberg) — a cloud missing here opened as a blank page at 0%.
+export const isCloudEbook = (book) => /^(tb|rd|ad|pm|dl|en|src|loc):/.test(book?.uid || '') && book.uid.endsWith('#ebook');
 
 // ---- direct ebook links from source addons (e.g. Bookracy) -------------------
 
