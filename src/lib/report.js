@@ -80,7 +80,11 @@ if (typeof console !== 'undefined') {
       orig(...args);
       if (!detailedLog()) return;
       try {
-        logError(`console.${level}`, args.map((x) => (x?.message ? x.message : typeof x === 'string' ? x : String(JSON.stringify(x)).slice(0, 200))).join(' '));
+        const msg = args.map((x) => (x?.message ? x.message : typeof x === 'string' ? x : String(JSON.stringify(x)).slice(0, 200))).join(' ');
+        // Capacitor's note that several screens set up the same plugin: harmless, and it filled
+        // reports (15 of 15 lines) so the real errors were pushed out.
+        if (/already registered\. Cannot register plugins twice/.test(msg)) return;
+        logError(`console.${level}`, msg);
       } catch {}
     };
   }
