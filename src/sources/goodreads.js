@@ -1,7 +1,7 @@
 // Goodreads closed its public API, so shelves come from the library export:
 // goodreads.com → My Books → Import and export → Export library (CSV).
 import { goodreads } from '../lib/store.js';
-import { getJson, getText, qs, clearHttpCache } from '../lib/http.js';
+import { getJson, getText, qs, clearHttpCache, BROWSER_HEADERS } from '../lib/http.js';
 
 export function parseCsv(text) {
   const rows = [];
@@ -90,10 +90,17 @@ export function parseProfile(input) {
 
 const text = (el, tag) => el.getElementsByTagName(tag)[0]?.textContent?.trim() || '';
 
+/**
+ * A shelf's RSS page, asked like a phone browser: Goodreads turned the app's plain requests away
+ * ("Goodreads refused" for a profile open to anyone). Always asked when you tap Sync (`force`),
+ * even if Goodreads said no a little while ago.
+ */
+const shelfXml = (url) => getText(url, { headers: BROWSER_HEADERS, force: true });
+
 async function fetchShelf(userId, key, shelf) {
   const out = [];
   for (let page = 1; page <= 5; page++) {
-    const xml = await getText(`https://www.goodreads.com/review/list_rss/${userId}?` + qs({ shelf, key, page, per_page: 100 }));
+    const xml = await shelfXml(`https://www.goodreads.com/review/list_rss/${userId}?` + qs({ shelf, key, page, per_page: 100 }));
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
     if (doc.getElementsByTagName('parsererror').length) throw new Error('Goodreads returned something unexpected — is the profile public?');
     const items = [...doc.getElementsByTagName('item')];
