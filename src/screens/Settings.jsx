@@ -1272,64 +1272,34 @@ function HardcoverCard() {
 
 function GoodreadsCard() {
   const data = useStore(goodreads);
-  const [link, setLink] = useState('');
-  const [busy, setBusy] = useState(false);
-  const run = async (fn) => {
-    setBusy(true);
-    try {
-      toast(await fn());
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
   const counts = gr.shelves().map((s) => `${s.replace(/-/g, ' ')} ${gr.shelf(s).length}`).join(' · ');
   return (
     <>
-      {data.userId ? (
-        <>
-          <div class="set-row">
-            <div>
-              <b>Connected · profile {data.userId}</b>
-              <small>
-                {counts || 'No books yet'}
-                {data.importedAt ? ` · synced ${new Date(data.importedAt).toLocaleString()}` : ''}
-              </small>
-            </div>
-            <button class="pill small" disabled={busy} onClick={() => run(async () => `Synced ${await gr.syncProfile()} books`)}>
-              {busy ? <span class="spinner small" /> : 'Sync'}
-            </button>
-          </div>
-          <div class="set-row">
-            <small class="muted">Shelves update automatically every hour and when you pull down to refresh.</small>
-            <button class="pill danger small" onClick={() => gr.disconnectProfile()}>
-              Disconnect
-            </button>
-          </div>
-        </>
-      ) : (
-        <form
-          class="set-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(async () => `Connected — ${await gr.connectProfile(link)} books from your shelves`);
-          }}
-        >
-          <p class="muted">
-            Goodreads has no app login any more, so the app reads your shelves from your profile. Open Goodreads → your profile, copy the link from the address bar and paste it here.
-          </p>
-          <input placeholder="https://www.goodreads.com/user/show/12345-yourname" value={link} onInput={(e) => setLink(e.currentTarget.value)} autocapitalize="off" autocorrect="off" spellcheck={false} inputmode="url" />
-          <button class="btn primary" disabled={busy || !link.trim()}>
-            {busy ? <span class="spinner" /> : <Icon name="link" size={16} />} Connect Goodreads
-          </button>
-          <small class="muted">Your profile must be visible to “anyone” — “Goodreads members only” counts as private (Goodreads → Settings → Privacy). Or, whatever your privacy setting: open your “Read” shelf on goodreads.com in a browser and paste the RSS link from the bottom of that page instead.</small>
-        </form>
-      )}
+      {/* Goodreads switched off its shelf feeds (profile links answer "page not found"), so its own
+          export file is the way in. Steps as they worked on a phone: the Goodreads app can't save
+          the file, Chrome can. */}
+      <p class="muted">Bring in your Goodreads shelves, ratings and read books with Goodreads’ own export file:</p>
+      <ol class="muted small gr-steps">
+        <li>
+          In <b>Chrome</b> (not the Goodreads app), open <b>goodreads.com/review/import</b> and sign in. If the Goodreads app takes over, long-press the link → Open in incognito tab.
+        </li>
+        <li>
+          Tap <b>Export Library</b>. After a minute a link appears under it: “Your export from …”.
+        </li>
+        <li>
+          Tap that link — <b>goodreads_library_export.csv</b> is saved in your Downloads.
+        </li>
+        <li>
+          Tap <b>Import CSV</b> below and pick that file.
+        </li>
+      </ol>
       <div class="set-row">
         <div>
-          <b>Or import a CSV</b>
-          <small>My Books → Import and export → Export library</small>
+          <b>{counts ? 'Your Goodreads books' : 'Import your Goodreads export'}</b>
+          <small>
+            {counts || 'goodreads_library_export.csv'}
+            {data.importedAt ? ` · imported ${new Date(data.importedAt).toLocaleDateString()}` : ''}
+          </small>
         </div>
         <label class="pill small">
           Import CSV
@@ -1351,6 +1321,13 @@ function GoodreadsCard() {
           />
         </label>
       </div>
+      {/* Chrome's own tab inside the app (not an Android link, which the Goodreads app would grab). */}
+      <button
+        class="btn secondary"
+        onClick={() => import('@capacitor/browser').then(({ Browser }) => Browser.open({ url: 'https://www.goodreads.com/review/import' })).catch(() => window.open('https://www.goodreads.com/review/import', '_blank'))}
+      >
+        <Icon name="external" size={16} /> Open Goodreads export page
+      </button>
     </>
   );
 }

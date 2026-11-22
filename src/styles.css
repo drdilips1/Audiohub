@@ -12802,3 +12802,6 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
   margin: 6px 2px;
 }
 .fb-reading { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 2px 4px 8px; }
+
+/* Settings → Goodreads: the export steps. */
+.gr-steps { margin: 4px 0 10px; padding-left: 20px; display: grid; gap: 4px; line-height: 1.4; }
