@@ -97,6 +97,28 @@ const text = (el, tag) => el.getElementsByTagName(tag)[0]?.textContent?.trim() |
  */
 const shelfXml = (url) => getText(url, { headers: BROWSER_HEADERS, force: true });
 
+/**
+ * The private key in a shelf page's RSS link ("…/list_rss/16459396?key=Ab12…&shelf=read"), or ''.
+ * Goodreads answers 404 to a shelf feed asked for by profile number alone, but every public shelf
+ * page carries the feed link with its key — so the app reads it there instead of asking you to.
+ */
+export function keyFromShelfPage(html, userId) {
+  const h = String(html || '').replace(/&amp;/g, '&');
+  const m = new RegExp(`list_rss/${userId}\\?(?:[^"'\\s<>]*&)?key=([A-Za-z0-9_-]+)`).exec(h);
+  return m ? m[1] : '';
+}
+
+/** Find your feed key on your public "Read" shelf page (kept, so it's looked up once). */
+async function findKey(userId) {
+  let why = '';
+  const html = await getText(`https://www.goodreads.com/review/list/${userId}?` + qs({ shelf: 'read' }), { headers: BROWSER_HEADERS, force: true }).catch((e) => ((why = `${e.status ? `HTTP ${e.status} ` : ''}${e.message || ''}`), ''));
+  const key = keyFromShelfPage(html, userId);
+  // For Report a problem: did the shelf page load, and did it have the feed link?
+  import('../lib/report.js').then((r) => r.logError('Goodreads key', key ? 'found on the shelf page' : why ? `shelf page didn't load: ${why}` : `shelf page loaded (${html.length} characters), no RSS key in it`)).catch(() => {});
+  if (key) goodreads.set({ ...goodreads.get(), key });
+  return key;
+}
+
 async function fetchShelf(userId, key, shelf) {
   const out = [];
   for (let page = 1; page <= 5; page++) {
@@ -135,17 +157,28 @@ export async function connectProfile(input) {
 }
 
 export async function syncProfile() {
-  const { userId, key } = goodreads.get();
+  const { userId } = goodreads.get();
+  let { key } = goodreads.get();
   if (!userId) return 0;
   clearHttpCache();
   // Each shelf on its own: one Goodreads refuses (or that's empty) doesn't lose the others.
-  const got = await Promise.allSettled(SHELVES.map((sh) => fetchShelf(userId, key, sh)));
+  const all = (k) => Promise.allSettled(SHELVES.map((sh) => fetchShelf(userId, k, sh)));
+  let got = await all(key);
+  // A profile link alone: Goodreads says "not found" (404) without the feed key — read it from
+  // your shelf page and try once more.
+  if (!key && got.every((r) => r.status === 'rejected' && r.reason?.status === 404)) {
+    key = await findKey(userId);
+    if (key) got = await all(key);
+  }
   const books = got.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
   if (got.every((r) => r.status === 'rejected')) {
     const e = got[0].reason;
     // Goodreads' own answer (403 blocked, 404 not found…), so Report a problem and the message say which.
     import('../lib/report.js').then((r) => r.logError('Goodreads sync', got.map((x, i) => `${SHELVES[i]}: ${x.reason?.status ? `HTTP ${x.reason.status} ` : ''}${x.reason?.message || ''}`).join(' · '))).catch(() => {});
     const code = e?.status ? ` (HTTP ${e.status})` : '';
+    // Not found, and no key on the shelf page either: the RSS link (with its key) is what works.
+    if (e?.status === 404 && !key)
+      throw new Error(`Goodreads didn't give your shelves for the profile link alone${code}. Open your “Read” shelf on goodreads.com in a browser, copy the RSS link at the bottom of the page and paste it here instead — or import your Goodreads export file (CSV) below.`);
     if (e?.status === 404 || e?.status === 403 || e?.status === 401)
       throw new Error(
         key
