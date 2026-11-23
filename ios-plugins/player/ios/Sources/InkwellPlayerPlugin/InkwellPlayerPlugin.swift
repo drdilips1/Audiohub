@@ -82,18 +82,36 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             let path = String(s[r.upperBound...]).removingPercentEncoding ?? String(s[r.upperBound...])
             return URL(fileURLWithPath: path)
         }
-        if s.hasPrefix("file:") || s.hasPrefix("http:") || s.hasPrefix("https:") { return URL(string: s) }
+        if s.hasPrefix("file:") || s.hasPrefix("http:") || s.hasPrefix("https:") { return URL(string: s) ?? Self.encoded(s) }
         if s.hasPrefix("/") { return URL(fileURLWithPath: s) }
-        return URL(string: s)
+        return URL(string: s) ?? Self.encoded(s)
     }
 
-    private func makeItem(_ address: String) -> AVPlayerItem? {
+    /// A link with spaces or brackets left in (some file servers hand them out like that): older
+    /// iOS won't take it as it is, so those characters are encoded (what's already encoded stays).
+    private static func encoded(_ s: String) -> URL? {
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.insert(charactersIn: "%#")
+        return s.addingPercentEncoding(withAllowedCharacters: allowed).flatMap { URL(string: $0) }
+    }
+
+    /// `mime`: the file's type from its name ("video/mp4" for an audiobook packed as .mp4). Cloud
+    /// links often have no extension and say "plain file": Apple's player works MP3 out by itself
+    /// but won't open an MP4 it isn't told about (it played on Android, not here).
+    private func makeItem(_ address: String, mime: String? = nil) -> AVPlayerItem? {
         guard let url = urlOf(address) else { return nil }
-        let options: [String: Any] = url.isFileURL || headers.isEmpty ? [:] : ["AVURLAssetHTTPHeaderFieldsKey": headers]
+        var options: [String: Any] = url.isFileURL || headers.isEmpty ? [:] : ["AVURLAssetHTTPHeaderFieldsKey": headers]
+        if let m = mime, !m.isEmpty, !url.isFileURL { options["AVURLAssetOutOfBandMIMETypeKey"] = m }
         let item = AVPlayerItem(asset: AVURLAsset(url: url, options: options))
         item.preferredForwardBufferDuration = 120 // a long lead rides out patchy mobile data
         item.audioTimePitchAlgorithm = .timeDomain // speech at 1.5× without chipmunks
         let obs = item.observe(\.status, options: [.new]) { [weak self] it, _ in
+            if it.status == .readyToPlay {
+                // An .mp4 audiobook carries a still picture as video: switched off, so iOS keeps
+                // playing it with the screen locked (it pauses players that show video).
+                for t in it.tracks where t.assetTrack?.mediaType == .video { t.isEnabled = false }
+                return
+            }
             guard it.status == .failed else { return }
             DispatchQueue.main.async { self?.failed(it) }
         }
@@ -109,6 +127,7 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         for (k, v) in call.getObject("headers") ?? [:] { if let s = v as? String { h[k] = s } }
         let position = call.getDouble("position") ?? 0
         let autoplay = call.getBool("autoplay") ?? true
+        let mime = call.getString("mime")
         rate = Float(call.getDouble("rate") ?? 1)
         DispatchQueue.main.async {
             self.headers = h
@@ -119,7 +138,7 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             self.items = []
             self.itemObservers = []
             self.ended = false
-            guard let item = self.makeItem(address) else { call.reject("Can't open that address"); return }
+            guard let item = self.makeItem(address, mime: mime) else { call.reject("Can't open that address"); return }
             self.items = [item]
             p.insert(item, after: nil)
             if position > 0 { item.seek(to: CMTime(seconds: position, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: nil) }
@@ -147,7 +166,7 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             self.items = Array(self.items.prefix(cur + 1))
             var last = self.items.last
             for x in list {
-                guard let address = x["url"] as? String, !address.isEmpty, let item = self.makeItem(address) else { continue }
+                guard let address = x["url"] as? String, !address.isEmpty, let item = self.makeItem(address, mime: x["mime"] as? String) else { continue }
                 p.insert(item, after: last)
                 self.items.append(item)
                 last = item
@@ -295,6 +314,10 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             if underlying.code == -1009 { message = "No internet connection" }
             else if underlying.code == -1001 { message = "The server took too long to answer" }
             else if underlying.domain == "CoreMediaErrorDomain" && underlying.code == -12938 { message = "The file was not found on the server (HTTP 404)." }
+        }
+        // Apple's bare "Cannot Open": the player didn't recognise the file's format.
+        if e?.domain == AVFoundationErrorDomain && (e?.code == -11828 || e?.code == -11829) {
+            message = "iPhone couldn't open this file's format"
         }
         notifyListeners("error", data: ["code": "\(e?.code ?? 0)", "message": message])
     }
