@@ -8,6 +8,11 @@ import { toast } from '../components/common.jsx';
 
 const Web = registerPlugin('InkwellWeb');
 const native = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('InkwellWeb');
+/** Can this app e-mail books itself? Only the Android app: iPhone and the web app download them instead. */
+export const canMailHere = native;
+
+// Said after the download on iPhone and the web app, where the app can't send mail itself.
+const NOT_HERE = 'Downloaded. Sending straight to a Kindle works in the Android app — here, share the file to the Kindle app or upload it at amazon.com/sendtokindle';
 
 export const canSendToKindle = (book) => !!book?.epubUrl;
 
@@ -56,8 +61,9 @@ async function share(url, name, mime, title) {
 export async function sendToKindle(book) {
   const name = `${(book.title || 'Book').slice(0, 80)}${book.author ? ` - ${book.author.split(',')[0]}` : ''}.epub`;
   if (native) return share(book.epubUrl, name, 'application/epub+zip', 'Send to Kindle');
-  // Browser: download the EPUB, then upload it at amazon.com/sendtokindle.
+  // iPhone / browser: download the EPUB, then send it on yourself (they can't e-mail it).
   window.open(book.epubUrl, '_blank');
+  toast(NOT_HERE, 6000);
 }
 
 const MIME = { EPUB: 'application/epub+zip', PDF: 'application/pdf', MOBI: 'application/x-mobipocket-ebook', AZW3: 'application/vnd.amazon.ebook', AZW: 'application/vnd.amazon.ebook', TXT: 'text/plain' };
@@ -69,4 +75,5 @@ export async function shareEbook(file, book) {
   const url = await file.resolve();
   if (native) return share(url, file.name, MIME[file.format] || 'application/octet-stream', `Send "${book.title}" to…`);
   window.open(url, '_blank');
+  toast(NOT_HERE, 6000);
 }

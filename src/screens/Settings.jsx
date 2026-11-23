@@ -11,6 +11,7 @@ import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
 import { toast, AskButton, clearRowCache } from '../components/common.jsx';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
+import { canMailHere } from '../lib/kindle.js';
 import { GENRES } from './genres.js';
 import { learnedTopics } from './Home.jsx';
 import { notInterested, alreadyRead, myRatings } from '../lib/taste.js';
@@ -1857,6 +1858,11 @@ function KindleCard() {
         With a Kindle and an e-mail account below (Gmail, Outlook, iCloud… or your own mail server), Kindle buttons e-mail the book <b>straight to the Kindle</b> — no e-mail app.
         With several Kindles, you pick one (or all) each time. Without an account here, Kindle buttons open your e-mail app instead.
       </p>
+      {!canMailHere && (
+        <p class="muted small kindle-here">
+          <b>On iPhone and the web app</b> the app can’t send e-mail itself, so Kindle buttons <b>download</b> the book instead. Then share the file to the Kindle app, or upload it at <b>amazon.com/sendtokindle</b>. Sending straight to the Kindle works in the Android app.
+        </p>
+      )}
 
       <b class="set-sub">Kindles</b>
       {k.targets.map((x, i) => (
