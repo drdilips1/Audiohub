@@ -12,7 +12,8 @@ import { Browser } from '@capacitor/browser';
 import { App as CapApp } from '@capacitor/app';
 import { podcasts } from '../sources/podcasts.js';
 import { ai } from './ai.js';
-import { persisted, settings, library, progress, bookmarks, addons, abs, debrid, hardcover, goodreads, removedBooks, mergeRemoved, cleanLibrary, cleanProgress, kindle, bookTags, highlights, mergeHighlights } from './store.js';
+import { persisted, settings, library, progress, bookmarks, addons, abs, debrid, hardcover, goodreads, removedBooks, mergeRemoved, cleanLibrary, cleanProgress, kindle, bookTags, highlights, mergeHighlights, removedMarks } from './store.js';
+import { mergeGone, mergeBookmarks } from './marks.js';
 import { cleanUrl } from './http.js';
 import { ttsCfg } from './tts.js';
 import { myRatings } from './taste.js';
@@ -47,7 +48,9 @@ const SECTIONS = {
   removedBooks: { store: removedBooks, merge: mergeRemoved },
   library: { store: library, merge: (l, r) => cleanLibrary(mergeById(l, r)) },
   progress: { store: progress, merge: (l, r) => cleanProgress(mergeNewest(l, r)) },
-  bookmarks: { store: bookmarks, merge: mergeBookmarks },
+  // Deleted bookmarks first, so the bookmark merge below can leave them out on every device.
+  removedMarks: { store: removedMarks, merge: (l, r) => mergeGone(l, r) },
+  bookmarks: { store: bookmarks, merge: (l, r) => mergeBookmarks(l, r, removedMarks.get()) },
   addonLog: { store: addonLog, merge: mergeAddonLog },
   addons: { store: addons, merge: (l, r) => mergeAddons(l, r, addonLog.get()) },
   goodreads: { store: goodreads },
@@ -125,14 +128,6 @@ function mergeKindle(local, remote) {
   return { ...local, targets: byEmail(local?.targets, remote?.targets), senders: byEmail(local?.senders, remote?.senders) };
 }
 
-function mergeBookmarks(local, remote) {
-  const out = { ...local };
-  for (const [k, list] of Object.entries(remote || {})) {
-    const seen = new Set((out[k] || []).map((b) => b.createdAt));
-    out[k] = [...(out[k] || []), ...(list || []).filter((b) => !seen.has(b.createdAt))].sort((a, b) => (a.global || 0) - (b.global || 0));
-  }
-  return out;
-}
 
 // ---- auth -----------------------------------------------------------------------
 const cfg = () => account.get();

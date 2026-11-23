@@ -222,6 +222,15 @@ export function forgetBook(uid) {
   });
 }
 
+// Deleted bookmarks ("uid|createdAt" → when), synced so another device's copy doesn't bring them back.
+export const removedMarks = persisted('removedMarks', {});
+
+/** Delete one bookmark (and remember that, for sync). */
+export function removeBookmark(uid, createdAt) {
+  removedMarks.set((g) => ({ ...g, [`${uid}|${createdAt}`]: Date.now() }));
+  bookmarks.set((all) => ({ ...all, [uid]: (all[uid] || []).filter((b) => b.createdAt !== createdAt) }));
+}
+
 /** Merge per-book removal times, keeping the latest of each. */
 export function mergeRemoved(local, remote) {
   const out = { ...local };
