@@ -142,6 +142,21 @@ jobs:
             --notes "Unsigned iPhone app. Install with AltStore on the Mac (AltServer menu, hold Option → Sideload .ipa), signed with a free Apple ID (renewed every 7 days). Your library stays when you reinstall." \
             --prerelease
 
+      # A link that never changes and always gives the newest iPhone app, to hand to people:
+      # https://github.com/drdilips1/Audiohub/releases/download/ios-latest/AudioYam.ipa
+      # (GitHub's own "latest release" is the Android app, so it has its own release.)
+      - name: Update the always-latest link
+        if: inputs.destination != 'testflight'
+        working-directory: ios/App
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ios-latest >/dev/null 2>&1 || gh release create ios-latest --target "${{ github.sha }}" \
+            --title "AudioYam iPhone app (latest)" --prerelease \
+            --notes "Always the newest iPhone build: AudioYam.ipa below. For updates without downloading by hand, add the source https://github.com/${{ github.repository }}/releases/download/ios-source/altstore.json in SideStore / AltStore."
+          gh release upload ios-latest AudioYam.ipa --clobber
+          gh release edit ios-latest --title "AudioYam iPhone app (latest: build ${{ github.run_number }})"
+
       # AltStore source (add in AltStore → Sources → +): lists this build, so new ones show up as updates.
       # Fixed link: https://github.com/drdilips1/Audiohub/releases/download/ios-source/altstore.json
       - name: Update AltStore source
