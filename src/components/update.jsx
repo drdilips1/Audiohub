@@ -176,14 +176,18 @@ export function UpdateCard() {
   const u = useStore(update);
   const [busy, setBusy] = useState(false);
   const avail = isApk && APP_VERSION !== 'dev' && num(u.latest) > num(APP_VERSION);
-  // The iPhone app (sideloaded with AltStore): its own build; new ones come through AltStore.
+  // The iPhone app (AltStore or TestFlight): its own build; new ones come through that.
   if (!isApk && Capacitor.getPlatform() === 'ios') {
     return (
       <section class="set-section">
         <div class="update-card">
           <div>
             <b>AudioYam for iPhone {String(APP_VERSION).replace(/^ios-/, 'build ')}</b>
-            <small>New builds arrive through AltStore (My Apps → pull down to refresh). Your library stays.</small>
+            <small>
+              {import.meta.env.VITE_IOS_CHANNEL === 'testflight'
+                ? 'New builds arrive through TestFlight (it updates the app by itself). Your library stays.'
+                : 'New builds arrive through AltStore (My Apps → pull down to refresh). Your library stays.'}
+            </small>
           </div>
         </div>
       </section>

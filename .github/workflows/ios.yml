@@ -1,13 +1,29 @@
 name: AudioYam iPhone app
 
-# Unsigned iPhone app (.ipa) for sideloading with AltStore (signed with a free Apple ID on the
-# Mac, renewed every 7 days). Same screens as the Android app; the iOS project is generated
+# Two destinations, chosen when you start it:
+#  • altstore (default): an unsigned .ipa for sideloading with AltStore (signed with a free Apple ID,
+#    renewed every 7 days), published as release ios-N and listed in the AltStore source.
+#  • testflight: signed with your Apple Developer account and uploaded to TestFlight, for the
+#    internal testers on your App Store Connect team (the full app; internal testers need no review).
+#    Needs these repository secrets (Settings → Secrets and variables → Actions):
+#      APPLE_TEAM_ID   your Team ID (developer.apple.com → Membership details)
+#      ASC_KEY_ID      App Store Connect API key ID  (App Store Connect → Users and Access →
+#      ASC_ISSUER_ID   its Issuer ID                   Integrations → App Store Connect API;
+#      ASC_KEY_P8      the .p8 file's whole text       role Admin, so Xcode can make the certificate)
+#    and the app created once in App Store Connect with the bundle ID app.audiohub.player.
+# Same screens as the Android app; the iOS project is generated
 # here by Capacitor (`cap add ios`), so nothing iOS-specific lives in the repo. The Android-only
 # plugins (InkwellPlayer, InkwellTts, …) are absent on iOS and the app uses its web paths for those.
 on:
   # Started by hand only (Actions → AudioYam iPhone app → Run workflow): every run publishes an
-  # iPhone release and updates the AltStore source, so a push must never start one by itself.
+  # iPhone build (AltStore or TestFlight), so a push must never start one by itself.
   workflow_dispatch:
+    inputs:
+      destination:
+        description: 'altstore (public .ipa + AltStore source) or testflight (internal testers)'
+        type: choice
+        options: [altstore, testflight]
+        default: altstore
 
 permissions:
   contents: write
@@ -44,6 +60,8 @@ jobs:
       - name: Build the screens
         env:
           VITE_APP_VERSION: ios-${{ github.run_number }}
+          # Where new builds come from, for the Settings card (TestFlight or AltStore).
+          VITE_IOS_CHANNEL: ${{ inputs.destination || 'altstore' }}
         run: npx vite build
 
       - name: Generate the iOS project
@@ -58,7 +76,9 @@ jobs:
         run: |
           A=ios/App/App/Assets.xcassets
           icon=$(ls $A/AppIcon.appiconset/*.png | head -1)
-          sips -z 1024 1024 public/icon-512.png --out "$icon"
+          # No transparency: App Store Connect refuses an icon with an alpha channel (via JPEG drops it).
+          sips -z 1024 1024 -s format jpeg public/icon-512.png --out /tmp/icon.jpg >/dev/null
+          sips -s format png /tmp/icon.jpg --out "$icon" >/dev/null
           for f in $A/Splash.imageset/*.png; do
             sips -z 512 512 public/icon-512.png --out /tmp/s.png >/dev/null
             sips -p 2732 2732 --padColor 101012 /tmp/s.png --out "$f" >/dev/null
@@ -83,6 +103,7 @@ jobs:
           /usr/libexec/PlistBuddy -c Print "$P"
 
       - name: Build
+        if: inputs.destination != 'testflight'
         working-directory: ios/App
         run: |
           if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
@@ -96,11 +117,13 @@ jobs:
           ls -la AudioYam.ipa
 
       - uses: actions/upload-artifact@v4
+        if: inputs.destination != 'testflight'
         with:
           name: AudioYam-ipa
           path: ios/App/AudioYam.ipa
 
       - name: Publish release
+        if: inputs.destination != 'testflight'
         working-directory: ios/App
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,6 +137,7 @@ jobs:
       # AltStore source (add in AltStore → Sources → +): lists this build, so new ones show up as updates.
       # Fixed link: https://github.com/drdilips1/Audiohub/releases/download/ios-source/altstore.json
       - name: Update AltStore source
+        if: inputs.destination != 'testflight'
         working-directory: ios/App
         env:
           GH_TOKEN: ${{ github.token }}
@@ -140,3 +164,43 @@ jobs:
           gh release view ios-source >/dev/null 2>&1 || gh release create ios-source --target "${{ github.sha }}" \
             --title "AudioYam AltStore source" --notes "Add this source in AltStore: the link to altstore.json below." --prerelease
           gh release upload ios-source altstore.json --clobber
+
+      # TestFlight: archive signed with your team (Xcode makes the certificate and profile itself
+      # through the API key), then upload straight to App Store Connect. The build shows up in
+      # TestFlight after Apple's processing (10–30 minutes); add it to your internal testers there.
+      - name: Archive and upload to TestFlight
+        if: inputs.destination == 'testflight'
+        working-directory: ios/App
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          RUN: ${{ github.run_number }}
+        run: |
+          for v in TEAM KEY_ID ISSUER KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::Missing secret for $v (APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8) — see the top of this file"; exit 1; fi
+          done
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s\n' "$KEY_P8" > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          if [ -d App.xcworkspace ]; then SRC=(-workspace App.xcworkspace); else SRC=(-project App.xcodeproj); fi
+          xcodebuild -quiet "${SRC[@]}" -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/App.xcarchive" "${AUTH[@]}" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="1.0.$RUN" CURRENT_PROJECT_VERSION="$RUN" archive
+          cat > ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$PWD/build/App.xcarchive" -exportOptionsPlist ExportOptions.plist \
+            -exportPath "$PWD/build/export" "${AUTH[@]}"
+          rm -f "$KEY"
+          echo "Uploaded build $RUN (1.0.$RUN) — it appears in App Store Connect → TestFlight after processing."
