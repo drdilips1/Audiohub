@@ -1,7 +1,8 @@
 // Offline downloads: saves every part of an audiobook to the phone, then plays
 // from the local files. Android: public Downloads/Audiohub (visible in the file
-// manager) or private app storage — chosen in Settings → Downloads. iPhone: inside the
-// app (its own InkwellDownloads plugin), found again after updates by each part's `rel`.
+// manager) or private app storage — chosen in Settings → Downloads. iPhone: Files app →
+// AudioYam → Downloads (its own InkwellDownloads plugin), found again after updates by each
+// part's `rel`.
 import { metaNow } from './meta.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { persisted, settings, summarize } from './store.js';
@@ -158,19 +159,29 @@ export async function resumeDownload(uid) {
 }
 
 // iPhone: an update or reinstall moves the app's folder, so the saved addresses go stale — they
-// are rebuilt from each part's place inside the app's Downloads (`rel`) at every start.
+// are rebuilt from each part's place inside Downloads (`rel`) at every start. Parts deleted,
+// renamed or moved in the Files app: the book is no longer "downloaded" (it streams again) and
+// Resume downloads from the first missing part.
 if (iosDownloads)
   (async () => {
     const all = downloads.get();
     const rels = [];
     for (const d of Object.values(all)) for (const t of d?.tracks || []) if (t.rel) rels.push(t.rel);
     if (!rels.length) return;
-    const { uris } = await Native.paths({ rels });
+    const { uris, missing = [] } = await Native.paths({ rels });
     const now = Object.fromEntries(rels.map((r, i) => [r, uris[i]]));
-    downloads.set((cur) =>
-      Object.fromEntries(Object.entries(cur).map(([uid, d]) => [uid, d?.tracks ? { ...d, tracks: d.tracks.map((t) => (t.rel && now[t.rel] ? { ...t, uri: now[t.rel] } : t)) } : d]))
-    );
+    const gone = new Set(rels.filter((r, i) => missing[i]));
+    downloads.set((cur) => Object.fromEntries(Object.entries(cur).map(([uid, d]) => [uid, d?.tracks ? afterFiles(d, now, gone) : d])));
   })().catch(() => {});
+
+/** A download with today's addresses; cut back to the parts still there when some are gone. */
+export function afterFiles(d, now, gone) {
+  const tracks = d.tracks.map((t) => (t.rel && now[t.rel] ? { ...t, uri: now[t.rel] } : t));
+  const first = tracks.findIndex((t) => t.rel && gone.has(t.rel));
+  if (first < 0) return { ...d, tracks };
+  const kept = tracks.slice(0, first);
+  return { ...d, tracks: kept, done: kept.length, bytes: kept.reduce((n, t) => n + (t.size || 0), 0), status: 'error', error: 'Some parts were deleted or moved in the Files app — tap Resume to download them again' };
+}
 
 // The app was closed (or crashed) mid-download: those continue on their own.
 if (canDownload)

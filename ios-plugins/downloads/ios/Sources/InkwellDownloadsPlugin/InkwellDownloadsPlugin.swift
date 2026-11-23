@@ -5,11 +5,12 @@ import UIKit
 /// Offline downloads on iPhone, with the same calls as the Android plugin, so the app's
 /// Downloads code (queue, pause, resume, playing the saved copy) works as it is.
 ///
-/// Parts are saved inside the app (Application Support/Downloads/Audiohub/Author/Title/…), not in
-/// the Files-app folder, so they don't also show up as "your own files"; they're kept out of
-/// iCloud backups (audiobooks are big). iOS moves an app's folder when it's updated or
-/// reinstalled, so every answer also gives `rel` — the part's place inside Downloads — and
-/// `paths` turns those back into today's addresses.
+/// Parts are saved where you can see them: Files app → On My iPhone → AudioYam → Downloads →
+/// Author → Title (copy them to a computer, AirDrop them…). The own-files scan skips that folder,
+/// so a download isn't listed again as "your own book"; the folder is kept out of iCloud backups
+/// (audiobooks are big). iOS moves an app's folder when it's updated or reinstalled, so every
+/// answer also gives `rel` — the part's place inside Downloads — and `paths` turns those back into
+/// today's addresses (and says which parts were deleted in the Files app).
 @objc(InkwellDownloadsPlugin)
 public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDownloadDelegate {
     public let identifier = "InkwellDownloadsPlugin"
@@ -51,9 +52,9 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
 
-    /// Application Support/Downloads — created on first use, never backed up to iCloud.
+    /// Documents/Downloads (shown in the Files app) — created on first use, never backed up to iCloud.
     private var root: URL {
-        var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        var url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
@@ -89,6 +90,34 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
     private func inside(_ uri: String) -> URL? {
         guard let url = URL(string: uri) ?? URL(string: uri.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""), url.isFileURL else { return nil }
         return url.standardizedFileURL.path.hasPrefix(root.standardizedFileURL.path + "/") ? url : nil
+    }
+
+    /// iPhone build 9 kept downloads hidden in Application Support: moved once to the Files folder
+    /// (same places inside Downloads, so the app's saved `rel`s still fit).
+    override public func load() {
+        let old = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: old.path) else { return }
+        let dest = root
+        let items = (try? FileManager.default.contentsOfDirectory(at: old, includingPropertiesForKeys: nil)) ?? []
+        for item in items {
+            let to = dest.appendingPathComponent(item.lastPathComponent)
+            if FileManager.default.fileExists(atPath: to.path) { mergeMove(item, into: to) } else { try? FileManager.default.moveItem(at: item, to: to) }
+        }
+        try? FileManager.default.removeItem(at: old)
+    }
+
+    /// Move a folder's contents into an existing folder of the same name.
+    private func mergeMove(_ from: URL, into to: URL) {
+        let items = (try? FileManager.default.contentsOfDirectory(at: from, includingPropertiesForKeys: nil)) ?? []
+        for item in items {
+            let target = to.appendingPathComponent(item.lastPathComponent)
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir) {
+                if isDir.boolValue { mergeMove(item, into: target) }
+            } else {
+                try? FileManager.default.moveItem(at: item, to: target)
+            }
+        }
     }
 
     // MARK: calls from the app
@@ -163,16 +192,21 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let to = freeName(in: dir, for: from.lastPathComponent)
             try FileManager.default.moveItem(at: from, to: to)
-            call.resolve(["uri": to.absoluteString, "rel": relative(to), "location": "AudioYam (this iPhone)"])
+            call.resolve(["uri": to.absoluteString, "rel": relative(to), "location": "Files → AudioYam → Downloads"])
         } catch {
             call.reject("Couldn't move it: \(error.localizedDescription)")
         }
     }
 
-    /// Today's addresses for saved parts (iOS moves the app's folder on every update).
+    /// Today's addresses for saved parts (iOS moves the app's folder on every update), and which
+    /// ones are gone (deleted, renamed or moved in the Files app).
     @objc func paths(_ call: CAPPluginCall) {
         let rels = call.getArray("rels", String.self) ?? []
-        call.resolve(["uris": rels.map { root.appendingPathComponent($0).absoluteString }])
+        let urls = rels.map { root.appendingPathComponent($0) }
+        call.resolve([
+            "uris": urls.map { $0.absoluteString },
+            "missing": urls.map { !FileManager.default.fileExists(atPath: $0.path) }
+        ])
     }
 
     /// Android's "save to the phone's Downloads folder": not on iPhone (parts stay in the app).
@@ -239,7 +273,7 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
         } else if let msg = j.error {
             j.call.reject(msg)
         } else {
-            j.call.resolve(["uri": j.target.absoluteString, "rel": j.rel, "size": j.saved, "location": "AudioYam (this iPhone)"])
+            j.call.resolve(["uri": j.target.absoluteString, "rel": j.rel, "size": j.saved, "location": "Files → AudioYam → Downloads"])
         }
     }
 }
