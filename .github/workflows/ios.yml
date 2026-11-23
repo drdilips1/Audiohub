@@ -57,7 +57,9 @@ jobs:
           npm pkg set "dependencies.inkwell-player-ios=file:ios-plugins/player"
           # iPhone-only: Send to Kindle by e-mail from the app (the same mailFile call as Android).
           npm pkg set "dependencies.inkwell-mail-ios=file:ios-plugins/mail"
-          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player ./ios-plugins/mail
+          # iPhone-only: offline downloads, kept inside the app (the same calls as the Android plugin).
+          npm pkg set "dependencies.inkwell-downloads-ios=file:ios-plugins/downloads"
+          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player ./ios-plugins/mail ./ios-plugins/downloads
 
       - name: Build the screens
         env:
