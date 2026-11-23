@@ -55,7 +55,9 @@ jobs:
           # iPhone-only: the audiobook player (Apple's AVPlayer), same calls as the Android player.
           # If it misbehaves, take it off these two lines: the app falls back to the web-view audio.
           npm pkg set "dependencies.inkwell-player-ios=file:ios-plugins/player"
-          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player
+          # iPhone-only: Send to Kindle by e-mail from the app (the same mailFile call as Android).
+          npm pkg set "dependencies.inkwell-mail-ios=file:ios-plugins/mail"
+          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player ./ios-plugins/mail
 
       - name: Build the screens
         env:

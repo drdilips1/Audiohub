@@ -1,0 +1,11 @@
+{
+  "name": "inkwell-mail-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iPhone: Send to Kindle by e-mail (SMTP) straight from the app — the same mailFile call as the Android InkwellWeb plugin. Added to the app only by the iPhone build (.github/workflows/ios.yml).",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

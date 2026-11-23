@@ -1860,7 +1860,7 @@ function KindleCard() {
       </p>
       {!canMailHere && (
         <p class="muted small kindle-here">
-          <b>On iPhone and the web app</b> the app can’t send e-mail itself, so Kindle buttons <b>download</b> the book instead. Then share the file to the Kindle app, or upload it at <b>amazon.com/sendtokindle</b>. Sending straight to the Kindle works in the Android app.
+          <b>In the web app</b> Kindle buttons <b>download</b> the book (a browser can’t send e-mail). Then upload it at <b>amazon.com/sendtokindle</b>. Sending straight to the Kindle works in the Android and iPhone apps.
         </p>
       )}
 
