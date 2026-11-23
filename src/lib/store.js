@@ -312,11 +312,13 @@ export const highlightsGone = persisted('highlightsGone', {});
 
 /** Highlights from two places (backup, another device): every one of both, by id. */
 export function mergeHighlights(local, remote) {
-  const out = { ...local };
+  const gone = highlightsGone.get();
+  // A highlight deleted on another device goes here too (deletions are synced, see sync.js).
+  const out = {};
+  for (const [uid, list] of Object.entries(local || {})) out[uid] = Array.isArray(list) ? list.filter((h) => !gone[h?.id]) : list;
   for (const [uid, list] of Object.entries(remote || {})) {
     if (!Array.isArray(list)) continue;
     const have = new Set((out[uid] || []).map((h) => h.id));
-    const gone = highlightsGone.get();
     const more = list.filter((h) => h?.id && h.parts?.length && !have.has(h.id) && !gone[h.id]);
     if (more.length) out[uid] = [...(out[uid] || []), ...more].sort((x, y) => x.parts[0].a - y.parts[0].a);
   }

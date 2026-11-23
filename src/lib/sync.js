@@ -12,7 +12,7 @@ import { Browser } from '@capacitor/browser';
 import { App as CapApp } from '@capacitor/app';
 import { podcasts } from '../sources/podcasts.js';
 import { ai } from './ai.js';
-import { persisted, settings, library, progress, bookmarks, addons, abs, debrid, hardcover, goodreads, removedBooks, mergeRemoved, cleanLibrary, cleanProgress, kindle, bookTags, highlights, mergeHighlights, removedMarks } from './store.js';
+import { persisted, settings, library, progress, bookmarks, addons, abs, debrid, hardcover, goodreads, removedBooks, mergeRemoved, cleanLibrary, cleanProgress, kindle, bookTags, highlights, mergeHighlights, highlightsGone, removedMarks } from './store.js';
 import { mergeGone, mergeBookmarks } from './marks.js';
 import { cleanUrl } from './http.js';
 import { ttsCfg } from './tts.js';
@@ -65,6 +65,8 @@ const SECTIONS = {
   tts: { store: ttsCfg, secret: true },
   kindle: { store: kindle, secret: true, merge: mergeKindle },
   bookTags: { store: bookTags },
+  // Deleted highlights first (like bookmarks), so every device drops them.
+  highlightsGone: { store: highlightsGone, merge: (l, r) => mergeGone(l, r) },
   highlights: { store: highlights, merge: mergeHighlights },
   // Read later (removals first, so a book removed on one device doesn't come back from another)
   // and the authors / narrators you follow.
