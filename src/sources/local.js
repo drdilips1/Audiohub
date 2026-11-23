@@ -48,7 +48,10 @@ export async function addFolder() {
   if (!available) throw new Error('Books on this phone work in the Android app');
   const f = await Native.pickFolder();
   localCfg.set((c) => ({ ...c, folders: isIos ? [{ uri: f.uri, name: f.name || 'AudioYam folder' }] : [...c.folders.filter((x) => x.uri !== f.uri), { uri: f.uri, name: f.name || 'Folder' }] }));
-  return rescan();
+  const books = await rescan();
+  // iPhone: what was picked is copied in first — say when a copy failed instead of nothing at all.
+  if (isIos && f.failed) throw new Error(f.added ? `${f.added} added · ${f.failed}` : f.failed);
+  return books;
 }
 export function removeFolder(uri) {
   localCfg.set((c) => ({ ...c, folders: c.folders.filter((x) => x.uri !== uri), books: c.books.filter((b) => b.folder !== uri) }));

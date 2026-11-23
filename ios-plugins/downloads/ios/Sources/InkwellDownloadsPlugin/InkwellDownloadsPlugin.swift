@@ -5,8 +5,8 @@ import UIKit
 /// Offline downloads on iPhone, with the same calls as the Android plugin, so the app's
 /// Downloads code (queue, pause, resume, playing the saved copy) works as it is.
 ///
-/// Parts are saved where you can see them: Files app → On My iPhone → AudioYam → Downloads →
-/// Author → Title (copy them to a computer, AirDrop them…). The own-files scan skips that folder,
+/// Parts are saved where you can see them: Files app → On My iPhone → AudioYam → AudioYam
+/// downloads → Author → Title (copy them to a computer, AirDrop them…). The own-files scan skips that folder,
 /// so a download isn't listed again as "your own book"; the folder is kept out of iCloud backups
 /// (audiobooks are big). iOS moves an app's folder when it's updated or reinstalled, so every
 /// answer also gives `rel` — the part's place inside Downloads — and `paths` turns those back into
@@ -52,9 +52,10 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
 
-    /// Documents/Downloads (shown in the Files app) — created on first use, never backed up to iCloud.
+    /// Documents/AudioYam downloads (shown in the Files app) — created on first use, never backed up
+    /// to iCloud. Its own name, so it's never mixed up with a "Downloads" folder of your books.
     private var root: URL {
-        var url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        var url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("AudioYam downloads", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
@@ -92,18 +93,24 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
         return url.standardizedFileURL.path.hasPrefix(root.standardizedFileURL.path + "/") ? url : nil
     }
 
-    /// iPhone build 9 kept downloads hidden in Application Support: moved once to the Files folder
-    /// (same places inside Downloads, so the app's saved `rel`s still fit).
+    /// Earlier builds kept downloads elsewhere: moved once into "AudioYam downloads" (same places
+    /// inside it, so the app's saved `rel`s still fit). Build 9: Application Support/Downloads.
+    /// Build 10: Documents/Downloads — only its "Audiohub" folder (the app's own layout) is moved;
+    /// anything else there is yours and stays.
     override public func load() {
-        let old = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
-        guard FileManager.default.fileExists(atPath: old.path) else { return }
-        let dest = root
-        let items = (try? FileManager.default.contentsOfDirectory(at: old, includingPropertiesForKeys: nil)) ?? []
-        for item in items {
-            let to = dest.appendingPathComponent(item.lastPathComponent)
-            if FileManager.default.fileExists(atPath: to.path) { mergeMove(item, into: to) } else { try? FileManager.default.moveItem(at: item, to: to) }
+        let fm = FileManager.default
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        for old in [support, docs.appendingPathComponent("Audiohub", isDirectory: true)] where fm.fileExists(atPath: old.path) {
+            let items = old.lastPathComponent == "Audiohub" ? [old] : ((try? fm.contentsOfDirectory(at: old, includingPropertiesForKeys: nil)) ?? [])
+            for item in items {
+                let to = root.appendingPathComponent(item.lastPathComponent)
+                if fm.fileExists(atPath: to.path) { mergeMove(item, into: to) } else { try? fm.moveItem(at: item, to: to) }
+            }
+            if fm.fileExists(atPath: old.path), old.lastPathComponent != "Audiohub" || ((try? fm.contentsOfDirectory(atPath: old.path))?.isEmpty ?? false) { try? fm.removeItem(at: old) }
         }
-        try? FileManager.default.removeItem(at: old)
+        // Build 10's Documents/Downloads, now empty: gone too.
+        if (try? fm.contentsOfDirectory(atPath: docs.path))?.isEmpty == true { try? fm.removeItem(at: docs) }
     }
 
     /// Move a folder's contents into an existing folder of the same name.
@@ -192,7 +199,7 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let to = freeName(in: dir, for: from.lastPathComponent)
             try FileManager.default.moveItem(at: from, to: to)
-            call.resolve(["uri": to.absoluteString, "rel": relative(to), "location": "Files → AudioYam → Downloads"])
+            call.resolve(["uri": to.absoluteString, "rel": relative(to), "location": "Files → AudioYam → AudioYam downloads"])
         } catch {
             call.reject("Couldn't move it: \(error.localizedDescription)")
         }
@@ -273,7 +280,7 @@ public class InkwellDownloadsPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDown
         } else if let msg = j.error {
             j.call.reject(msg)
         } else {
-            j.call.resolve(["uri": j.target.absoluteString, "rel": j.rel, "size": j.saved, "location": "Files → AudioYam → Downloads"])
+            j.call.resolve(["uri": j.target.absoluteString, "rel": j.rel, "size": j.saved, "location": "Files → AudioYam → AudioYam downloads"])
         }
     }
 }

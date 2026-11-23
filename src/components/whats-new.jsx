@@ -25,7 +25,7 @@ const STEPS = [
     icon: 'folder',
     title: 'Your own audiobooks on iPhone',
     bold: 'Files app → On My iPhone → AudioYam.',
-    text: 'Put your audiobooks there (a folder per book) or tap Library → the folder button → Add folder / audiobooks, and Add EPUB / PDF for ebooks. They play straight from the phone, no internet needed, and are found again after every update. Settings → Your files on this phone has the same buttons.',
+    text: 'Put your audiobooks there (a folder per book) or tap Library → the folder button → Add audiobooks (files or folders), and Add ebooks (EPUB / PDF). They play straight from the phone, no internet needed, and are found again after every update. Settings → Your files on this phone has the same buttons.',
   },
   {
     icon: 'camera',

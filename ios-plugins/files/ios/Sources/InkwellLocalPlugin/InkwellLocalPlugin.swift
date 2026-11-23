@@ -100,7 +100,11 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
             if books {
                 if added.isEmpty && !failed.isEmpty { call.reject(failed) } else { call.resolve(["books": added]) }
             } else {
-                call.resolve(self.folderAnswer())
+                // How many were copied in, and why one wasn't (it used to fail without a word).
+                var answer = self.folderAnswer()
+                answer["added"] = added.count
+                if !failed.isEmpty { answer["failed"] = failed }
+                call.resolve(answer)
             }
         }
     }
@@ -169,9 +173,10 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
                 let values = try? url.resourceValues(forKeys: Set(keys))
                 if values?.isDirectory == true {
                     if url.lastPathComponent == ".Trash" { walker?.skipDescendants() }
-                    // The app's own downloads (AudioYam → Downloads) are listed as downloads, not
-                    // again as your own books.
-                    if url.lastPathComponent == "Downloads" && url.deletingLastPathComponent().standardizedFileURL.path == self.documents.standardizedFileURL.path {
+                    // The app's own downloads (AudioYam → AudioYam downloads) are listed as downloads,
+                    // not again as your own books. (Not a folder named just "Downloads": that's
+                    // often Safari's, copied in with your audiobooks.)
+                    if url.lastPathComponent == "AudioYam downloads" && url.deletingLastPathComponent().standardizedFileURL.path == self.documents.standardizedFileURL.path {
                         walker?.skipDescendants()
                     }
                     continue
