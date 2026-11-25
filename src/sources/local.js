@@ -275,6 +275,9 @@ export async function pickBooks(opts = {}) {
   if (!available) throw new Error('Adding ebook files works in the Android app');
   const r = await Native.pickBook();
   const list = (r?.books || []).filter((f) => f?.path);
+  // Files that aren't EPUB / PDF / CBZ (or couldn't be copied): said, not skipped in silence.
+  const why = (f) => (/\.cbr$/i.test(f) ? `${f} is a CBR comic (RAR), which the app can't open yet` : `${f} isn't an EPUB, PDF or CBZ`);
+  const skipped = (r?.books || []).filter((f) => f?.skipped || f?.error).map((f) => (f.error ? f.error : why(f.skipped)));
   const keep = openHandler;
   openHandler = null; // several files: add them all, don't open each
   let added = [];
@@ -283,6 +286,8 @@ export async function pickBooks(opts = {}) {
   } finally {
     openHandler = keep;
   }
+  if (skipped.length && !added.length) throw new Error(skipped.join(' · '));
+  if (skipped.length) setTimeout(() => import('../components/common.jsx').then((m) => m.toast(`Not added: ${skipped.join(' · ')}`)), 2500);
   return opts.books ? added : added.length;
 }
 

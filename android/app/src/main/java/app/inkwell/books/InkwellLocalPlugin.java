@@ -154,7 +154,13 @@ public class InkwellLocalPlugin extends Plugin {
                 Intent v = new Intent(Intent.ACTION_VIEW);
                 v.setData(u);
                 JSObject o = takeBook(v);
-                if (o != null) books.put(o);
+                if (o == null) {
+                    // Not a book the app opens: say which file, so it isn't skipped in silence.
+                    o = new JSObject();
+                    String n = nameOf(u);
+                    o.put("skipped", n != null ? n : String.valueOf(u.getLastPathSegment()));
+                }
+                books.put(o);
             }
             JSObject r = new JSObject();
             r.put("books", books);
