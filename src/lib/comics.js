@@ -48,7 +48,10 @@ export function webSearches(manifest, config = {}, title = '') {
     if (!w || typeof w.url !== 'string' || !w.name) continue;
     let missing = false;
     const url = w.url.replace(/\{TITLE\}/g, encodeURIComponent(String(title || '').trim())).replace(/\{([a-z0-9_]+)\}/gi, (_, key) => {
-      const v = String(config?.[key] ?? '').trim();
+      let v = String(config?.[key] ?? '').trim();
+      // Two links pasted together ("https://…/manifest.jsonhttps://mylibrary…"): the last one is meant.
+      const links = v.match(/https?:\/\/(?:(?!https?:\/\/)\S)+/gi);
+      if (links?.length > 1) v = links[links.length - 1];
       if (!v) missing = true;
       return v;
     });
