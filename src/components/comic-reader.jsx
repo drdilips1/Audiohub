@@ -9,6 +9,7 @@ import { loadCloudEbook } from '../lib/epub.js';
 import { progress, summarize, persisted, useStore } from '../lib/store.js';
 import { turnPage, resumePage } from '../lib/comics.js';
 import { fmtSize } from '../sources/sourceaddons.js';
+import { openExternal } from '../sources/summaries.js';
 
 const look = persisted('comicLook', { bright: 1 });
 
@@ -181,6 +182,7 @@ export function ComicReader({ book }) {
   };
 
   if (error || !doc) {
+    const refused = /HTTP (401|403|429)|web page|took too long/i.test(error);
     const pct = got?.total ? got.received / got.total : null;
     return (
       <div class="comic-reader">
@@ -196,7 +198,15 @@ export function ComicReader({ book }) {
           {error ? (
             <>
               <p>{error}</p>
-              <button class="btn primary" onClick={() => setAttempt((a) => a + 1)}>
+              {/* Some file sites only hand the file to a browser (HTTP 403 here, while their own
+                  download button works): download it there, then add it to the app. */}
+              {refused && <p class="muted small">The file's site didn't let the app download it. In the browser it downloads as usual — then add it with Library → Add EPUB / PDF / CBZ.</p>}
+              {refused && /^https?:/i.test(book.ebookUrl || '') && (
+                <button class="btn primary" onClick={() => openExternal(book.ebookUrl)}>
+                  Download in the browser
+                </button>
+              )}
+              <button class={refused ? 'btn secondary' : 'btn primary'} onClick={() => setAttempt((a) => a + 1)}>
                 Try again
               </button>
             </>

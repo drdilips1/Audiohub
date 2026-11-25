@@ -27,7 +27,7 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
     ]
 
     private static let audio: Set<String> = ["mp3", "m4b", "m4a", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "mka"]
-    private static let ebook: Set<String> = ["epub", "pdf"]
+    private static let ebook: Set<String> = ["epub", "pdf", "cbz"]
     private static let image: Set<String> = ["jpg", "jpeg", "png", "webp"]
     private static let maxFiles = 20000
 
@@ -49,10 +49,11 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         present(types, call: call, books: false)
     }
 
-    /// Add files: EPUB / PDF ebooks, copied in. Answers { books: [{ path, name, format, size }] }.
+    /// Add files: EPUB / PDF ebooks and CBZ comics, copied in. Answers { books: [{ path, name, format, size }] }.
     @objc func pickBook(_ call: CAPPluginCall) {
         var types: [UTType] = [.pdf]
         if let epub = UTType(filenameExtension: "epub") { types.append(epub) }
+        if let cbz = UTType(filenameExtension: "cbz") { types.append(cbz) }
         present(types, call: call, books: true)
     }
 
@@ -90,7 +91,7 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
                     added.append([
                         "path": target.path,
                         "name": target.lastPathComponent,
-                        "format": ext == "pdf" ? "PDF" : "EPUB",
+                        "format": ext == "pdf" ? "PDF" : ext == "cbz" ? "CBZ" : "EPUB",
                         "size": self.size(of: target)
                     ])
                 } catch {

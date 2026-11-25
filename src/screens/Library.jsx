@@ -584,7 +584,7 @@ export function PhoneButtons({ busy, run }) {
         {busy === 'add' ? <span class="spinner" /> : <Icon name="plus" size={16} />} {localSrc.isIos ? 'Add audiobooks (files or folders)' : cfg.folders.length ? 'Add folder' : 'Choose folder'}
       </button>
       <button class="btn secondary" disabled={!!busy} onClick={run('files', localSrc.pickBooks)}>
-        {busy === 'files' ? <span class="spinner" /> : <Icon name="book" size={16} />} {localSrc.isIos ? 'Add ebooks (EPUB / PDF)' : 'Add EPUB / PDF'}
+        {busy === 'files' ? <span class="spinner" /> : <Icon name="book" size={16} />} {localSrc.isIos ? 'Add ebooks (EPUB / PDF / CBZ)' : 'Add EPUB / PDF / CBZ'}
       </button>
       {cfg.folders.length > 0 && (
         <button class="btn secondary" disabled={!!busy} onClick={run('scan', localSrc.rescan)}>

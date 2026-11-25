@@ -367,4 +367,30 @@ public class InkwellWebPlugin extends Plugin {
         }
     }
 
+    /**
+     * A file into the phone's Downloads folder through Android's own download manager (its
+     * notification shows the progress; open it with any app). Used for ebooks and comics that
+     * the app's readers don't open, or that you want to keep outside the app.
+     */
+    @PluginMethod
+    public void saveToDownloads(PluginCall call) {
+        String url = call.getString("url");
+        String name = call.getString("name", "book").replaceAll("[\\\\/:*?\"<>|]", " ").trim();
+        if (url == null) {
+            call.reject("Missing url");
+            return;
+        }
+        try {
+            android.app.DownloadManager dm = (android.app.DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
+            android.app.DownloadManager.Request req = new android.app.DownloadManager.Request(Uri.parse(url));
+            req.setTitle(name);
+            req.setMimeType(call.getString("mime", "application/octet-stream"));
+            req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+            dm.enqueue(req);
+            call.resolve();
+        } catch (Throwable e) {
+            call.reject("Couldn't save it: " + e.getMessage());
+        }
+    }
 }

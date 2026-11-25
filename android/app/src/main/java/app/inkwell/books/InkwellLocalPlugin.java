@@ -88,8 +88,10 @@ public class InkwellLocalPlugin extends Plugin {
         String lower = name.toLowerCase(java.util.Locale.ROOT);
         boolean pdf = lower.endsWith(".pdf") || "application/pdf".equals(mime);
         boolean epub = lower.endsWith(".epub") || "application/epub+zip".equals(mime);
-        if (!pdf && !epub) return null;
-        if (!lower.endsWith(".pdf") && !lower.endsWith(".epub")) name = name + (pdf ? ".pdf" : ".epub");
+        // Comics (CBZ: pictures in a zip) open in the app's comic reader.
+        boolean cbz = lower.endsWith(".cbz") || "application/vnd.comicbook+zip".equals(mime) || "application/x-cbz".equals(mime);
+        if (!pdf && !epub && !cbz) return null;
+        if (!lower.endsWith(".pdf") && !lower.endsWith(".epub") && !lower.endsWith(".cbz")) name = name + (pdf ? ".pdf" : cbz ? ".cbz" : ".epub");
         // Keep a copy in the app: the other app's permission to read it ends soon.
         java.io.File dir = new java.io.File(getContext().getFilesDir(), "books");
         //noinspection ResultOfMethodCallIgnored
@@ -108,7 +110,7 @@ public class InkwellLocalPlugin extends Plugin {
         JSObject o = new JSObject();
         o.put("path", out.getAbsolutePath());
         o.put("name", name);
-        o.put("format", pdf ? "PDF" : "EPUB");
+        o.put("format", pdf ? "PDF" : cbz ? "CBZ" : "EPUB");
         o.put("size", out.length());
         return o;
     }
@@ -124,13 +126,13 @@ public class InkwellLocalPlugin extends Plugin {
         }
     }
 
-    /** Pick EPUB / PDF files to add (copied into the app, like Open with). */
+    /** Pick EPUB / PDF ebooks and CBZ comics to add (copied into the app, like Open with). */
     @PluginMethod
     public void pickBook(PluginCall call) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
-        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/epub+zip", "application/pdf", "application/octet-stream" });
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/epub+zip", "application/pdf", "application/vnd.comicbook+zip", "application/x-cbz", "application/zip", "application/octet-stream" });
         i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         startActivityForResult(call, i, "onPickBook");
     }

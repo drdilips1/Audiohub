@@ -28,7 +28,7 @@ export const localCfg = persisted('localBooks', { folders: [], books: [], scanne
 export const connected = () => available && localCfg.get().folders.length > 0;
 
 const AUDIO = /\.(mp3|m4b|m4a|aac|flac|ogg|oga|opus|wav|wma|mka)$/i;
-const EBOOK = /\.(epub|pdf)$/i;
+const EBOOK = /\.(epub|pdf|cbz)$/i; // CBZ comics open in the comic reader
 
 /**
  * A phone file as the web view can fetch it. Relative, so the request goes to the
