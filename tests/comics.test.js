@@ -53,6 +53,11 @@ describe('webSearches', () => {
     expect(cp.missing).toBe(true);
     expect(sneaky.url).toBe(null);
   });
+  it('tells a title search from a site home (shown only in the addon settings)', () => {
+    const [gc, cp] = webSearches(manifest, { library_link: 'https://mylibrary.example/comics' }, 'Batman');
+    expect(gc.searches).toBe(true);
+    expect(cp.searches).toBe(false);
+  });
 });
 
 describe('issueList', () => {

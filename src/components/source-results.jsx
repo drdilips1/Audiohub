@@ -122,7 +122,7 @@ function IssueList({ url, title, note, series = {}, unit = 'issue' }) {
  */
 function WebSearchLinks({ addonName, title }) {
   const addon = sourceAddons().find((a) => a.manifest.name === addonName);
-  const links = webSearches(addon?.manifest, addon?.config, title);
+  const links = webSearches(addon?.manifest, addon?.config, title).filter((l) => l.searches);
   if (!links.length) return null;
   return (
     <div class="src-web-searches">

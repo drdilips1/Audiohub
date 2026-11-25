@@ -60,7 +60,9 @@ export function webSearches(manifest, config = {}, title = '') {
       } catch {}
     }
     // inApp: the site's reader opens in the app's own web screen (sign-in kept), not a browser tab.
-    out.push({ name: String(w.name).slice(0, 40), note: String(w.note || '').slice(0, 120), url: ok, missing: missing || !ok, inApp: w.inApp === true });
+    // searches: it looks for this title. A site's home (your library's Comics Plus) can't say
+    // whether it has the comic, so it isn't shown with the results — only in the addon's settings.
+    out.push({ name: String(w.name).slice(0, 40), note: String(w.note || '').slice(0, 120), url: ok, missing: missing || !ok, inApp: w.inApp === true, searches: w.url.includes('{TITLE}') });
   }
   return out;
 }

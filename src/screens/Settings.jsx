@@ -1,4 +1,6 @@
 import { Native as Files, available as files, saveTextFile } from '../sources/local.js';
+import { webSearches } from '../lib/comics.js';
+import { openReaderScreen, openInApp } from '../sources/summaries.js';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { createContext } from 'preact';
 import { nav } from '../lib/nav.js';
@@ -197,6 +199,12 @@ function AddonDetails({ a }) {
           {a.manifest.userConfig.note && <p class="muted small">{a.manifest.userConfig.note}</p>}
           {fields.map((f) => (
             <input type={f.secret ? 'password' : 'text'} value={v[f.key] || ''} placeholder={f.label} autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => setV({ ...v, [f.key]: e.currentTarget.value })} />
+          ))}
+          {/* A site this addon links to rather than searches (your library's Comics Plus): opened from here. */}
+          {webSearches(a.manifest, a.config).filter((l) => !l.searches && l.url).map((l) => (
+            <button class="btn secondary" onClick={() => (l.inApp ? openReaderScreen(l.url, l.name) : openInApp(l.url))}>
+              Open {l.name}
+            </button>
           ))}
           <button class="btn primary" onClick={save}>
             Save
