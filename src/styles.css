@@ -12944,3 +12944,13 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 :root .home .feature-poster { width: 136px; height: 136px; }
 :root .home .feature-poster img, :root .home .feature-poster .bg-image { width: 136px; height: 136px; border-radius: 14px; }
 :root .home .feature-poster-empty { width: 136px; height: 136px; border-radius: 14px; }
+
+/* "Come back to …" (Home): a book you left a few weeks ago, offered again. */
+.comeback { position: relative; display: flex; gap: 14px; align-items: center; margin: 4px 16px 18px; padding: 12px; border-radius: 18px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); }
+.comeback-cover { flex: none; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; }
+.comeback-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 22px; }
+.comeback-text em { font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.comeback-text b { font-size: 16px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.comeback-text small { color: var(--muted); font-size: 12.5px; }
+.comeback-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.comeback-x { position: absolute; top: 6px; right: 6px; }
