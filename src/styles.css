@@ -12954,3 +12954,12 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .comeback-text small { color: var(--muted); font-size: 12.5px; }
 .comeback-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .comeback-x { position: absolute; top: 6px; right: 6px; }
+
+/* Listener Challenges (Stats). */
+.st-challenges .st-chal { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+.st-challenges .st-chal:first-of-type { border-top: 0; }
+.st-chal > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.st-chal small { color: var(--muted); font-size: 12.5px; }
+.st-chal-ico { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.st-chal.won .st-chal-ico { background: var(--accent); color: var(--bg); }
+.st-chal .progress-bar { margin-top: 2px; }
