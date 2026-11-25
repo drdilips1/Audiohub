@@ -12926,3 +12926,16 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 /* The reader's sheets are dark whatever the app theme: their buttons need light text. */
 .comic-sheet .btn.secondary { background: #2e2e33; color: #f1ece4; border-color: #3a3a40; }
 .comic-sheet .pill { color: #f1ece4; }
+
+/* 25 Nov feedback: source cards a little tighter — smaller buttons, so the "…" stays on the row
+   (it wrapped onto its own line when Kindle was there); "Show more" / "loose matches" as wide as
+   the source boxes above them. */
+.src-row .src-actions.ready { gap: 6px; }
+.source-results .src-row .src-actions.ready > .btn:first-child { flex: 1 1 92px; min-width: 92px; height: 40px; border-radius: 13px; font-size: 14px; }
+.source-results .src-row .src-actions.ready > .btn.play-alt { padding: 0 9px; }
+.src-row .src-actions.ready > .btn:not(:first-child) { height: 40px; min-width: 40px; padding: 0 9px; border-radius: 13px; font-size: 12.5px; gap: 4px; }
+.src-row .src-actions.ready > .src-dots { padding: 0; width: 40px; }
+.src-row .svc-chip { padding-top: 5px; padding-bottom: 5px; }
+.source-results .src-more,
+.source-results .src-fold { width: calc(100% + 20px); margin-left: -10px; margin-right: -10px; }
+.wait-item { cursor: pointer; }

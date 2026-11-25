@@ -26,7 +26,8 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         CAPPluginMethod(name: "removeIncoming", returnType: CAPPluginReturnPromise)
     ]
 
-    private static let audio: Set<String> = ["mp3", "m4b", "m4a", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "mka"]
+    // "mp4": audiobooks packed as AAC in an .mp4 (they were copied in but never listed).
+    private static let audio: Set<String> = ["mp3", "m4b", "m4a", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "mka", "mp4"]
     private static let ebook: Set<String> = ["epub", "pdf", "cbz", "cbr"]
     private static let image: Set<String> = ["jpg", "jpeg", "png", "webp"]
     private static let maxFiles = 20000
@@ -44,7 +45,8 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
     /// answers with the AudioYam folder itself — the one the app reads — even if you only
     /// close the picker (books may already be there from the Files app).
     @objc func pickFolder(_ call: CAPPluginCall) {
-        var types: [UTType] = [.folder, .audio, .mp3, .mpeg4Audio]
+        // .mpeg4Movie: an .mp4 audiobook (it was greyed out in the picker).
+        var types: [UTType] = [.folder, .audio, .mp3, .mpeg4Audio, .mpeg4Movie]
         if let m4b = UTType(filenameExtension: "m4b") { types.append(m4b) }
         present(types, call: call, books: false)
     }

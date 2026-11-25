@@ -27,7 +27,9 @@ export async function saveTextFile({ name, text, mime }) {
 export const localCfg = persisted('localBooks', { folders: [], books: [], scannedAt: 0 });
 export const connected = () => available && localCfg.get().folders.length > 0;
 
-const AUDIO = /\.(mp3|m4b|m4a|aac|flac|ogg|oga|opus|wav|wma|mka)$/i;
+// iPhone also takes .mp4 (audiobooks are often packed as AAC in an .mp4: they were copied in but
+// never listed). Not on Android, where phone folders can hold films.
+const AUDIO = isIos ? /\.(mp3|m4b|m4a|aac|flac|ogg|oga|opus|wav|wma|mka|mp4)$/i : /\.(mp3|m4b|m4a|aac|flac|ogg|oga|opus|wav|wma|mka)$/i;
 const EBOOK = /\.(epub|pdf|cbz|cbr)$/i; // CBZ / CBR comics open in the comic reader
 // Comic files are named "Series - Story #12 (2026)", not "Author - Title": the whole name is the title.
 const nameParts = (name, file) => (/\.cb[zr]$/i.test(file || '') ? { author: '', title: cleanTitle(name) } : splitAuthor(cleanTitle(name)));
