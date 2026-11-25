@@ -29,6 +29,8 @@ export const connected = () => available && localCfg.get().folders.length > 0;
 
 const AUDIO = /\.(mp3|m4b|m4a|aac|flac|ogg|oga|opus|wav|wma|mka)$/i;
 const EBOOK = /\.(epub|pdf|cbz)$/i; // CBZ comics open in the comic reader
+// Comic files are named "Series - Story #12 (2026)", not "Author - Title": the whole name is the title.
+const nameParts = (name, file) => (/\.cbz$/i.test(file || '') ? { author: '', title: cleanTitle(name) } : splitAuthor(cleanTitle(name)));
 
 /**
  * A phone file as the web view can fetch it. Relative, so the request goes to the
@@ -95,6 +97,12 @@ const toBase64 = (u8) => {
 };
 async function ebookCover(b) {
   if (b.ebookFormat === 'PDF') return { pdf: b.path || b.ebookUri || '' };
+  if (b.ebookFormat === 'CBZ') {
+    // A comic's cover is its first page.
+    const { comicCover } = await import('../lib/epub.js');
+    const img = await comicCover(new Uint8Array(await (await fetch(b.ebookUrl)).arrayBuffer()));
+    return img ? { data: toBase64(img) } : {};
+  }
   const { epubCover } = await import('../lib/epub.js');
   const bytes = new Uint8Array(await (await fetch(b.ebookUrl)).arrayBuffer());
   const img = await epubCover(bytes);
@@ -146,9 +154,9 @@ function group(folder, files, covers = []) {
   for (const f of files) {
     if (!EBOOK.test(f.name)) continue;
     const parts = (f.dir || '').split('/').filter(Boolean);
-    let { author, title } = splitAuthor(cleanTitle(f.name.replace(EBOOK, '')));
+    let { author, title } = nameParts(f.name.replace(EBOOK, ''), f.name);
     // "Author/Book.epub" (or Calibre's "Author/Title (12)/Title - Author.epub").
-    if (!author && parts.length) author = cleanTitle(parts[parts.length >= 2 && /\(\d+\)$/.test(parts[parts.length - 1]) ? parts.length - 2 : parts.length - 1]);
+    if (!author && parts.length && !/\.cbz$/i.test(f.name)) author = cleanTitle(parts[parts.length >= 2 && /\(\d+\)$/.test(parts[parts.length - 1]) ? parts.length - 2 : parts.length - 1]);
     const format = EBOOK.exec(f.name)[1].toUpperCase();
     out.push({
       uid: `loc:${hash(folder.uri + '|' + f.uri)}#ebook`,
@@ -239,7 +247,7 @@ function receive(f) {
   // A link, a list or a picture shared to the app: Find books in it.
   if (f?.text || f?.image) return void window.dispatchEvent(new CustomEvent('inkwell-find', { detail: f }));
   if (!f?.path) return f?.error && openHandler?.(null, f.error);
-  const { author, title } = splitAuthor(cleanTitle(String(f.name || 'Book').replace(EBOOK, '')));
+  const { author, title } = nameParts(String(f.name || 'Book').replace(EBOOK, ''), f.name);
   const book = {
     uid: `loc:f-${hash(f.path)}#ebook`,
     source: 'loc',
@@ -287,6 +295,8 @@ export async function pickBooks(opts = {}) {
     openHandler = keep;
   }
   if (skipped.length && !added.length) throw new Error(skipped.join(' · '));
+  // One file added: open it at once (it's also in Library → Ebooks → On this phone).
+  if (added.length === 1 && !opts.books && keep) setTimeout(() => keep(added[0]), 300);
   if (skipped.length) setTimeout(() => import('../components/common.jsx').then((m) => m.toast(`Not added: ${skipped.join(' · ')}`)), 2500);
   return opts.books ? added : added.length;
 }

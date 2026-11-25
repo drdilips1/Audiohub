@@ -124,6 +124,14 @@ const zipNames = (bytes) =>
     unzip(bytes, { filter: (f) => (names.push(f.name), false) }, (err) => resolve(err ? [] : names));
   });
 
+/** A comic's cover: its first page's picture (Uint8Array), or null. Unpacks only that file. */
+export async function comicCover(bytes) {
+  const first = comicPages(await zipNames(bytes))[0];
+  if (!first) return null;
+  const files = await new Promise((resolve) => unzip(bytes, { filter: (f) => f.name === first }, (err, out) => resolve(err ? {} : out)));
+  return files[first] || null;
+}
+
 /**
  * A comic (CBZ: a zip of pictures) for the comic reader: its pages as pictures in reading order.
  * The pictures are unpacked in a background worker, so a 60-page issue doesn't freeze the app.
