@@ -7,7 +7,8 @@ import { Icon } from './icons.jsx';
 import { nav, useBackClose } from '../lib/nav.js';
 import { loadCloudEbook } from '../lib/epub.js';
 import { progress, summarize, persisted, useStore } from '../lib/store.js';
-import { turnPage, resumePage } from '../lib/comics.js';
+import { turnPage, resumePage, pageList, issueList, nearChapters, chapterBook } from '../lib/comics.js';
+import { getJson } from '../lib/http.js';
 import { fmtSize } from '../sources/sourceaddons.js';
 import { openExternal } from '../sources/summaries.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -37,8 +38,9 @@ function ComicView({ book, onReplace }) {
   const [page, setPage] = useState(0);
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState(false);
-  const [mode, setMode] = useState(saved.comicMode || 'page'); // 'page' | 'strip'
-  const [rtl, setRtl] = useState(!!saved.comicRtl);
+  // First time: the way the source says it reads (manga right to left, webtoons as one strip).
+  const [mode, setMode] = useState(saved.comicMode || (book.direction === 'vertical' ? 'strip' : 'page')); // 'page' | 'strip'
+  const [rtl, setRtl] = useState(saved.comicRtl ?? book.direction === 'rtl');
   const [fit, setFit] = useState(saved.comicFit || 'screen'); // 'screen' | 'width'
   const [zoom, setZoom] = useState(1);
   const [full, setFull] = useState(false);
@@ -54,7 +56,16 @@ function ComicView({ book, onReplace }) {
     ctrl.current = new AbortController();
     setError('');
     setGot(null);
-    loadCloudEbook(book, { signal: ctrl.current.signal, onProgress: (received, total) => alive && setGot({ received, total }) })
+    // A chapter read online: its pages come as a list of pictures from the addon's server.
+    const load =
+      book.ebookFormat === 'PAGES'
+        ? getJson(book.ebookUrl, { timeout: 30000 }).then((d) => {
+            const pages = pageList(d);
+            if (!pages.length) throw new Error(d?.error || 'No pages found for this chapter');
+            return { comic: true, pages, urls: [] };
+          })
+        : loadCloudEbook(book, { signal: ctrl.current.signal, onProgress: (received, total) => alive && setGot({ received, total }) });
+    load
       .then((d) => {
         if (!alive) return;
         if (!d?.comic) return setError("This file isn't a comic — open it from the book page instead");
@@ -104,6 +115,18 @@ function ComicView({ book, onReplace }) {
   }, [refusedNow]);
 
   const total = doc?.pages.length || 0;
+  // A chapter of a series: the chapters either side, for Next / Previous chapter.
+  const [near, setNear] = useState({ next: null, prev: null });
+  useEffect(() => {
+    if (!book.seriesUrl || book.ebookFormat !== 'PAGES') return;
+    let alive = true;
+    getJson(book.seriesUrl, { timeout: 30000 })
+      .then((d) => alive && setNear(nearChapters(issueList(d, book.seriesUrl), book.ebookUrl)))
+      .catch(() => {});
+    return () => (alive = false);
+  }, [book.uid]);
+  const series = { author: book.author, cover: book.cover, issuesUrl: book.seriesUrl, direction: book.direction };
+  const goChapter = (c) => c && onReplace(chapterBook(c, series));
   // Remember the page and this comic's reading settings (also puts it in Continue / Library).
   useEffect(() => {
     if (!total) return;
@@ -340,10 +363,28 @@ function ComicView({ book, onReplace }) {
               {img(i)}
             </div>
           ))}
+          {near.next && (
+            <div class="comic-strip-next">
+              <button class="btn primary" onClick={(e) => (e.stopPropagation(), goChapter(near.next))}>
+                Next chapter ›
+              </button>
+            </div>
+          )}
         </div>
       )}
 
       <footer class={'comic-foot' + (chrome ? '' : ' hidden')}>
+        {(near.next || near.prev) && (
+          // Another chapter of this series (read online): straight on, no going back to the list.
+          <div class="comic-chapters">
+            <button class="pill small ghost" disabled={!near.prev} onClick={() => goChapter(near.prev)}>
+              ‹ Previous chapter
+            </button>
+            <button class={'pill small' + (page >= total - 1 ? '' : ' ghost')} disabled={!near.next} onClick={() => goChapter(near.next)}>
+              Next chapter ›
+            </button>
+          </div>
+        )}
         <div class={'comic-nav' + (rtl ? ' rtl' : '')}>
           <button class="icon-btn" disabled={rtl ? page >= total - 1 : page <= 0} onClick={() => setPage((p) => turnPage(p, total, 'left', rtl))} aria-label={rtl ? 'Next page' : 'Previous page'}>
             <Icon name="prev" />

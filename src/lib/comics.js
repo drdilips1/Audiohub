@@ -95,6 +95,8 @@ export function issueList(data, base = '') {
       date: it.date || it.publication_date || '',
       access: it.access_type || '',
       downloadsUrl: it.download_available && (it.download_options_url || it.download_links_url) ? abs(it.download_options_url || it.download_links_url) : '',
+      // The chapter's pages, listed by the addon's server: it opens in the app's comic reader.
+      pagesUrl: it.pages_url ? abs(it.pages_url) : '',
     });
   }
   return out;
@@ -111,3 +113,42 @@ export function turnPage(page, total, side, rtl = false) {
 
 /** Where you were in a comic (0-based page) from its saved progress, kept inside the book. */
 export const resumePage = (saved, total) => Math.min(Math.max(Math.round(Number(saved?.comicPage) || 0), 0), Math.max(total - 1, 0));
+
+// A short stable id for a link (FNV-1a), so a chapter is the same book every time.
+const idOf = (s) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+};
+
+/**
+ * One chapter read online (its pages from the addon's server) as a book for the comic reader:
+ * on the Comics shelf, in Continue, with your page — and the series list kept for Next chapter.
+ * `series`: { title, author, cover, issuesUrl, direction: 'rtl' | 'ltr' | 'vertical' }.
+ */
+export function chapterBook(issue, series = {}) {
+  return {
+    uid: `pg:${idOf(issue.pagesUrl)}#comic`,
+    source: 'pg',
+    kind: 'text',
+    comic: true,
+    title: issue.title,
+    author: series.author || '',
+    cover: series.cover || '',
+    ebookFormat: 'PAGES',
+    ebookUrl: issue.pagesUrl,
+    ebookName: issue.title,
+    seriesUrl: series.issuesUrl || '',
+    direction: series.direction || '',
+  };
+}
+
+/** The chapters either side of this one in a series list (newest first): { next, prev }. */
+export function nearChapters(list, pagesUrl) {
+  const i = (list || []).findIndex((x) => x.pagesUrl === pagesUrl);
+  if (i < 0) return { next: null, prev: null };
+  return { next: list[i - 1] || null, prev: list[i + 1] || null };
+}
+
+/** Only web links to pictures, from a chapter's page list ({ pages: [...] }). */
+export const pageList = (data) => (Array.isArray(data?.pages) ? data.pages : []).filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u));

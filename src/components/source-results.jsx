@@ -40,14 +40,14 @@ async function saveToDownloads(link, name, format) {
 }
 import { shareEbook } from '../lib/kindle.js';
 import { downloadLinks } from '../lib/comiclinks.js';
-import { accessInfo, webSearches, issueList } from '../lib/comics.js';
+import { accessInfo, webSearches, issueList, chapterBook } from '../lib/comics.js';
 import { getJson } from '../lib/http.js';
 
 /**
  * A series' issues (from the addon's own server), newest first. Each opens in the site's own
  * reader inside the app; an issue with real download options lists them too.
  */
-function IssueList({ url, title, note }) {
+function IssueList({ url, title, note, series = {}, unit = 'issue' }) {
   const [state, setState] = useState({ busy: true, list: [], error: '' });
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState('');
@@ -73,11 +73,14 @@ function IssueList({ url, title, note }) {
           </button>
         </p>
       ) : !state.list.length ? (
-        <p class="muted small">No issues listed for {title || 'this series'} yet.</p>
+        <p class="muted small">
+          No {unit}s listed for {title || 'this series'} yet.
+        </p>
       ) : (
         <>
           <p class="muted small">
-            {state.list.length} issue{state.list.length === 1 ? '' : 's'}, newest first{note ? ` · ${note}` : ''}
+            {state.list.length} {unit}
+            {state.list.length === 1 ? '' : 's'}, newest first{note ? ` · ${note}` : ''}
           </p>
           <ul class="dl-option-list">
             {shown.map((i) => (
@@ -94,7 +97,7 @@ function IssueList({ url, title, note }) {
                     <Icon name="download" size={14} />
                   </button>
                 )}
-                <button class="pill small" onClick={() => openInApp(i.url)} aria-label={`Read ${i.title}`}>
+                <button class="pill small" onClick={() => (i.pagesUrl ? nav.push('reader', { book: chapterBook(i, series) }) : openInApp(i.url))} aria-label={`Read ${i.title}`}>
                   <Icon name="book" size={14} /> Read
                 </button>
                 {open === i.key && <DownloadOptions url={i.downloadsUrl} page={i.url} title={i.title} comic />}
@@ -861,7 +864,8 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           <span class="src-fmt">{formatOf(r) || <Icon name={isEbookResult(r) || ebook ? 'book' : 'headphones'} size={18} />}</span>
         )}
         <div class="src-names">
-          <div class="src-title">{prettyName(r.title)}</div>
+          {/* Comics keep their brackets: "One Piece (Color)" and "One Piece" are different series. */}
+          <div class="src-title">{r.contentType === 'comic' ? r.title : prettyName(r.title)}</div>
           {(r.author || r.narrator) && (
             <div class="src-sub">
               {r.author}
@@ -928,7 +932,15 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
       {dead && <div class="src-warn">No seeders — your debrid service may never finish downloading this one.</div>}
       {status && <Progress text={status.text} pct={status.pct} />}
       {options && r.downloadsUrl && <DownloadOptions url={r.downloadsUrl} page={r.link} title={r.title} comic={r.contentType === 'comic'} />}
-      {issues && r.issuesUrl && <IssueList url={r.issuesUrl} title={r.title} note={r.reader === 'browser' ? 'issues open in the site’s own reader' : ''} />}
+      {issues && r.issuesUrl && (
+        <IssueList
+          url={r.issuesUrl}
+          title={r.title}
+          note={r.reader === 'browser' ? 'issues open in the site’s own reader' : r.reader === 'app' ? 'chapters open in the comic reader' : ''}
+          series={{ title: r.title, author: r.author, cover: r.cover, issuesUrl: r.issuesUrl, direction: r.direction }}
+          unit={r.reader === 'app' ? 'chapter' : 'issue'}
+        />
+      )}
       <div class="src-actions ready">
         {!hasMagnet && r.downloadsUrl ? (
           <>
@@ -943,12 +955,18 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           <>
             {r.issuesUrl && (
               <button class={'btn primary' + (issues ? ' on' : '')} onClick={() => setIssues(!issues)}>
-                <Icon name="list" size={16} /> Issues
+                <Icon name="list" size={16} /> {r.reader === 'app' ? 'Chapters' : 'Issues'}
               </button>
             )}
-            {r.readingUrl && (
+            {r.readingUrl && r.reader !== 'app' && (
               <button class={r.issuesUrl ? 'btn secondary play-alt' : 'btn primary'} onClick={() => openInApp(r.readingUrl)} aria-label="Read on the site, inside the app">
                 <Icon name="book" size={r.issuesUrl ? 14 : 16} /> Read online
+              </button>
+            )}
+            {r.readingUrl && r.reader === 'app' && (
+              // Chapters open in the app's own reader; the site's page is one tap away.
+              <button class="btn secondary play-alt src-web" onClick={() => openExternal(r.readingUrl)} aria-label="Open the series page in the browser">
+                <Icon name="external" size={14} />
               </button>
             )}
             {!r.readingUrl && (

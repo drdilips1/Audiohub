@@ -67,7 +67,7 @@ function PanelHead({ title, onClose }) {
 /** Comics (CBZ) open in the comic reader; EPUB, PDF and text books in the text reader. */
 export function Reader(props) {
   const kept = savedEbooks.get()[props.book?.uid];
-  if (props.book?.ebookFormat === 'CBZ' || kept?.format === 'CBZ') return <ComicReader {...props} />;
+  if (props.book?.ebookFormat === 'CBZ' || props.book?.ebookFormat === 'PAGES' || kept?.format === 'CBZ') return <ComicReader {...props} />;
   return <TextReader {...props} />;
 }
 

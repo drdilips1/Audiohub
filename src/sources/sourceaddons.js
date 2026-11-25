@@ -266,6 +266,9 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
       if (issues && web(issues)) r.issuesUrl = web(issues);
       if (Number(get(row, 'issue_count')) > 0) r.issueCount = Number(get(row, 'issue_count'));
       if (get(row, 'reader')) r.reader = String(get(row, 'reader')).slice(0, 20);
+      // Manga right to left, webtoons top to bottom: the comic reader starts that way.
+      const dir = String(get(row, 'reading_direction') || '').toLowerCase();
+      if (/^(rtl|ltr|vertical)$/.test(dir)) r.direction = dir;
       // The series' year ("Batman (2016)" vs "Batman (2025)": the same name otherwise).
       const year = /\b(1[89]|20)\d{2}\b/.exec(String(get(row, 'publication_date') || ''));
       if (year && r.cover) r.year = year[0];

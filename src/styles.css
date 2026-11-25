@@ -12867,3 +12867,6 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .comic-dl { width: min(280px, 80%); height: 6px; border-radius: 3px; background: #333; overflow: hidden; }
 .comic-dl i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 .src-cover { width: 44px; height: 64px; flex: none; object-fit: cover; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.comic-chapters { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.comic-chapters .pill { color: #eee; }
+.comic-strip-next { display: flex; justify-content: center; padding: 28px 16px 120px; }
