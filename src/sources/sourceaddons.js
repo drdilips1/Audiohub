@@ -223,7 +223,8 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
         addon: addon.manifest.name,
         // An ebook source's results are ebooks, whatever their names say (Read, not Play).
         contentType: addon.manifest.contentType || '',
-        title: String(get(row, 'title') || 'Untitled'),
+        // The title as the provider has it, when the addon gives it apart from its display title.
+        title: String(get(row, 'original_title') || get(row, 'title') || 'Untitled'),
         author: get(row, 'author') || '',
         narrator: get(row, 'narrator') || '',
         magnet: get(row, 'magnetUrl') || get(row, 'magnet') || '',
@@ -238,6 +239,18 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
         link: get(row, 'downloadUrl') || get(row, 'url') || get(row, 'link') || get(row, 'pageUrl') || '',
       };
       r.hash = infoHash(r.magnet, get(row, 'infoHash'));
+      // One addon can search several sites (e.g. a comics server: GetComics, …): the site's own name.
+      const provider = get(row, 'provider_name');
+      if (provider) r.provider = String(provider).trim().slice(0, 40);
+      // A release page with download options the addon's server can list (shown inside the app);
+      // the page itself (r.link) stays the "Release page", never treated as the file.
+      const options = get(row, 'download_links_url');
+      if (options && get(row, 'download_available') !== false) {
+        try {
+          const u = new URL(String(options), url);
+          if (/^https?:$/.test(u.protocol)) r.downloadsUrl = u.href;
+        } catch {}
+      }
       r.score = wanted ? similarity(wanted, r.title) : 1;
       return r;
     })

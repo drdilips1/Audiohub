@@ -12805,3 +12805,12 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 
 /* Settings → Goodreads: the export steps. */
 .gr-steps { margin: 4px 0 10px; padding-left: 20px; display: grid; gap: 4px; line-height: 1.4; }
+
+/* A source result's provider (one addon, several sites) and a release's download options. */
+.src-provider { color: var(--accent); font-weight: 600; }
+.dl-options { margin: 8px 0 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.dl-option-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dl-option-list li { display: flex; align-items: center; gap: 8px; }
+.dl-option-list li > span { flex: 1; min-width: 0; }
+.dl-option-list b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-option-list small { display: block; font-size: 11.5px; color: var(--muted); }

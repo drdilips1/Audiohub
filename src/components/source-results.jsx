@@ -39,6 +39,75 @@ async function saveToDownloads(link, name, format) {
   toast(`Saving “${name}” to Downloads — see the notification`);
 }
 import { shareEbook } from '../lib/kindle.js';
+import { downloadLinks } from '../lib/comiclinks.js';
+import { getJson } from '../lib/http.js';
+
+/**
+ * A release page's download options (from the addon's own server), listed inside the app.
+ * Direct files can be saved with the app's usual Save to Downloads; anything else (file hosts,
+ * mirrors) opens in the browser. The release page itself is always one tap away.
+ */
+function DownloadOptions({ url, page, title }) {
+  const [state, setState] = useState({ busy: true, links: [], error: '' });
+  const load = () => {
+    setState({ busy: true, links: [], error: '' });
+    getJson(url, { fresh: true, timeout: 30000 })
+      .then((d) => setState({ busy: false, links: downloadLinks(d, url), error: '' }))
+      .catch((e) => setState({ busy: false, links: [], error: e?.message || 'No answer' }));
+  };
+  useEffect(load, [url]);
+  const safeName = (l) => `${String(title || 'Comic').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 90)}${l.type ? `.${l.type.toLowerCase()}` : ''}`;
+  return (
+    <div class="dl-options">
+      {state.busy ? (
+        <p class="muted small">
+          <span class="spinner small" /> Getting the download options…
+        </p>
+      ) : state.error ? (
+        <p class="muted small">
+          Couldn't get the download options ({state.error}).{' '}
+          <button class="link-btn" onClick={load}>
+            Try again
+          </button>
+          {' · '}
+          <button class="link-btn" onClick={() => openExternal(page)}>
+            Open the release page
+          </button>
+        </p>
+      ) : !state.links.length ? (
+        <p class="muted small">
+          No download links for this release.{' '}
+          <button class="link-btn" onClick={() => openExternal(page)}>
+            Open the release page
+          </button>
+        </p>
+      ) : (
+        <ul class="dl-option-list">
+          {state.links.map((l) => (
+            <li key={l.url}>
+              <span>
+                <b>{l.label}</b>
+                <small>
+                  {l.host}
+                  {l.type ? ` · ${l.type}` : ''}
+                  {l.direct ? '' : ' · opens in the browser'}
+                </small>
+              </span>
+              {l.direct && (
+                <button class="pill small" onClick={() => saveToDownloads(l.url, safeName(l), l.type).catch((e) => toast(e.message))}>
+                  <Icon name="download" size={14} /> Save
+                </button>
+              )}
+              <button class="pill small ghost" onClick={() => openExternal(l.url)} aria-label={`Open ${l.label} in the browser`}>
+                <Icon name="external" size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 const LABEL = { torbox: 'TorBox', realdebrid: 'Real-Debrid', alldebrid: 'AllDebrid', premiumize: 'Premiumize', debridlink: 'Debrid-Link' };
 
@@ -115,7 +184,8 @@ const prettyName = (t) => {
 };
 const FORMAT = /\b(m4b|m4a|mp3|flac|aac|opus|ogg|epub|pdf|mobi|azw3?|cbz)\b/i;
 const formatOf = (r) => (String(r.format || '').match(FORMAT) || String(r.title || '').replace(/[._]+/g, ' ').match(FORMAT) || [])[1]?.toUpperCase() || '';
-const isEbookResult = (r) => r.contentType === 'ebook' || sourceLabel(r.addon) === 'Ebook' || /^(EPUB|PDF|MOBI|AZW3?|CBZ)$/.test(formatOf(r)) || qb.isEbookName(`${r.title} ${r.format || ''}`);
+// Comics sources (contentType 'comic') are reading, not listening: shown with the ebooks.
+const isEbookResult = (r) => r.contentType === 'ebook' || r.contentType === 'comic' || sourceLabel(r.addon) === 'Ebook' || /^(EPUB|PDF|MOBI|AZW3?|CBZ)$/.test(formatOf(r)) || qb.isEbookName(`${r.title} ${r.format || ''}`);
 // Rows shown per section before "Show more".
 const TOP = 3;
 
@@ -318,7 +388,8 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
           </span>
         </button>
       )}
-      {!provider && (
+      {/* Only when there's something a debrid service could fetch (torrents) — not for link-only results like comics. */}
+      {!provider && visible.some((r) => r.magnet || r.hash) && (
         <button class="btn ghost-wide" onClick={() => nav.tab('settings')}>
           <Icon name="link" size={16} /> Connect TorBox or Real-Debrid to play these
         </button>
@@ -592,6 +663,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   }, [!!downloading]);
 
   const hasMagnet = !!(r.magnet || r.hash);
+  const [options, setOptions] = useState(false); // a release's download options, shown inside the app
   const ebookTorrent = hasMagnet && (r.contentType === 'ebook' || qb.isEbookName(`${r.title} ${r.format || ''}`));
   // Direct ebook links (no torrent): EPUB opens in the reader; any ebook can be saved to another app.
   const ebook = hasMagnet ? null : directEbookFile(r);
@@ -688,7 +760,9 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
             {/* Unknown seeds (AudiobookBay doesn't list them; TorBox fills them in when it can): nothing shown, not a '?'. */}
             {hasMagnet && r.seeders != null && <span class={'seeds ' + seedClass(r.seeders)}>{r.seeders} seed{r.seeders === 1 ? '' : 's'}</span>}
             {r.language && <span>{r.language}</span>}
-            <span>{sourceLabel(r.addon)}</span>
+            {/* The site a result came from when one addon searches several (GetComics, …). */}
+            {r.provider && <span class="src-provider">{r.provider}</span>}
+            {(!r.provider || r.provider !== sourceLabel(r.addon)) && <span>{sourceLabel(r.addon)}</span>}
             {r.downloads?.length > 0 && (
               <span>
                 {r.downloads.length} link{r.downloads.length === 1 ? '' : 's'} · {[...new Set(r.downloads.map((d) => d.host.replace(/\.(net|com|to|my)$/, '')))].slice(0, 3).join(', ')}
@@ -737,8 +811,18 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
       )}
       {dead && <div class="src-warn">No seeders — your debrid service may never finish downloading this one.</div>}
       {status && <Progress text={status.text} pct={status.pct} />}
+      {options && r.downloadsUrl && <DownloadOptions url={r.downloadsUrl} page={r.link} title={r.title} />}
       <div class="src-actions ready">
-        {!hasMagnet && ebook ? (
+        {!hasMagnet && r.downloadsUrl ? (
+          <>
+            <button class={'btn primary' + (options ? ' on' : '')} onClick={() => setOptions(!options)}>
+              <Icon name="download" size={16} /> Download options
+            </button>
+            <button class="btn secondary play-alt" onClick={() => openExternal(r.link)} aria-label="Open the release page in the browser">
+              <Icon name="external" size={14} /> Release page
+            </button>
+          </>
+        ) : !hasMagnet && ebook ? (
           <>
             {readable && (
               <button class="btn primary" onClick={() => nav.push('reader', { book: directReaderBook(r, ebook, book) })}>
