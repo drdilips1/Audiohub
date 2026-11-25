@@ -330,7 +330,8 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     setPending(true);
     const q = lastQuery.current;
     return searchSources(
-      { title, author, query },
+      // The book's whole title too: comic sources search by it (sourceaddons.js runOnce).
+      { title, author, query, fullTitle: translit(String(book?.title || rawTitle).replace(/[\[(][^\])]*[\])]/g, ' ').replace(/\s+/g, ' ').trim()) },
       (name, results, error, slow) => {
         if (mounted.current && lastQuery.current === q) setGroups((g) => ({ ...g, [name]: { results, error, slow } }));
         // Seeders the source didn't give: asked from TorBox, filled in when they come.

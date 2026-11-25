@@ -117,7 +117,7 @@ async function run(addon, params, onSlow) {
   // waking up, or a busy search for a popular title) gets one more, longer go.
   const { title = '', author = '', query = '' } = params;
   const attempts = [params];
-  if (author) attempts.push({ title, query });
+  if (author) attempts.push({ title, query, fullTitle: params.fullTitle });
   let lastErr = null;
   for (const p of attempts) {
     for (let retry = 0; retry < 2; retry++) {
@@ -151,6 +151,9 @@ async function run(addon, params, onSlow) {
 // that request instead of sending another to a slow site.
 const inflight = new Map();
 function runOnce(addon, p, retry = 0) {
+  // Comics are searched by their whole title: after the colon is the story ("Batman: Under the
+  // Red Hood" — "Batman" alone finds every Batman comic), unlike an audiobook's subtitle.
+  if (addon.manifest.contentType === 'comic' && p.fullTitle) p = { ...p, title: p.fullTitle };
   const { title = '', author = '', query = '' } = p;
   const vars = { TITLE: title || query, AUTHOR: author, QUERY: query || [title, author].filter(Boolean).join(' '), LIMIT: '20' };
   const key = addon.manifest.id + '|' + JSON.stringify(vars);
