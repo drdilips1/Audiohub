@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chapterBook, nearChapters, pageList, isComicBook, comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
+import { seriesBook, chapterIndex, seriesPercent, pageList, isComicBook, comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
 
 describe('comicPages', () => {
   it('orders pages like a person would and skips Mac leftovers', () => {
@@ -102,25 +102,29 @@ describe('turnPage', () => {
 });
 
 describe('online chapters', () => {
-  const list = [
-    { title: 'One Piece · Chapter 1199', pagesUrl: 'https://w.example/api/weebcentral/chapter?id=C1199' },
-    { title: 'One Piece · Chapter 1198', pagesUrl: 'https://w.example/api/weebcentral/chapter?id=C1198' },
-    { title: 'One Piece · Chapter 1197', pagesUrl: 'https://w.example/api/weebcentral/chapter?id=C1197' },
-  ];
-  it('makes a chapter a comic with a stable id that reopens from Continue', () => {
-    const a = chapterBook(list[1], { title: 'One Piece', issuesUrl: 'https://w.example/series', direction: 'rtl' });
-    const b = chapterBook(list[1], {});
-    expect(a.uid).toBe(b.uid);
-    expect(a.uid).not.toBe(chapterBook(list[0]).uid);
-    expect(a).toMatchObject({ comic: true, kind: 'text', ebookFormat: 'PAGES', ebookUrl: list[1].pagesUrl, seriesUrl: 'https://w.example/series', direction: 'rtl' });
-  });
-  it('finds the next and previous chapter (lists are newest first)', () => {
-    expect(nearChapters(list, list[1].pagesUrl)).toEqual({ next: list[0], prev: list[2] });
-    expect(nearChapters(list, list[0].pagesUrl).next).toBe(null);
-    expect(nearChapters(list, 'nope')).toEqual({ next: null, prev: null });
-  });
   it('keeps only web links to pages', () => {
     expect(pageList({ pages: ['https://a/1.png', 'javascript:x', 5, 'http://a/2.jpg'] })).toEqual(['https://a/1.png', 'http://a/2.jpg']);
     expect(pageList(null)).toEqual([]);
+  });
+});
+
+describe('a series as one book', () => {
+  const list = [{ pagesUrl: 'c3' }, { pagesUrl: 'c2' }, { pagesUrl: 'c1' }]; // newest first
+  it('is one book per series, the same every time', () => {
+    const a = seriesBook({ title: 'Solo Leveling', issuesUrl: 'https://w.example/series?id=S1', direction: 'vertical' });
+    expect(a.uid).toBe(seriesBook({ title: 'x', issuesUrl: 'https://w.example/series?id=S1' }).uid);
+    expect(a).toMatchObject({ comic: true, kind: 'text', ebookFormat: 'SERIES', ebookUrl: 'https://w.example/series?id=S1', direction: 'vertical' });
+  });
+  it('opens the chapter asked for, else yours, else chapter 1', () => {
+    expect(chapterIndex(list, { want: 'c2', saved: 'c3' })).toBe(1);
+    expect(chapterIndex(list, { saved: 'c3' })).toBe(0);
+    expect(chapterIndex(list, {})).toBe(2);
+    expect(chapterIndex(list, { want: 'gone' })).toBe(2);
+    expect(chapterIndex([], {})).toBe(0);
+  });
+  it('counts progress through the whole series', () => {
+    expect(seriesPercent(2, 3, 0, 10)).toBe(0);
+    expect(seriesPercent(1, 3, 0, 10)).toBeCloseTo(1 / 3);
+    expect(seriesPercent(0, 3, 9, 10)).toBe(1);
   });
 });

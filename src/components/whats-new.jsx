@@ -15,7 +15,7 @@ const STEPS = [
     icon: 'book',
     title: 'Comics, with their own reader',
     bold: 'Add a comics source in Settings → Addons, then search.',
-    text: 'Each result says where it comes from and whether it’s free. Read opens the comic (CBZ, CBR or PDF) in the new comic reader: page by page or one long scroll, left to right or right to left for manga, zoom, fit width, full screen and brightness. Your page is remembered, the comic stays on your phone to read offline, and comics have their own shelf in Library. When a site only gives its file to a downloader, your phone downloads it and it opens by itself. Manga series list their chapters, which open in the reader too, with Next chapter. Comics files you already have: Library → Add EPUB / PDF / comics. Your library’s Comics Plus opens from the addon’s settings.',
+    text: 'Each result says where it comes from and whether it’s free. Read opens the comic (CBZ, CBR or PDF) in the new comic reader: page by page or one long scroll, left to right or right to left for manga, zoom, fit width, full screen and brightness. Your page is remembered, the comic stays on your phone to read offline, and comics have their own shelf in Library. When a site only gives its file to a downloader, your phone downloads it and it opens by itself. A manga series is one book: Read or Continue, and it carries on from chapter to chapter — the chapter list is in the reader, and chapters can be downloaded to read offline. Comics files you already have: Library → Add EPUB / PDF / comics. Your library’s Comics Plus opens from the addon’s settings.',
   },
   {
     icon: 'cloud',

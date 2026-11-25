@@ -7,7 +7,8 @@ import { Icon } from './icons.jsx';
 import { nav, useBackClose } from '../lib/nav.js';
 import { loadCloudEbook } from '../lib/epub.js';
 import { progress, summarize, persisted, useStore } from '../lib/store.js';
-import { turnPage, resumePage, pageList, issueList, nearChapters, chapterBook } from '../lib/comics.js';
+import { turnPage, resumePage, pageList, issueList, seriesBook, chapterIndex, seriesPercent } from '../lib/comics.js';
+import { keptChapter, keepChapter, forgetChapter, keptChapters, canKeepChapters, seriesList } from '../lib/chapters.js';
 import { getJson } from '../lib/http.js';
 import { fmtSize } from '../sources/sourceaddons.js';
 import { openExternal } from '../sources/summaries.js';
@@ -24,12 +25,25 @@ const look = persisted('comicLook', { bright: 1 });
  * The comic reader. When a comic's site won't give the file to the app, it's fetched by the
  * phone's own downloader instead and the reader carries on with that copy (onReplace).
  */
-export function ComicReader({ book }) {
-  const [current, setCurrent] = useState(book);
-  return <ComicView key={current.uid} book={current} onReplace={setCurrent} />;
+export function ComicReader({ book, startChapter = '' }) {
+  const [current, setCurrent] = useState(() => asSeries(book, startChapter));
+  return <ComicView key={current.book.uid} book={current.book} startChapter={current.start} onReplace={(b) => setCurrent({ book: b, start: '' })} />;
 }
 
-function ComicView({ book, onReplace }) {
+// A chapter opened on its own before series were one book: its series, at that chapter.
+function asSeries(book, start) {
+  if (book.ebookFormat !== 'PAGES' || !book.seriesUrl) return { book, start };
+  const title = String(book.title || '').split(' · ')[0];
+  return { book: seriesBook({ title, author: book.author, cover: book.cover, issuesUrl: book.seriesUrl, direction: book.direction }), start: book.ebookUrl };
+}
+
+// "Solo Leveling · Chapter 13" → "Chapter 13".
+const shortTitle = (t) =>
+  String(t || '')
+    .split(' · ')
+    .pop();
+
+function ComicView({ book, startChapter = '', onReplace }) {
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState('');
   const [got, setGot] = useState(null); // { received, total } while downloading
@@ -50,34 +64,74 @@ function ComicView({ book, onReplace }) {
   const ctrl = useRef(null);
   useBackClose(panel, () => setPanel(false));
 
+  // A series read as one book: its chapter list (kept on the phone too, for offline), then the
+  // chapter you were on — or the one you picked, or chapter 1.
+  const isSeries = book.ebookFormat === 'SERIES';
+  const [chapters, setChapters] = useState(null);
+  const [ch, setCh] = useState(-1);
+  const landAt = useRef('saved'); // where the next chapter opens: 'saved' | 'start' | 'end'
+  useEffect(() => {
+    if (!isSeries) return;
+    let alive = true;
+    setError('');
+    seriesList(book.ebookUrl)
+      .then((d) => {
+        if (!alive) return;
+        const list = issueList(d, book.ebookUrl).filter((c) => c.pagesUrl);
+        if (!list.length) return setError(d?.error || 'No chapters found for this series');
+        setChapters(list);
+        landAt.current = startChapter && startChapter !== saved.comicChapter ? 'start' : 'saved';
+        setCh(chapterIndex(list, { want: startChapter, saved: saved.comicChapter }));
+        // One place on the shelves: chapters opened one by one before are folded into the series.
+        progress.set((all) => Object.fromEntries(Object.entries(all).filter(([, x]) => x?.book?.seriesUrl !== book.ebookUrl)));
+      })
+      .catch((e) => alive && setError(e.message || "Couldn't get this series' chapters"));
+    return () => (alive = false);
+  }, [book.uid, attempt]);
+  const chapter = isSeries && chapters && ch >= 0 ? chapters[ch] : null;
+
+  // A chapter's pages: from the phone when it's downloaded, else the addon's server.
+  const pagesOf = async (url) =>
+    (await keptChapter(url)) ||
+    getJson(url, { timeout: 30000 }).then((d) => {
+      const pages = pageList(d);
+      if (!pages.length) throw new Error(d?.error || 'No pages found for this chapter');
+      return { comic: true, pages, urls: [] };
+    });
+
   // Download (with progress and Cancel) or open the copy kept on the phone.
   useEffect(() => {
+    if (isSeries && !chapter) return;
     let alive = true;
     ctrl.current = new AbortController();
     setError('');
     setGot(null);
-    // A chapter read online: its pages come as a list of pictures from the addon's server.
-    const load =
-      book.ebookFormat === 'PAGES'
-        ? getJson(book.ebookUrl, { timeout: 30000 }).then((d) => {
-            const pages = pageList(d);
-            if (!pages.length) throw new Error(d?.error || 'No pages found for this chapter');
-            return { comic: true, pages, urls: [] };
-          })
+    setDoc(null);
+    const load = isSeries
+      ? pagesOf(chapter.pagesUrl)
+      : book.ebookFormat === 'PAGES'
+        ? pagesOf(book.ebookUrl)
         : loadCloudEbook(book, { signal: ctrl.current.signal, onProgress: (received, total) => alive && setGot({ received, total }) });
+    let mine = [];
     load
       .then((d) => {
         if (!alive) return;
         if (!d?.comic) return setError("This file isn't a comic — open it from the book page instead");
+        if (isSeries || book.ebookFormat === 'PAGES') mine = d.urls || []; // a downloaded chapter's pictures: freed when it closes
         setDoc(d);
-        setPage(resumePage(progress.get()[book.uid], d.pages.length));
+        const n = d.pages.length;
+        const where = landAt.current;
+        landAt.current = 'saved';
+        const mark = progress.get()[book.uid];
+        setPage(where === 'end' ? n - 1 : where === 'start' || (isSeries && mark?.comicChapter !== chapter.pagesUrl) ? 0 : resumePage(mark, n));
       })
       .catch((e) => alive && setError(e.message || "Couldn't open this comic"));
     return () => {
       alive = false;
       ctrl.current?.abort();
+      mine.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [book.uid, attempt]);
+  }, [book.uid, attempt, chapter?.pagesUrl]);
 
   // The site refused the app (HTTP 403 — GetComics' file server, for one) while a downloader
   // gets the file: the phone's downloads fetch it in the background (progress here and in the
@@ -115,18 +169,21 @@ function ComicView({ book, onReplace }) {
   }, [refusedNow]);
 
   const total = doc?.pages.length || 0;
-  // A chapter of a series: the chapters either side, for Next / Previous chapter.
-  const [near, setNear] = useState({ next: null, prev: null });
-  useEffect(() => {
-    if (!book.seriesUrl || book.ebookFormat !== 'PAGES') return;
-    let alive = true;
-    getJson(book.seriesUrl, { timeout: 30000 })
-      .then((d) => alive && setNear(nearChapters(issueList(d, book.seriesUrl), book.ebookUrl)))
-      .catch(() => {});
-    return () => (alive = false);
-  }, [book.uid]);
-  const series = { author: book.author, cover: book.cover, issuesUrl: book.seriesUrl, direction: book.direction };
-  const goChapter = (c) => c && onReplace(chapterBook(c, series));
+  // Chapters of a series: on into the next one, back into the previous (the list is newest first).
+  const hasNext = isSeries && ch > 0;
+  const hasPrev = isSeries && !!chapters && ch < chapters.length - 1;
+  const goNext = () => hasNext && ((landAt.current = 'start'), setCh(ch - 1));
+  const goPrev = () => hasPrev && ((landAt.current = 'end'), setCh(ch + 1));
+  const pickChapter = (i) => ((landAt.current = 'start'), setCh(i), setSheet(false));
+  const [sheet, setSheet] = useState(false);
+  useBackClose(sheet, () => setSheet(false));
+  // A page turn past the end of a chapter goes straight into the next one (and back into the last).
+  const flip = (side) => {
+    const forward = rtl ? side === 'left' : side === 'right';
+    if (forward && page >= total - 1 && hasNext) return goNext();
+    if (!forward && page <= 0 && hasPrev) return goPrev();
+    setPage((p) => turnPage(p, total, side, rtl));
+  };
   // Remember the page and this comic's reading settings (also puts it in Continue / Library).
   useEffect(() => {
     if (!total) return;
@@ -140,13 +197,14 @@ function ComicView({ book, onReplace }) {
         comicMode: mode,
         comicRtl: rtl,
         comicFit: fit,
-        percent: total > 1 ? page / (total - 1) : 1,
-        finished: page >= total - 1,
+        ...(chapter ? { comicChapter: chapter.pagesUrl, comicChapterTitle: chapter.title } : {}),
+        percent: chapter ? seriesPercent(ch, chapters.length, page, total) : total > 1 ? page / (total - 1) : 1,
+        finished: chapter ? ch === 0 && page >= total - 1 : page >= total - 1,
         updatedAt: Date.now(),
         book: summarize(book),
       },
     }));
-  }, [page, mode, rtl, fit, total]);
+  }, [page, mode, rtl, fit, total, ch]);
 
   // Strip mode: start at your page; the page counter follows the scrolling.
   useEffect(() => {
@@ -190,12 +248,12 @@ function ComicView({ book, onReplace }) {
   useEffect(() => {
     const onKey = (e) => {
       if (mode !== 'page' || !total) return;
-      if (e.key === 'ArrowRight') setPage((p) => turnPage(p, total, rtl ? 'left' : 'right', rtl));
-      if (e.key === 'ArrowLeft') setPage((p) => turnPage(p, total, rtl ? 'right' : 'left', rtl));
+      if (e.key === 'ArrowRight') flip('right');
+      if (e.key === 'ArrowLeft') flip('left');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, total, rtl]);
+  }, [mode, total, rtl, page, ch]);
 
   // Full screen: the whole phone screen (status bar hidden where the phone allows).
   const toggleFull = async () => {
@@ -235,8 +293,8 @@ function ComicView({ book, onReplace }) {
     setTimeout(() => {
       if (lastTap.current !== now) return; // it was a double tap
       if (zoom > 1 || mode !== 'page') return setChrome((c) => !c);
-      if (x < 0.33) setPage((p) => turnPage(p, total, 'left', rtl));
-      else if (x > 0.67) setPage((p) => turnPage(p, total, 'right', rtl));
+      if (x < 0.33) flip('left');
+      else if (x > 0.67) flip('right');
       else setChrome((c) => !c);
     }, 300);
   };
@@ -250,7 +308,7 @@ function ComicView({ book, onReplace }) {
     const dx = e.clientX - s.x;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5 && Date.now() - s.t < 600) {
       lastTap.current = -1; // not a tap
-      setPage((p) => turnPage(p, total, dx < 0 ? 'right' : 'left', rtl));
+      flip(dx < 0 ? 'right' : 'left');
     }
   };
 
@@ -331,9 +389,14 @@ function ComicView({ book, onReplace }) {
         <div class="comic-title">
           <b>{book.title}</b>
           <span>
-            Page {page + 1} of {total}
+            {chapter ? `${shortTitle(chapter.title)} · ` : ''}Page {page + 1} of {total}
           </span>
         </div>
+        {isSeries && (
+          <button class={'icon-btn' + (sheet ? ' on' : '')} onClick={() => setSheet(!sheet)} aria-label="Chapters">
+            <Icon name="list" />
+          </button>
+        )}
         <button class="icon-btn" onClick={toggleFull} aria-label={full ? 'Leave full screen' : 'Full screen'}>
           <Icon name={full ? 'down' : 'up'} />
         </button>
@@ -363,9 +426,9 @@ function ComicView({ book, onReplace }) {
               {img(i)}
             </div>
           ))}
-          {near.next && (
+          {hasNext && (
             <div class="comic-strip-next">
-              <button class="btn primary" onClick={(e) => (e.stopPropagation(), goChapter(near.next))}>
+              <button class="btn primary" onClick={(e) => (e.stopPropagation(), goNext())}>
                 Next chapter ›
               </button>
             </div>
@@ -374,19 +437,19 @@ function ComicView({ book, onReplace }) {
       )}
 
       <footer class={'comic-foot' + (chrome ? '' : ' hidden')}>
-        {(near.next || near.prev) && (
-          // Another chapter of this series (read online): straight on, no going back to the list.
+        {(hasNext || hasPrev) && (
+          // Another chapter of this series: straight on, no going back to the list.
           <div class="comic-chapters">
-            <button class="pill small ghost" disabled={!near.prev} onClick={() => goChapter(near.prev)}>
+            <button class="pill small ghost" disabled={!hasPrev} onClick={goPrev}>
               ‹ Previous chapter
             </button>
-            <button class={'pill small' + (page >= total - 1 ? '' : ' ghost')} disabled={!near.next} onClick={() => goChapter(near.next)}>
+            <button class={'pill small' + (page >= total - 1 ? '' : ' ghost')} disabled={!hasNext} onClick={goNext}>
               Next chapter ›
             </button>
           </div>
         )}
         <div class={'comic-nav' + (rtl ? ' rtl' : '')}>
-          <button class="icon-btn" disabled={rtl ? page >= total - 1 : page <= 0} onClick={() => setPage((p) => turnPage(p, total, 'left', rtl))} aria-label={rtl ? 'Next page' : 'Previous page'}>
+          <button class="icon-btn" disabled={rtl ? page >= total - 1 && !hasNext : page <= 0 && !hasPrev} onClick={() => flip('left')} aria-label={rtl ? 'Next page' : 'Previous page'}>
             <Icon name="prev" />
           </button>
           <input
@@ -402,7 +465,7 @@ function ComicView({ book, onReplace }) {
             }}
             aria-label="Go to page"
           />
-          <button class="icon-btn" disabled={rtl ? page <= 0 : page >= total - 1} onClick={() => setPage((p) => turnPage(p, total, 'right', rtl))} aria-label={rtl ? 'Previous page' : 'Next page'}>
+          <button class="icon-btn" disabled={rtl ? page <= 0 && !hasPrev : page >= total - 1 && !hasNext} onClick={() => flip('right')} aria-label={rtl ? 'Previous page' : 'Next page'}>
             <Icon name="next" />
           </button>
         </div>
@@ -419,6 +482,8 @@ function ComicView({ book, onReplace }) {
           </div>
         )}
       </footer>
+
+      {sheet && chapters && <ChapterSheet chapters={chapters} current={ch} onPick={pickChapter} onClose={() => setSheet(false)} />}
 
       {panel && (
         <div class="comic-sheet" role="dialog" aria-label="Reading settings">
@@ -460,6 +525,69 @@ function ComicView({ book, onReplace }) {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A series' chapters (newest first): yours marked, tap one to read it. On the phone app each can
+ * be downloaded to read offline — or the next five from yours at once.
+ */
+function ChapterSheet({ chapters, current, onPick, onClose }) {
+  const kept = useStore(keptChapters);
+  const [busy, setBusy] = useState('');
+  const [note, setNote] = useState('');
+  const list = useRef();
+  useEffect(() => list.current?.querySelector('.on')?.scrollIntoView({ block: 'center' }), []);
+  const keep = async (items) => {
+    for (const c of items) {
+      if (keptChapters.get()[c.pagesUrl]) continue;
+      setBusy(c.pagesUrl);
+      try {
+        await keepChapter(c.pagesUrl, c.title, (done, total) => setNote(`${shortTitle(c.title)}: page ${done} of ${total}`));
+      } catch (e) {
+        setNote(`${shortTitle(c.title)}: ${e.message}`);
+        setBusy('');
+        return;
+      }
+    }
+    setBusy('');
+    setNote(items.length > 1 ? 'Downloaded — they open without internet' : '');
+  };
+  const nextFive = chapters.slice(Math.max(0, current - 4), current + 1).reverse();
+  const offline = canKeepChapters();
+  return (
+    <div class="comic-sheet comic-chapter-sheet" role="dialog" aria-label="Chapters">
+      <h3>Chapters</h3>
+      {offline && (
+        <button class="btn secondary" disabled={!!busy} onClick={() => keep(nextFive)}>
+          {busy ? <span class="spinner" /> : <Icon name="download" size={16} />} Download the next 5 to read offline
+        </button>
+      )}
+      {note && <p class="muted small">{note}</p>}
+      <ul class="comic-chapter-list" ref={list}>
+        {chapters.map((c, i) => (
+          <li key={c.pagesUrl} class={i === current ? 'on' : ''}>
+            <button class="comic-chapter-name" onClick={() => onPick(i)}>
+              {shortTitle(c.title)}
+              {kept[c.pagesUrl] && <small> · on this phone</small>}
+            </button>
+            {offline &&
+              (kept[c.pagesUrl] ? (
+                <button class="icon-btn" onClick={() => forgetChapter(c.pagesUrl)} aria-label={`Remove ${shortTitle(c.title)} from this phone`}>
+                  <Icon name="check" size={16} />
+                </button>
+              ) : (
+                <button class="icon-btn" disabled={!!busy} onClick={() => keep([c])} aria-label={`Download ${shortTitle(c.title)}`}>
+                  {busy === c.pagesUrl ? <span class="spinner small" /> : <Icon name="download" size={16} />}
+                </button>
+              ))}
+          </li>
+        ))}
+      </ul>
+      <button class="btn secondary" onClick={onClose}>
+        Done
+      </button>
     </div>
   );
 }

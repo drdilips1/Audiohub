@@ -3,7 +3,7 @@ import { Icon } from './icons.jsx';
 import { toast } from './common.jsx';
 import { searchSources, sourceAddons, fmtSize, sourceLabel } from '../sources/sourceaddons.js';
 import { cloud, getDetails } from '../sources/index.js';
-import { settings, useStore, debrid, library, toggleLibrary } from '../lib/store.js';
+import { settings, useStore, useStoreKey, debrid, library, toggleLibrary, progress } from '../lib/store.js';
 import { nav } from '../lib/nav.js';
 import * as player from '../lib/player.js';
 import { waitlist, wait, cancel } from '../lib/waitlist.js';
@@ -40,7 +40,7 @@ async function saveToDownloads(link, name, format) {
 }
 import { shareEbook } from '../lib/kindle.js';
 import { downloadLinks } from '../lib/comiclinks.js';
-import { accessInfo, webSearches, issueList, chapterBook } from '../lib/comics.js';
+import { accessInfo, webSearches, issueList, seriesBook } from '../lib/comics.js';
 import { getJson } from '../lib/http.js';
 
 /**
@@ -97,7 +97,7 @@ function IssueList({ url, title, note, series = {}, unit = 'issue' }) {
                     <Icon name="download" size={14} />
                   </button>
                 )}
-                <button class="pill small" onClick={() => (i.pagesUrl ? nav.push('reader', { book: chapterBook(i, series) }) : openInApp(i.url))} aria-label={`Read ${i.title}`}>
+                <button class="pill small" onClick={() => (i.pagesUrl ? nav.push('reader', { book: seriesBook(series), startChapter: i.pagesUrl }) : openInApp(i.url))} aria-label={`Read ${i.title}`}>
                   <Icon name="book" size={14} /> Read
                 </button>
                 {open === i.key && <DownloadOptions url={i.downloadsUrl} page={i.url} title={i.title} comic />}
@@ -114,6 +114,11 @@ function IssueList({ url, title, note, series = {}, unit = 'issue' }) {
     </div>
   );
 }
+
+// A series result as the details for its one book.
+const seriesOf = (r) => ({ title: r.title, author: r.author, cover: r.cover, issuesUrl: r.issuesUrl, direction: r.direction });
+// "Read", or "Continue · Chapter 13" when you've started it.
+const readLabel = (mark) => (mark?.comicChapterTitle ? `Continue · ${String(mark.comicChapterTitle).split(' · ').pop()}` : 'Read');
 
 /**
  * Searches an addon offers to open on the site itself (manifest.webSearch) — sites that can't be
@@ -774,6 +779,8 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
 
   const hasMagnet = !!(r.magnet || r.hash);
   const [issues, setIssues] = useState(false); // a series' issues, shown inside the app
+  // A series read as one book: where you are in it (the button says Continue · Chapter 13).
+  const seriesMark = useStoreKey(progress, r.reader === 'app' && r.issuesUrl ? seriesBook(seriesOf(r)).uid : '');
   const [options, setOptions] = useState(false); // a release's download options, shown inside the app
   const ebookTorrent = hasMagnet && (r.contentType === 'ebook' || qb.isEbookName(`${r.title} ${r.format || ''}`));
   // Direct ebook links (no torrent): EPUB opens in the reader; any ebook can be saved to another app.
@@ -937,7 +944,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           url={r.issuesUrl}
           title={r.title}
           note={r.reader === 'browser' ? 'issues open in the site’s own reader' : r.reader === 'app' ? 'chapters open in the comic reader' : ''}
-          series={{ title: r.title, author: r.author, cover: r.cover, issuesUrl: r.issuesUrl, direction: r.direction }}
+          series={seriesOf(r)}
           unit={r.reader === 'app' ? 'chapter' : 'issue'}
         />
       )}
@@ -953,9 +960,15 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           </>
         ) : !hasMagnet && (r.readingUrl || r.issuesUrl || r.access === 'metadata') ? (
           <>
+            {r.issuesUrl && r.reader === 'app' && (
+              // The whole series is one book: Read starts at chapter 1, Continue where you were.
+              <button class="btn primary" onClick={() => nav.push('reader', { book: seriesBook(seriesOf(r)) })}>
+                <Icon name="book" size={16} /> {readLabel(seriesMark)}
+              </button>
+            )}
             {r.issuesUrl && (
-              <button class={'btn primary' + (issues ? ' on' : '')} onClick={() => setIssues(!issues)}>
-                <Icon name="list" size={16} /> {r.reader === 'app' ? 'Chapters' : 'Issues'}
+              <button class={(r.reader === 'app' ? 'btn secondary play-alt' : 'btn primary') + (issues ? ' on' : '')} onClick={() => setIssues(!issues)}>
+                <Icon name="list" size={r.reader === 'app' ? 14 : 16} /> {r.reader === 'app' ? 'Chapters' : 'Issues'}
               </button>
             )}
             {r.readingUrl && r.reader !== 'app' && (

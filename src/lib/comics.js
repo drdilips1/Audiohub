@@ -126,34 +126,43 @@ const idOf = (s) => {
   return (h >>> 0).toString(36);
 };
 
+/** Only web links to pictures, from a chapter's page list ({ pages: [...] }). */
+export const pageList = (data) => (Array.isArray(data?.pages) ? data.pages : []).filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u));
+
 /**
- * One chapter read online (its pages from the addon's server) as a book for the comic reader:
- * on the Comics shelf, in Continue, with your page — and the series list kept for Next chapter.
- * `series`: { title, author, cover, issuesUrl, direction: 'rtl' | 'ltr' | 'vertical' }.
+ * A whole series read in the app (a manga's chapters, newest first in `issuesUrl`) as one book:
+ * one place on the shelves, your chapter and page remembered, reading straight through.
+ * `series`: { title, author, cover, issuesUrl, direction }.
  */
-export function chapterBook(issue, series = {}) {
+export function seriesBook(series) {
   return {
-    uid: `pg:${idOf(issue.pagesUrl)}#comic`,
-    source: 'pg',
+    uid: `ser:${idOf(series.issuesUrl)}#comic`,
+    source: 'ser',
     kind: 'text',
     comic: true,
-    title: issue.title,
+    title: series.title,
     author: series.author || '',
     cover: series.cover || '',
-    ebookFormat: 'PAGES',
-    ebookUrl: issue.pagesUrl,
-    ebookName: issue.title,
-    seriesUrl: series.issuesUrl || '',
+    ebookFormat: 'SERIES',
+    ebookUrl: series.issuesUrl,
+    ebookName: series.title,
     direction: series.direction || '',
   };
 }
 
-/** The chapters either side of this one in a series list (newest first): { next, prev }. */
-export function nearChapters(list, pagesUrl) {
-  const i = (list || []).findIndex((x) => x.pagesUrl === pagesUrl);
-  if (i < 0) return { next: null, prev: null };
-  return { next: list[i - 1] || null, prev: list[i + 1] || null };
+/**
+ * Which chapter to open (an index into the newest-first list): the one asked for, else the one
+ * you were reading, else the first chapter (the oldest — the end of the list).
+ */
+export function chapterIndex(list, { want = '', saved = '' } = {}) {
+  const at = (u) => (u ? (list || []).findIndex((x) => x.pagesUrl === u) : -1);
+  const i = at(want) >= 0 ? at(want) : at(saved);
+  return i >= 0 ? i : Math.max((list || []).length - 1, 0);
 }
 
-/** Only web links to pictures, from a chapter's page list ({ pages: [...] }). */
-export const pageList = (data) => (Array.isArray(data?.pages) ? data.pages : []).filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u));
+/** How far through a series you are (0–1), from your chapter (newest-first list) and page. */
+export function seriesPercent(index, total, page = 0, pages = 1) {
+  if (!total) return 0;
+  const done = total - 1 - index; // chapters before this one
+  return Math.min(Math.max((done + (pages > 1 ? page / (pages - 1) : 1)) / total, 0), 1);
+}

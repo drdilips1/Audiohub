@@ -12870,3 +12870,10 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .comic-chapters { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .comic-chapters .pill { color: #eee; }
 .comic-strip-next { display: flex; justify-content: center; padding: 28px 16px 120px; }
+.comic-chapter-sheet { max-height: 78vh; grid-template-rows: auto auto auto 1fr auto; }
+.comic-chapter-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 120px; border-radius: 12px; background: #24242a; }
+.comic-chapter-list li { display: flex; align-items: center; border-bottom: 1px solid #2e2e35; }
+.comic-chapter-list li.on { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.comic-chapter-list .icon-btn { color: #ddd; }
+.comic-chapter-name { flex: 1; text-align: left; background: none; border: 0; color: #eee; font: inherit; font-size: 14px; padding: 12px 14px; }
+.comic-chapter-name small { color: #9c9; }
