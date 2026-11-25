@@ -18,6 +18,7 @@ import { useLocalCover } from '../sources/local.js';
 import { audioFormat } from '../sources/debrid.js';
 import { markNotInterested, notInterested, alreadyRead, isHiddenRec } from '../lib/taste.js';
 import { aiOff } from '../lib/ai.js';
+import { isComicBook } from '../lib/comics.js';
 
 export function Cover({ book, class: cls = '', eager }) {
   // A tall print cover: the square audiobook cover (Apple Books / Audible) instead, once found.
@@ -92,7 +93,7 @@ export function SourceBadge({ uid, book }) {
   const plain = isInk(activePalette(useStore(settings))) && PLAIN[key];
   if (plain) return <span class="badge">{plain}</span>;
   // Books from places without a source entry (e.g. direct ebook links) get a plain badge.
-  const s = SOURCES[key] || { short: book?.addon || (key === 'pod' || book?.source === 'pod' ? 'Podcast' : book?.kind === 'text' ? 'Ebook' : 'Book'), hue: 210 };
+  const s = SOURCES[key] || { short: book?.addon || (key === 'pod' || book?.source === 'pod' ? 'Podcast' : isComicBook(book) ? 'Comic' : book?.kind === 'text' ? 'Ebook' : 'Book'), hue: 210 };
   const label = key === 'addon' ? book?.addonName || s.short : book?.via === 'lv' ? 'LibriVox' : s.short;
   return (
     <span class="badge" style={{ '--h': key === 'ia' && book?.via === 'lv' ? SOURCES.lv.hue : s.hue }}>
@@ -166,7 +167,7 @@ function CardFacts({ book, meta }) {
   const ebook = book.kind === 'text' || /#ebook$/.test(book.uid || '');
   const secs = ebook ? 0 : Number(book.duration) || Number(meta?.runtime) || 0;
   const narrator = ebook ? '' : str(book.narrator || meta?.narrator).split(',')[0].trim();
-  const format = str(book.format).toUpperCase() || (ebook ? 'Ebook' : Array.isArray(book.files) ? audioFormat(book.files) : ''); // phone books scanned before formats were noted
+  const format = str(book.format).toUpperCase() || (ebook ? (isComicBook(book) ? 'Comic' : 'Ebook') : Array.isArray(book.files) ? audioFormat(book.files) : ''); // phone books scanned before formats were noted
   const line = [format, secs ? fmtDuration(secs) : ''].filter(Boolean).join(' · ');
   if (!line && !narrator) return null;
   return (

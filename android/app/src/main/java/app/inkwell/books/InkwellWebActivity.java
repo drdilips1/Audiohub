@@ -128,6 +128,16 @@ public class InkwellWebActivity extends AppCompatActivity {
         });
         top.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         root.addView(top);
+        // Reader mode (a site's own reader, e.g. your library's Comics Plus): the page fills the
+        // screen — no status bar, no Copy link / Desktop view, just a slim black bar with Close.
+        if (getIntent().getBooleanExtra("reader", false)) {
+            copy.setVisibility(View.GONE);
+            view.setVisibility(View.GONE);
+            top.setBackgroundColor(Color.BLACK);
+            root.setBackgroundColor(Color.BLACK);
+            top.setPadding(dp(4), dp(4), dp(12), dp(2));
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        }
 
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);

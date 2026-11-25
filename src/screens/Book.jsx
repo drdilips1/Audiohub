@@ -27,7 +27,8 @@ import { fmtDuration, fmtTime } from "../lib/format.js";
 import { nav, useBackClose } from "../lib/nav.js";
 import * as qb from "../sources/qbit.js";
 import { canSendToKindle, sendToKindle, shareEbook } from "../lib/kindle.js";
-import { cloudReaderBook } from "../lib/epub.js";
+import { cloudReaderBook, savedEbooks } from "../lib/epub.js";
+import { isComicBook } from "../lib/comics.js";
 import { openSearch } from "./Discover.jsx";
 import { mainTitle, searchTitle, matches, surname } from "../lib/match.js";
 import { STARTERS } from "../lib/askbook.js";
@@ -150,6 +151,8 @@ export function Book({ book: initial }) {
   const readBook = cloudEpub ? cloudReaderBook(book, cloudEpub) : book;
   // Phone ebooks, saved ones and direct links open in the reader too (Read, never Play).
   const canRead = book.kind === "text" && (book.readUrl || cloudEpub || book.ebookUrl || /#ebook$/.test(book.uid));
+  // A comic is pictures: no Listen (read aloud) and no questions about its text.
+  const comic = isComicBook(book, savedEbooks.get());
   const prog = allProgress[canRead ? readBook.uid : initial.uid];
   const tracks = book.tracks || [];
   const partsOpen = showParts ?? false;
@@ -277,7 +280,7 @@ export function Book({ book: initial }) {
             {pct > 0 ? `Continue · ${pct}%` : "Read"}
           </button>
         )}
-        {canRead && (
+        {canRead && !comic && (
           <button
             class="btn secondary big"
             disabled={listenBusy}
@@ -506,7 +509,7 @@ export function Book({ book: initial }) {
         expanded={expanded}
         setExpanded={setExpanded}
       />
-      {book.source !== "sum" && book.source !== "pod" && (
+      {book.source !== "sum" && book.source !== "pod" && !comic && (
         <AskCard
           book={book}
           description={bestDescription(book.description, gr?.description)}
@@ -930,7 +933,7 @@ function HeroFacts({ book, tracks }) {
   const { goodreads, audible } = useRatings(book);
   // When the lookups don't answer (busy, offline): the book's own catalogue stars (Audible results carry them).
   const own = !goodreads && !audible && book.rating > 0 ? { rating: Number(book.rating), count: Number(book.ratings) || 0 } : null;
-  const kind = book.source === "pod" ? "Podcast" : book.kind === "text" ? "Ebook" : "Audiobook";
+  const kind = book.source === "pod" ? "Podcast" : isComicBook(book, savedEbooks.get()) ? (book.direction === "rtl" ? "Manga" : "Comic") : book.kind === "text" ? "Ebook" : "Audiobook";
   const facts = [
     kind,
     book.duration > 0 && fmtDuration(book.duration),

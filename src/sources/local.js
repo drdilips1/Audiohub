@@ -28,9 +28,9 @@ export const localCfg = persisted('localBooks', { folders: [], books: [], scanne
 export const connected = () => available && localCfg.get().folders.length > 0;
 
 const AUDIO = /\.(mp3|m4b|m4a|aac|flac|ogg|oga|opus|wav|wma|mka)$/i;
-const EBOOK = /\.(epub|pdf|cbz)$/i; // CBZ comics open in the comic reader
+const EBOOK = /\.(epub|pdf|cbz|cbr)$/i; // CBZ / CBR comics open in the comic reader
 // Comic files are named "Series - Story #12 (2026)", not "Author - Title": the whole name is the title.
-const nameParts = (name, file) => (/\.cbz$/i.test(file || '') ? { author: '', title: cleanTitle(name) } : splitAuthor(cleanTitle(name)));
+const nameParts = (name, file) => (/\.cb[zr]$/i.test(file || '') ? { author: '', title: cleanTitle(name) } : splitAuthor(cleanTitle(name)));
 
 /**
  * A phone file as the web view can fetch it. Relative, so the request goes to the
@@ -97,7 +97,7 @@ const toBase64 = (u8) => {
 };
 async function ebookCover(b) {
   if (b.ebookFormat === 'PDF') return { pdf: b.path || b.ebookUri || '' };
-  if (b.ebookFormat === 'CBZ') {
+  if (/^CB[ZR]$/.test(b.ebookFormat || '')) {
     // A comic's cover is its first page.
     const { comicCover } = await import('../lib/epub.js');
     const img = await comicCover(new Uint8Array(await (await fetch(b.ebookUrl)).arrayBuffer()));
@@ -156,7 +156,7 @@ function group(folder, files, covers = []) {
     const parts = (f.dir || '').split('/').filter(Boolean);
     let { author, title } = nameParts(f.name.replace(EBOOK, ''), f.name);
     // "Author/Book.epub" (or Calibre's "Author/Title (12)/Title - Author.epub").
-    if (!author && parts.length && !/\.cbz$/i.test(f.name)) author = cleanTitle(parts[parts.length >= 2 && /\(\d+\)$/.test(parts[parts.length - 1]) ? parts.length - 2 : parts.length - 1]);
+    if (!author && parts.length && !/\.cb[zr]$/i.test(f.name)) author = cleanTitle(parts[parts.length >= 2 && /\(\d+\)$/.test(parts[parts.length - 1]) ? parts.length - 2 : parts.length - 1]);
     const format = EBOOK.exec(f.name)[1].toUpperCase();
     out.push({
       uid: `loc:${hash(folder.uri + '|' + f.uri)}#ebook`,
@@ -170,7 +170,7 @@ function group(folder, files, covers = []) {
       folder: folder.uri,
       ebookName: f.name,
       ebookFormat: format,
-      ...(format === 'CBZ' ? { comic: true } : {}),
+      ...(/^CB[ZR]$/.test(format) ? { comic: true } : {}),
       ebookUri: f.uri,
       ebookUrl: localUrl(f.uri),
       addedAt: Number(f.modified) || Date.now(),
@@ -260,7 +260,7 @@ function receive(f) {
     size: Number(f.size) || 0,
     ebookName: f.name,
     ebookFormat: f.format,
-    ...(f.format === 'CBZ' ? { comic: true } : {}),
+    ...(/^CB[ZR]$/.test(f.format || '') ? { comic: true } : {}),
     ebookUrl: localUrl('file://' + f.path),
     path: f.path,
     imported: true,
@@ -286,7 +286,7 @@ export async function pickBooks(opts = {}) {
   const r = await Native.pickBook();
   const list = (r?.books || []).filter((f) => f?.path);
   // Files that aren't EPUB / PDF / CBZ (or couldn't be copied): said, not skipped in silence.
-  const why = (f) => (/\.cbr$/i.test(f) ? `${f} is a CBR comic (RAR), which the app can't open yet` : `${f} isn't an EPUB, PDF or CBZ`);
+  const why = (f) => `${f} isn't an EPUB, PDF, CBZ or CBR`;
   const skipped = (r?.books || []).filter((f) => f?.skipped || f?.error).map((f) => (f.error ? f.error : why(f.skipped)));
   const keep = openHandler;
   openHandler = null; // several files: add them all, don't open each

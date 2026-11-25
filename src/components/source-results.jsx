@@ -196,7 +196,7 @@ function DownloadOptions({ url, page, title, comic = false }) {
                   {l.direct ? '' : ' · opens in the browser'}
                 </small>
               </span>
-              {l.direct && /^(CBZ|PDF|EPUB)$/.test(l.type) && (
+              {l.direct && /^(CBZ|CBR|PDF|EPUB)$/.test(l.type) && (
                 <button class="pill small" onClick={() => read(l)} aria-label={`Read ${l.label} in the app`}>
                   <Icon name="book" size={14} /> Read
                 </button>
@@ -778,7 +778,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   const ebookTorrent = hasMagnet && (r.contentType === 'ebook' || qb.isEbookName(`${r.title} ${r.format || ''}`));
   // Direct ebook links (no torrent): EPUB opens in the reader; any ebook can be saved to another app.
   const ebook = hasMagnet ? null : directEbookFile(r);
-  const readable = ebook?.format === 'EPUB' || ebook?.format === 'PDF'; // opens in the app's reader
+  const readable = /^(EPUB|PDF|CBZ|CBR)$/.test(ebook?.format || ''); // opens in the app's readers
   const shareDirect = async () => {
     setBusy('share');
     setStatus({ text: 'Downloading the ebook…', pct: null });

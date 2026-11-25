@@ -19,7 +19,7 @@ export function comicPages(names) {
  * A book on your shelves that is a comic (its own Comics shelf in Library): a CBZ, one opened
  * from a comics source, or one kept on the phone as a CBZ. `kept` is the saved-ebooks list.
  */
-export const isComicBook = (b, kept = {}) => !!b && (b.comic === true || b.ebookFormat === 'CBZ' || kept?.[b.uid]?.format === 'CBZ');
+export const isComicBook = (b, kept = {}) => !!b && (b.comic === true || /^CB[ZR]$/.test(b.ebookFormat || '') || /^CB[ZR]$/.test(kept?.[b.uid]?.format || ''));
 
 /** A zip that is a comic (pictures, not an EPUB). */
 export const isComicArchive = (names) => !(names || []).some((n) => /^META-INF\/container\.xml$/i.test(n)) && comicPages(names).length > 0;

@@ -289,7 +289,7 @@ function ComicView({ book, onReplace }) {
                   download button works): download it there, then add it to the app. */}
               {refused && (
                 <p class="muted small">
-                  The file's site didn't let the app download it. In the browser it downloads as usual — then add it with Library → Add EPUB / PDF / CBZ (it goes on the Comics shelf).
+                  The file's site didn't let the app download it. In the browser it downloads as usual — then add it with Library → Add EPUB / PDF / comics (it goes on the Comics shelf).
                 </p>
               )}
               {refused && /^https?:/i.test(book.ebookUrl || '') && (

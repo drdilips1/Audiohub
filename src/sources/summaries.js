@@ -33,7 +33,7 @@ export async function openInApp(url) {
  * sign-in is kept between visits — e.g. your library's Comics Plus. Elsewhere: openInApp.
  */
 export async function openReaderScreen(url, title = '') {
-  if (inAppWeb && Capacitor.getPlatform() === 'android') return Web.open({ url, title });
+  if (inAppWeb && Capacitor.getPlatform() === 'android') return Web.open({ url, title, reader: true });
   return openInApp(url);
 }
 

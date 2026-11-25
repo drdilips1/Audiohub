@@ -91,8 +91,9 @@ public class InkwellLocalPlugin extends Plugin {
         boolean epub = lower.endsWith(".epub") || "application/epub+zip".equals(mime);
         // Comics (CBZ: pictures in a zip) open in the app's comic reader.
         boolean cbz = lower.endsWith(".cbz") || "application/vnd.comicbook+zip".equals(mime) || "application/x-cbz".equals(mime);
-        if (!pdf && !epub && !cbz) return null;
-        if (!lower.endsWith(".pdf") && !lower.endsWith(".epub") && !lower.endsWith(".cbz")) name = name + (pdf ? ".pdf" : cbz ? ".cbz" : ".epub");
+        boolean cbr = lower.endsWith(".cbr") || "application/vnd.comicbook-rar".equals(mime) || "application/x-cbr".equals(mime);
+        if (!pdf && !epub && !cbz && !cbr) return null;
+        if (!lower.endsWith(".pdf") && !lower.endsWith(".epub") && !lower.endsWith(".cbz") && !lower.endsWith(".cbr")) name = name + (pdf ? ".pdf" : cbz ? ".cbz" : cbr ? ".cbr" : ".epub");
         // Keep a copy in the app: the other app's permission to read it ends soon.
         java.io.File dir = new java.io.File(getContext().getFilesDir(), "books");
         //noinspection ResultOfMethodCallIgnored
@@ -111,7 +112,7 @@ public class InkwellLocalPlugin extends Plugin {
         JSObject o = new JSObject();
         o.put("path", out.getAbsolutePath());
         o.put("name", name);
-        o.put("format", pdf ? "PDF" : cbz ? "CBZ" : "EPUB");
+        o.put("format", pdf ? "PDF" : cbz ? "CBZ" : cbr ? "CBR" : "EPUB");
         o.put("size", out.length());
         return o;
     }
@@ -133,7 +134,7 @@ public class InkwellLocalPlugin extends Plugin {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
-        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/epub+zip", "application/pdf", "application/vnd.comicbook+zip", "application/x-cbz", "application/zip", "application/octet-stream" });
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/epub+zip", "application/pdf", "application/vnd.comicbook+zip", "application/x-cbz", "application/vnd.comicbook-rar", "application/x-cbr", "application/vnd.rar", "application/zip", "application/octet-stream" });
         i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         startActivityForResult(call, i, "onPickBook");
     }

@@ -7,6 +7,8 @@ import { getBytes } from './http.js';
 import { persisted, summarize, progress } from './store.js';
 import { textBlocks, speakable } from './tts.js';
 import { comicPages, isComicArchive } from './comics.js';
+import { isFanfic } from './fanfic.js';
+import { isRar } from './cbr.js';
 
 const IMG_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
 
@@ -124,8 +126,20 @@ const zipNames = (bytes) =>
     unzip(bytes, { filter: (f) => (names.push(f.name), false) }, (err) => resolve(err ? [] : names));
   });
 
+/** A CBR's files (RAR), with the unrar program loaded only now. */
+async function rar(bytes, want) {
+  const [{ rarEntries }, { rarWasm }] = await Promise.all([import('./cbr.js'), import('./cbr-wasm.js')]);
+  return rarEntries(bytes, want, await rarWasm());
+}
+
 /** A comic's cover: its first page's picture (Uint8Array), or null. Unpacks only that file. */
 export async function comicCover(bytes) {
+  if (isRar(bytes)) {
+    const { names } = await rar(bytes, () => false).catch(() => ({ names: [] }));
+    const first = comicPages(names)[0];
+    if (!first) return null;
+    return (await rar(bytes, (n) => n === first).catch(() => ({ files: {} }))).files[first] || null;
+  }
   const first = comicPages(await zipNames(bytes))[0];
   if (!first) return null;
   const files = await new Promise((resolve) => unzip(bytes, { filter: (f) => f.name === first }, (err, out) => resolve(err ? {} : out)));
@@ -139,9 +153,11 @@ export async function comicCover(bytes) {
 async function comicDoc(bytes, names) {
   const pages = comicPages(names);
   const wanted = new Set(pages);
-  const files = await new Promise((resolve, reject) =>
-    unzip(bytes, { filter: (f) => wanted.has(f.name) }, (err, out) => (err ? reject(new Error("This file isn't a readable comic")) : resolve(out)))
-  );
+  const files = isRar(bytes)
+    ? (await rar(bytes, (n) => wanted.has(n))).files // CBR: pictures in a RAR
+    : await new Promise((resolve, reject) =>
+        unzip(bytes, { filter: (f) => wanted.has(f.name) }, (err, out) => (err ? reject(new Error("This file isn't a readable comic")) : resolve(out)))
+      );
   const urls = pages.filter((n) => files[n]).map((n) => URL.createObjectURL(new Blob([files[n]], { type: IMG_TYPES[n.split('.').pop().toLowerCase()] || 'image/jpeg' })));
   if (!urls.length) throw new Error("This file isn't a readable comic");
   return { comic: true, pages: urls, urls };
@@ -257,7 +273,16 @@ export async function epubToHtml(bytes) {
     })
     .filter((h) => h.text && h.text.length < 120);
   const meta = (sel) => opf.getElementsByTagName(sel)[0]?.textContent?.trim() || '';
-  return { html: out.innerHTML, headings, paras, title: meta('dc:title'), author: meta('dc:creator'), urls: [...urls.values()] };
+  const all = (sel) => [...opf.getElementsByTagName(sel)].map((n) => n.textContent || '').join(' ');
+  return {
+    html: out.innerHTML,
+    headings,
+    paras,
+    title: meta('dc:title'),
+    author: meta('dc:creator'),
+    urls: [...urls.values()],
+    fanfic: isFanfic(`${all('dc:publisher')} ${all('dc:source')} ${all('dc:subject')} ${all('dc:identifier')}`),
+  };
 }
 
 // ---- ebooks in your TorBox / Real-Debrid -------------------------------------
@@ -304,6 +329,7 @@ export function sniffFormat(b) {
   const at = (i, text) => [...text].every((c, k) => b[i + k] === c.charCodeAt(0));
   if (at(0, '%PDF')) return 'PDF';
   if (at(0, 'PK')) return new TextDecoder().decode(b.slice(0, 120)).includes('application/epub+zip') ? 'EPUB' : 'ZIP';
+  if (isRar(b)) return 'RAR';
   if (at(60, 'BOOKMOBI')) return 'MOBI';
   if (at(0, 'AT&TFORM')) return 'DJVU';
   return '';
@@ -314,7 +340,8 @@ export async function probeEbook(r) {
   const bytes = await getBytes(r.link);
   let fmt = sniffFormat(bytes);
   if (fmt === 'ZIP' && isComicArchive(await zipNames(bytes))) fmt = 'CBZ'; // a comic: pictures in a zip
-  if (!fmt || fmt === 'ZIP') return null;
+  if (fmt === 'RAR' && isComicArchive((await rar(bytes, () => false).catch(() => ({ names: [] }))).names)) fmt = 'CBR'; // pictures in a RAR
+  if (!fmt || fmt === 'ZIP' || fmt === 'RAR') return null;
   const name = `${String(r.title || 'Book').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\[[^\]]*\]\s*/g, '').trim().slice(0, 90)}.${fmt.toLowerCase()}`;
   return { name, format: fmt, size: bytes.length, resolve: async () => r.link };
 }
@@ -331,7 +358,7 @@ export const directReaderBook = (r, file, book) => ({
   ebookFormat: file.format,
   ebookUrl: r.link,
   ebookFile: file,
-  ...(r.contentType === 'comic' || file.format === 'CBZ' ? { comic: true } : {}),
+  ...(r.contentType === 'comic' || /^CB[ZR]$/.test(file.format) ? { comic: true } : {}),
 });
 
 /** The book to open in the reader for one ebook file of a cloud item. */
@@ -397,7 +424,7 @@ setTimeout(async () => {
 }, 6000);
 async function keepBytes(book, bytes, format) {
   try {
-    await (await caches.open(CACHE)).put(cacheKey(book.uid), new Response(bytes, { headers: { 'Content-Type': { PDF: 'application/pdf', CBZ: 'application/vnd.comicbook+zip' }[format] || 'application/epub+zip' } }));
+    await (await caches.open(CACHE)).put(cacheKey(book.uid), new Response(bytes, { headers: { 'Content-Type': { PDF: 'application/pdf', CBZ: 'application/vnd.comicbook+zip', CBR: 'application/vnd.comicbook-rar' }[format] || 'application/epub+zip' } }));
     savedEbooks.set((all) => ({ ...all, [book.uid]: { book: { ...summarize(book), kind: 'text' }, format, size: bytes.length, at: Date.now() } }));
     // Ask Android not to clear the app's stored files when space runs low.
     navigator.storage?.persist?.().catch(() => {});
@@ -418,7 +445,7 @@ export async function forgetEbook(uid) {
 
 const loading = new Map(); // uid -> promise, so Read + Listen share one download
 // What the app's own readers open: EPUB and PDF in the reader, CBZ in the comic reader.
-export const READABLE = /^(EPUB|PDF|CBZ)$/;
+export const READABLE = /^(EPUB|PDF|CBZ|CBR)$/;
 
 /** Open (or keep) an ebook or comic. `opts`: { onProgress(received, total), signal } for the download. */
 export function loadCloudEbook(book, opts = {}) {
@@ -430,6 +457,12 @@ export function loadCloudEbook(book, opts = {}) {
 // PDFs: pdf.js loads only now (it's big). The bytes stay with the doc for the Pages view.
 const isPdf = (bytes) => bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
 async function toDoc(bytes) {
+  // CBR: a RAR of pictures, read like a CBZ.
+  if (isRar(bytes)) {
+    const { names } = await rar(bytes, () => false);
+    if (!isComicArchive(names)) throw new Error("This RAR file has no comic pages in it");
+    return { ...(await comicDoc(bytes, names)), rar: true };
+  }
   if (!isPdf(bytes)) {
     // A zip of pictures with no EPUB inside is a comic (CBZ), whatever its name says.
     const names = await zipNames(bytes);
@@ -452,10 +485,15 @@ async function loadEbook(book, { onProgress, signal } = {}) {
     file = list.find((e) => e.name === book.ebookName) || list.find((e) => e.format === 'EPUB') || list[0];
   }
   if (!file) throw new Error('This ebook is no longer in your cloud');
-  if (file.format === 'CBR') throw new Error("CBR comics (RAR) can't be opened in the app yet — Save it and open it in a comic app");
   if (!READABLE.test(file.format)) throw new Error(`${file.format} files can't be opened in the reader — use Send to Kindle / Open in another app on the book page`);
   const bytes = await getBytes(await file.resolve(), { onProgress, signal });
   const doc = await toDoc(bytes); // throws before caching if it isn't a readable EPUB / PDF / CBZ
-  if (!book.uid.startsWith('loc:')) keepBytes(book, bytes, isPdf(bytes) ? 'PDF' : doc.comic ? 'CBZ' : 'EPUB'); // phone files are already on the phone
+  // A source's "ebook" that turns out to be fan fiction (the Red Hood comic gave one): not kept,
+  // and not offered again for this book.
+  if (doc.fanfic && book.uid.startsWith('src:')) {
+    markBadEbook(book.uid);
+    throw new Error("This file is fan fiction, not the book — it won't be offered again. Try another copy.");
+  }
+  if (!book.uid.startsWith('loc:')) keepBytes(book, bytes, isPdf(bytes) ? 'PDF' : doc.rar ? 'CBR' : doc.comic ? 'CBZ' : 'EPUB'); // phone files are already on the phone
   return remember(book.uid, doc);
 }
