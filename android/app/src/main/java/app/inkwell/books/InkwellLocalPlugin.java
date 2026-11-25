@@ -83,6 +83,7 @@ public class InkwellLocalPlugin extends Plugin {
         else if (Intent.ACTION_SEND.equals(i.getAction())) uri = i.getParcelableExtra(Intent.EXTRA_STREAM);
         if (uri == null || "app.inkwell.books".equals(uri.getScheme())) return null;
         String name = nameOf(uri);
+        if ((name == null || name.isEmpty()) && i.getStringExtra("inkwell_name") != null) name = i.getStringExtra("inkwell_name");
         if (name == null || name.isEmpty()) name = uri.getLastPathSegment() != null ? uri.getLastPathSegment() : "book";
         String mime = i.getType() != null ? i.getType() : getContext().getContentResolver().getType(uri);
         String lower = name.toLowerCase(java.util.Locale.ROOT);
@@ -165,6 +166,35 @@ public class InkwellLocalPlugin extends Plugin {
             JSObject r = new JSObject();
             r.put("books", books);
             call.resolve(r);
+        });
+    }
+
+    /**
+     * A file the phone's download manager just finished (started by the app's Save / Read): copied
+     * into the app like Add files, and answered like one picked file ({ path, name, format, size }).
+     */
+    @PluginMethod
+    public void importDownload(PluginCall call) {
+        long id = call.getLong("id", -1L);
+        String name = call.getString("name", "");
+        getBridge().execute(() -> {
+            try {
+                android.app.DownloadManager dm = (android.app.DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
+                Uri u = dm.getUriForDownloadedFile(id);
+                if (u == null) {
+                    call.reject("The download isn't there any more");
+                    return;
+                }
+                Intent v = new Intent(Intent.ACTION_VIEW);
+                v.setData(u);
+                v.putExtra("inkwell_name", name);
+                JSObject o = takeBook(v);
+                if (o == null) call.reject(name + " isn't an EPUB, PDF or CBZ");
+                else if (o.has("error")) call.reject(o.getString("error"));
+                else call.resolve(o);
+            } catch (Throwable e) {
+                call.reject("Couldn't add the download: " + e.getMessage());
+            }
         });
     }
 

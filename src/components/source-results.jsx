@@ -25,7 +25,7 @@ const trackerWords = (name, book) => {
   // "Author - Title" or "Title - Author": keep both short parts, drop anything after.
   return mainTitle(parts.slice(0, 2).join(' ')).split(/\s+/).slice(0, 8).join(' ');
 };
-import { openExternal, openInApp } from '../sources/summaries.js';
+import { openExternal, openInApp, openReaderScreen } from '../sources/summaries.js';
 import { directEbookFile, directReaderBook, loadCloudEbook, savedEbooks, cloudReaderBook, probeEbook } from '../lib/epub.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -97,7 +97,7 @@ function IssueList({ url, title, note }) {
                 <button class="pill small" onClick={() => openInApp(i.url)} aria-label={`Read ${i.title}`}>
                   <Icon name="book" size={14} /> Read
                 </button>
-                {open === i.key && <DownloadOptions url={i.downloadsUrl} page={i.url} title={i.title} />}
+                {open === i.key && <DownloadOptions url={i.downloadsUrl} page={i.url} title={i.title} comic />}
               </li>
             ))}
           </ul>
@@ -126,7 +126,7 @@ function WebSearchLinks({ addonName, title }) {
       <span class="muted small">Also look on</span>
       {links.map((l) =>
         l.url ? (
-          <button key={l.name} class="pill small ghost" onClick={() => openInApp(l.url)} title={l.note}>
+          <button key={l.name} class="pill small ghost" onClick={() => (l.inApp ? openReaderScreen(l.url, l.name) : openInApp(l.url))} title={l.note}>
             {l.name} <Icon name="external" size={12} />
           </button>
         ) : (
@@ -144,10 +144,10 @@ function WebSearchLinks({ addonName, title }) {
  * Direct files can be saved with the app's usual Save to Downloads; anything else (file hosts,
  * mirrors) opens in the browser. The release page itself is always one tap away.
  */
-function DownloadOptions({ url, page, title }) {
+function DownloadOptions({ url, page, title, comic = false }) {
   // A comic or ebook file the app's readers open: read it here (it's kept on the phone too).
   const read = (l) =>
-    nav.push('reader', { book: directReaderBook({ link: l.url, title }, { name: safeName(l), format: l.type, size: 0, resolve: async () => l.url }, null) });
+    nav.push('reader', { book: directReaderBook({ link: l.url, title, contentType: comic ? 'comic' : '' }, { name: safeName(l), format: l.type, size: 0, resolve: async () => l.url }, null) });
   const [state, setState] = useState({ busy: true, links: [], error: '' });
   const load = () => {
     setState({ busy: true, links: [], error: '' });
@@ -926,7 +926,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
       )}
       {dead && <div class="src-warn">No seeders — your debrid service may never finish downloading this one.</div>}
       {status && <Progress text={status.text} pct={status.pct} />}
-      {options && r.downloadsUrl && <DownloadOptions url={r.downloadsUrl} page={r.link} title={r.title} />}
+      {options && r.downloadsUrl && <DownloadOptions url={r.downloadsUrl} page={r.link} title={r.title} comic={r.contentType === 'comic'} />}
       {issues && r.issuesUrl && <IssueList url={r.issuesUrl} title={r.title} note={r.reader === 'browser' ? 'issues open in the site’s own reader' : ''} />}
       <div class="src-actions ready">
         {!hasMagnet && r.downloadsUrl ? (

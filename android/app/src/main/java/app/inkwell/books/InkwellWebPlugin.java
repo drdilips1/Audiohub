@@ -387,10 +387,37 @@ public class InkwellWebPlugin extends Plugin {
             req.setMimeType(call.getString("mime", "application/octet-stream"));
             req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
-            dm.enqueue(req);
-            call.resolve();
+            long id = dm.enqueue(req);
+            JSObject r = new JSObject();
+            r.put("id", id);
+            call.resolve(r);
         } catch (Throwable e) {
             call.reject("Couldn't save it: " + e.getMessage());
+        }
+    }
+
+    /**
+     * How a download started with saveToDownloads is going: { status: running | paused | done |
+     * failed, bytes, total, reason } — the app shows the progress and opens the file when done.
+     */
+    @PluginMethod
+    public void downloadState(PluginCall call) {
+        long id = call.getLong("id", -1L);
+        android.app.DownloadManager dm = (android.app.DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
+        try (android.database.Cursor c = dm.query(new android.app.DownloadManager.Query().setFilterById(id))) {
+            if (c == null || !c.moveToFirst()) {
+                call.reject("That download is gone");
+                return;
+            }
+            int st = c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS));
+            JSObject r = new JSObject();
+            r.put("status", st == android.app.DownloadManager.STATUS_SUCCESSFUL ? "done" : st == android.app.DownloadManager.STATUS_FAILED ? "failed" : st == android.app.DownloadManager.STATUS_PAUSED ? "paused" : "running");
+            r.put("bytes", c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
+            r.put("total", c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
+            r.put("reason", c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_REASON)));
+            call.resolve(r);
+        } catch (Throwable e) {
+            call.reject("Couldn't check the download: " + e.getMessage());
         }
     }
 }

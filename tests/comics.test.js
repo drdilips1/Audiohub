@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
+import { isComicBook, comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
 
 describe('comicPages', () => {
   it('orders pages like a person would and skips Mac leftovers', () => {
@@ -10,6 +10,16 @@ describe('comicPages', () => {
     expect(isComicArchive(['01.png', '02.png'])).toBe(true);
     expect(isComicArchive(['mimetype', 'META-INF/container.xml', 'OEBPS/cover.jpg'])).toBe(false);
     expect(isComicArchive(['readme.txt'])).toBe(false);
+  });
+});
+
+describe('isComicBook', () => {
+  it('puts CBZs and books from comics sources on the Comics shelf, not ebooks', () => {
+    expect(isComicBook({ uid: 'loc:1#ebook', ebookFormat: 'CBZ' })).toBe(true);
+    expect(isComicBook({ uid: 'src:2#ebook', ebookFormat: 'PDF', comic: true })).toBe(true);
+    expect(isComicBook({ uid: 'src:3#ebook' }, { 'src:3#ebook': { format: 'CBZ' } })).toBe(true);
+    expect(isComicBook({ uid: 'loc:4#ebook', ebookFormat: 'EPUB' })).toBe(false);
+    expect(isComicBook(null)).toBe(false);
   });
 });
 

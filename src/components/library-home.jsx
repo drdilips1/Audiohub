@@ -69,7 +69,7 @@ export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone })
   const [top, ...rest] = inProgress;
   const seen = new Set();
   const found = shelves.flatMap((s) => s.books).filter((b) => b?.uid && !seen.has(b.uid) && seen.add(b.uid));
-  const empty = !inProgress.length && !groups.audio.all.length && !groups.text.all.length && !groups.later.length && !groups.finished.length;
+  const empty = !inProgress.length && !groups.audio.all.length && !groups.text.all.length && !groups.comics?.all.length && !groups.later.length && !groups.finished.length;
   return (
     <div class="lib-home">
       <button class="lh-stats" onClick={() => nav.push('stats')}>
@@ -81,6 +81,7 @@ export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone })
       <Shelf title="Found" count={found.length} items={found} onAll={() => openTab('found')} />
       <Shelf title="Audiobooks" count={groups.audio.all.length} items={groups.audio.all} onAll={() => openTab('audio')} />
       <Shelf title="Ebooks" count={groups.text.all.length} items={groups.text.all} onAll={() => openTab('text')} />
+      <Shelf title="Comics" count={groups.comics?.all.length || 0} items={groups.comics?.all || []} onAll={() => openTab('comics')} />
       <Shelf title="Podcast episodes" count={groups.podcasts.length} items={groups.podcasts} onAll={() => openTab('podcasts')} />
       <Shelf title="Finished" count={groups.finished.length} items={groups.finished} onAll={() => openTab('finished')} />
       <div class="lh-links">

@@ -170,6 +170,7 @@ function group(folder, files, covers = []) {
       folder: folder.uri,
       ebookName: f.name,
       ebookFormat: format,
+      ...(format === 'CBZ' ? { comic: true } : {}),
       ebookUri: f.uri,
       ebookUrl: localUrl(f.uri),
       addedAt: Number(f.modified) || Date.now(),
@@ -259,6 +260,7 @@ function receive(f) {
     size: Number(f.size) || 0,
     ebookName: f.name,
     ebookFormat: f.format,
+    ...(f.format === 'CBZ' ? { comic: true } : {}),
     ebookUrl: localUrl('file://' + f.path),
     path: f.path,
     imported: true,
@@ -299,6 +301,21 @@ export async function pickBooks(opts = {}) {
   if (added.length === 1 && !opts.books && keep) setTimeout(() => keep(added[0]), 300);
   if (skipped.length) setTimeout(() => import('../components/common.jsx').then((m) => m.toast(`Not added: ${skipped.join(' · ')}`)), 2500);
   return opts.books ? added : added.length;
+}
+
+/**
+ * A file the phone's downloader finished (Read / Save of a comic or ebook whose site only gives
+ * files to a downloader): copied into the app and added like Add files. The book, not opened.
+ */
+export async function importDownload(id, name) {
+  const f = await Native.importDownload({ id, name });
+  const keep = openHandler;
+  openHandler = null;
+  try {
+    return receive(f);
+  } finally {
+    openHandler = keep;
+  }
 }
 
 /** Take a folder book out of the app (Delete): its files stay in the folder, a rescan leaves it out. */

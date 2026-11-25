@@ -143,6 +143,8 @@ export function summarize(book) {
   const { uid, source, kind, title, author, cover, year, duration, ebookUrl, ebookName, ebookFormat } = book;
   // Direct-link ebooks keep their link so Continue can reopen them.
   const direct = ebookUrl ? { ebookUrl, ebookName, ebookFormat } : {};
+  // A comic stays on the Comics shelf (a PDF comic can't be told from an ebook otherwise).
+  if (book.comic === true) direct.comic = true;
   // The first chapter / file name: the real title when a server's title is wrong ("Richard
   // Dawkin" for The Selfish Gene) — kept so another copy can be found while the server is down.
   const part0 = String(book.chaptersMeta?.[0]?.title || book.tracks?.[0]?.title || book.part0 || '').slice(0, 120);

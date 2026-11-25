@@ -331,6 +331,7 @@ export const directReaderBook = (r, file, book) => ({
   ebookFormat: file.format,
   ebookUrl: r.link,
   ebookFile: file,
+  ...(r.contentType === 'comic' || file.format === 'CBZ' ? { comic: true } : {}),
 });
 
 /** The book to open in the reader for one ebook file of a cloud item. */

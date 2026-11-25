@@ -28,6 +28,15 @@ export async function openInApp(url) {
   window.open(url, '_blank', 'noopener');
 }
 
+/**
+ * A site's own reader in the app's web screen (Android): no browser around it, and your
+ * sign-in is kept between visits — e.g. your library's Comics Plus. Elsewhere: openInApp.
+ */
+export async function openReaderScreen(url, title = '') {
+  if (inAppWeb && Capacitor.getPlatform() === 'android') return Web.open({ url, title });
+  return openInApp(url);
+}
+
 const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const keyFor = (book) => `${words(mainTitle(book.title)).join(' ')}|${words(String(book.author || '').split(/,|&| and /)[0]).join(' ')}`;
 

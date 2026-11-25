@@ -10,10 +10,25 @@ import { progress, summarize, persisted, useStore } from '../lib/store.js';
 import { turnPage, resumePage } from '../lib/comics.js';
 import { fmtSize } from '../sources/sourceaddons.js';
 import { openExternal } from '../sources/summaries.js';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const WebPlugin = registerPlugin('InkwellWeb');
+// Android: a file its site won't give the app is fetched by the phone's own downloader instead.
+const canHandOff = Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('InkwellWeb');
+const MIMES = { CBZ: 'application/vnd.comicbook+zip', PDF: 'application/pdf', EPUB: 'application/epub+zip' };
 
 const look = persisted('comicLook', { bright: 1 });
 
+/**
+ * The comic reader. When a comic's site won't give the file to the app, it's fetched by the
+ * phone's own downloader instead and the reader carries on with that copy (onReplace).
+ */
 export function ComicReader({ book }) {
+  const [current, setCurrent] = useState(book);
+  return <ComicView key={current.uid} book={current} onReplace={setCurrent} />;
+}
+
+function ComicView({ book, onReplace }) {
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState('');
   const [got, setGot] = useState(null); // { received, total } while downloading
@@ -52,6 +67,41 @@ export function ComicReader({ book }) {
       ctrl.current?.abort();
     };
   }, [book.uid, attempt]);
+
+  // The site refused the app (HTTP 403 — GetComics' file server, for one) while a downloader
+  // gets the file: the phone's downloads fetch it in the background (progress here and in the
+  // notifications), then it's added to the app and opened here.
+  const [handoff, setHandoff] = useState(''); // '' | 'running' | 'failed'
+  const refusedNow = /HTTP (401|403|429)|web page/i.test(error);
+  useEffect(() => {
+    if (!refusedNow || handoff || !canHandOff || !/^https?:/i.test(book.ebookUrl || '')) return;
+    let alive = true;
+    setHandoff('running');
+    setGot(null);
+    (async () => {
+      try {
+        const name = book.ebookName || `${book.title}.cbz`;
+        const fmt = (/\.([a-z0-9]+)$/i.exec(name)?.[1] || 'cbz').toUpperCase();
+        const { id } = await WebPlugin.saveToDownloads({ url: book.ebookUrl, name, mime: MIMES[fmt] || 'application/octet-stream' });
+        for (;;) {
+          await new Promise((r) => setTimeout(r, 800));
+          if (!alive) return;
+          const st = await WebPlugin.downloadState({ id });
+          setGot({ received: Number(st.bytes) || 0, total: Number(st.total) > 0 ? Number(st.total) : 0 });
+          if (st.status === 'failed') throw new Error(st.reason >= 400 && st.reason < 600 ? `the site refused it too (HTTP ${st.reason})` : 'the download stopped');
+          if (st.status === 'done') break;
+        }
+        const { importDownload } = await import('../sources/local.js');
+        const added = await importDownload(id, name);
+        if (alive && added) onReplace({ ...added, title: book.title, comic: true });
+      } catch (e) {
+        if (!alive) return;
+        setHandoff('failed');
+        setError(`Couldn't get it with the phone's downloads either: ${e.message || e}`);
+      }
+    })();
+    return () => (alive = false);
+  }, [refusedNow]);
 
   const total = doc?.pages.length || 0;
   // Remember the page and this comic's reading settings (also puts it in Continue / Library).
@@ -182,8 +232,9 @@ export function ComicReader({ book }) {
   };
 
   if (error || !doc) {
-    const refused = /HTTP (401|403|429)|web page|took too long/i.test(error);
+    const refused = refusedNow || handoff === 'failed' || /took too long/i.test(error);
     const pct = got?.total ? got.received / got.total : null;
+    const handing = handoff === 'running';
     return (
       <div class="comic-reader">
         <header class="comic-bar">
@@ -195,12 +246,29 @@ export function ComicReader({ book }) {
           </div>
         </header>
         <div class="comic-wait">
-          {error ? (
+          {handing ? (
+            <>
+              <span class="spinner" />
+              <p>{got?.received ? `Downloading the comic… ${fmtSize(got.received)}${got.total ? ` of ${fmtSize(got.total)}` : ''}` : 'Downloading the comic…'}</p>
+              {pct != null && (
+                <div class="comic-dl">
+                  <i style={{ width: `${Math.round(pct * 100)}%` }} />
+                </div>
+              )}
+              <p class="muted small">
+                Its site only gives the file to a downloader, so the phone's downloads are getting it (also in your notifications). It opens here when it's done, and stays in Library → Comics.
+              </p>
+            </>
+          ) : error ? (
             <>
               <p>{error}</p>
               {/* Some file sites only hand the file to a browser (HTTP 403 here, while their own
                   download button works): download it there, then add it to the app. */}
-              {refused && <p class="muted small">The file's site didn't let the app download it. In the browser it downloads as usual — then add it with Library → Add EPUB / PDF / CBZ.</p>}
+              {refused && (
+                <p class="muted small">
+                  The file's site didn't let the app download it. In the browser it downloads as usual — then add it with Library → Add EPUB / PDF / CBZ (it goes on the Comics shelf).
+                </p>
+              )}
               {refused && /^https?:/i.test(book.ebookUrl || '') && (
                 <button class="btn primary" onClick={() => openExternal(book.ebookUrl)}>
                   Download in the browser

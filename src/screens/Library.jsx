@@ -20,12 +20,14 @@ import { readLater, readElsewhere, removeReadLater } from '../lib/readlists.js';
 import { myRatings, alreadyRead } from '../lib/taste.js';
 import { LibraryHome, LibMenu } from '../components/library-home.jsx';
 import { foundShelves } from '../lib/findbooks.js';
+import { isComicBook } from '../lib/comics.js';
 
 const TABS = [
   ['progress', 'Continue'],
   ['later', 'Read later'],
   ['audio', 'Audiobooks'],
   ['text', 'Ebooks'],
+  ['comics', 'Comics'],
   ['podcasts', 'Podcasts'],
   ['finished', 'Finished'],
 ];
@@ -57,6 +59,17 @@ function Books({ items, mode, prog }) {
 }
 
 /** Small covers only, four or five to a row: more books on the screen at once. */
+/** Ebooks and comics from the same lists: { text, comics }, each with every sub-list. */
+function splitComics(sub, kept) {
+  const text = {};
+  const comics = {};
+  for (const [k, list] of Object.entries(sub)) {
+    text[k] = list.filter((b) => !isComicBook(b, kept));
+    comics[k] = list.filter((b) => isComicBook(b, kept));
+  }
+  return { text, comics };
+}
+
 function CoverGrid({ items }) {
   const [count, setCount] = useState(80);
   return (
@@ -270,10 +283,11 @@ export function Library() {
       // Episodes you've started and not finished.
       podcasts: started.filter((p) => !p.finished && p.book.source === 'pod').map((p) => p.book),
       audio: byKind('audio'),
-      text: byKind('text'),
+      // Comics have their own shelf: the same lists as Ebooks, split in two.
+      ...splitComics(byKind('text'), kept),
     };
   }, [lib, prog, dls, local, kept, later, rated, readList]);
-  const subs = tab === 'audio' || tab === 'text' ? groups[tab] : null;
+  const subs = tab === 'audio' || tab === 'text' || tab === 'comics' ? groups[tab] : null;
   // Your tags: one more filter row under Audiobooks / Ebooks ("tag:Psychology").
   const tagMap = useStore(bookTags);
   const tagsHere = subs ? allTags(Object.fromEntries(subs.all.filter((b) => tagMap[b.uid]).map((b) => [b.uid, tagMap[b.uid]]))) : [];
@@ -281,7 +295,7 @@ export function Library() {
   const fresh = subs ? (where.startsWith('tag:') ? tagged(where.slice(4)) : subs[where] || subs.all) : groups[tab] || [];
   // Phone books are listed once a folder has been scanned.
   useEffect(() => {
-    if ((tab === 'audio' || tab === 'text') && localSrc.connected() && !local.scannedAt) localSrc.rescan().catch(() => {});
+    if ((tab === 'audio' || tab === 'text' || tab === 'comics') && localSrc.connected() && !local.scannedAt) localSrc.rescan().catch(() => {});
   }, [tab]);
   const sorted = useMemo(() => (view.sort !== 'recent' && SORTERS[view.sort] ? [...fresh].sort(SORTERS[view.sort]) : fresh), [fresh, view.sort]);
   // Position saves (every few seconds while playing) give new objects for one book at
@@ -292,7 +306,7 @@ export function Library() {
     const words = libQ.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return null;
     const seen = new Set();
-    const all = [...groups.progress, ...groups.audio.all, ...groups.text.all, ...groups.finished].filter((b) => !seen.has(b.uid) && seen.add(b.uid));
+    const all = [...groups.progress, ...groups.audio.all, ...groups.text.all, ...groups.comics.all, ...groups.finished].filter((b) => !seen.has(b.uid) && seen.add(b.uid));
     return oneEach(all).filter((b) => {
       const hay = `${titleOf(b)} ${b.title || ''} ${authorOf(b)} ${b.narrator || ''} ${b.series || ''} ${b.rawName || ''} ${b.ebookName || ''}`.toLowerCase();
       return words.every((w) => hay.includes(w));

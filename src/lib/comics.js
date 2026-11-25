@@ -15,6 +15,12 @@ export function comicPages(names) {
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
 }
 
+/**
+ * A book on your shelves that is a comic (its own Comics shelf in Library): a CBZ, one opened
+ * from a comics source, or one kept on the phone as a CBZ. `kept` is the saved-ebooks list.
+ */
+export const isComicBook = (b, kept = {}) => !!b && (b.comic === true || b.ebookFormat === 'CBZ' || kept?.[b.uid]?.format === 'CBZ');
+
 /** A zip that is a comic (pictures, not an EPUB). */
 export const isComicArchive = (names) => !(names || []).some((n) => /^META-INF\/container\.xml$/i.test(n)) && comicPages(names).length > 0;
 
@@ -53,7 +59,8 @@ export function webSearches(manifest, config = {}, title = '') {
         if (/^https?:$/.test(u.protocol)) ok = u.href;
       } catch {}
     }
-    out.push({ name: String(w.name).slice(0, 40), note: String(w.note || '').slice(0, 120), url: ok, missing: missing || !ok });
+    // inApp: the site's reader opens in the app's own web screen (sign-in kept), not a browser tab.
+    out.push({ name: String(w.name).slice(0, 40), note: String(w.note || '').slice(0, 120), url: ok, missing: missing || !ok, inApp: w.inApp === true });
   }
   return out;
 }
