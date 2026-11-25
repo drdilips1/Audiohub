@@ -18,6 +18,16 @@ export async function openExternal(url) {
   window.open(url, '_blank');
 }
 
+/**
+ * A site's own reader shown inside the app (Chrome Custom Tabs / Safari on the phone): a real
+ * browser, so the site's sign-in, subscription checks and bot checks work as on its website.
+ * Back returns to the app. On the web it opens a new tab.
+ */
+export async function openInApp(url) {
+  if (Capacitor.isNativePlatform()) return Browser.open({ url, presentationStyle: 'fullscreen', toolbarColor: '#111111' });
+  window.open(url, '_blank', 'noopener');
+}
+
 const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const keyFor = (book) => `${words(mainTitle(book.title)).join(' ')}|${words(String(book.author || '').split(/,|&| and /)[0]).join(' ')}`;
 

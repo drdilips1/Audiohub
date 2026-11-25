@@ -25,13 +25,13 @@ const trackerWords = (name, book) => {
   // "Author - Title" or "Title - Author": keep both short parts, drop anything after.
   return mainTitle(parts.slice(0, 2).join(' ')).split(/\s+/).slice(0, 8).join(' ');
 };
-import { openExternal } from '../sources/summaries.js';
+import { openExternal, openInApp } from '../sources/summaries.js';
 import { directEbookFile, directReaderBook, loadCloudEbook, savedEbooks, cloudReaderBook, probeEbook } from '../lib/epub.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const WebPlugin = registerPlugin('InkwellWeb');
 const canSaveFiles = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('InkwellWeb');
-const MIMES = { EPUB: 'application/epub+zip', PDF: 'application/pdf', MOBI: 'application/x-mobipocket-ebook', AZW3: 'application/vnd.amazon.ebook', DJVU: 'image/vnd.djvu' };
+const MIMES = { CBZ: 'application/vnd.comicbook+zip', CBR: 'application/vnd.comicbook-rar', EPUB: 'application/epub+zip', PDF: 'application/pdf', MOBI: 'application/x-mobipocket-ebook', AZW3: 'application/vnd.amazon.ebook', DJVU: 'image/vnd.djvu' };
 /** Any ebook file into the phone's Downloads folder (open it with any reader app). */
 async function saveToDownloads(link, name, format) {
   if (!canSaveFiles) return window.open(link, '_blank');
@@ -40,7 +40,104 @@ async function saveToDownloads(link, name, format) {
 }
 import { shareEbook } from '../lib/kindle.js';
 import { downloadLinks } from '../lib/comiclinks.js';
+import { accessInfo, webSearches, issueList } from '../lib/comics.js';
 import { getJson } from '../lib/http.js';
+
+/**
+ * A series' issues (from the addon's own server), newest first. Each opens in the site's own
+ * reader inside the app; an issue with real download options lists them too.
+ */
+function IssueList({ url, title, note }) {
+  const [state, setState] = useState({ busy: true, list: [], error: '' });
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState('');
+  const load = () => {
+    setState({ busy: true, list: [], error: '' });
+    getJson(url, { fresh: true, timeout: 30000 })
+      .then((d) => setState({ busy: false, list: issueList(d, url), error: '' }))
+      .catch((e) => setState({ busy: false, list: [], error: e?.message || 'No answer' }));
+  };
+  useEffect(load, [url]);
+  const shown = all ? state.list : state.list.slice(0, 12);
+  return (
+    <div class="dl-options issue-list">
+      {state.busy ? (
+        <p class="muted small">
+          <span class="spinner small" /> Getting the issues…
+        </p>
+      ) : state.error ? (
+        <p class="muted small">
+          Couldn't get the issues ({state.error}).{' '}
+          <button class="link-btn" onClick={load}>
+            Try again
+          </button>
+        </p>
+      ) : !state.list.length ? (
+        <p class="muted small">No issues listed for {title || 'this series'} yet.</p>
+      ) : (
+        <>
+          <p class="muted small">
+            {state.list.length} issue{state.list.length === 1 ? '' : 's'}, newest first{note ? ` · ${note}` : ''}
+          </p>
+          <ul class="dl-option-list">
+            {shown.map((i) => (
+              <li key={i.key}>
+                <span>
+                  <b>{i.title}</b>
+                  <small>
+                    {accessInfo(i.access)?.label || ''}
+                    {i.date ? `${accessInfo(i.access) ? ' · ' : ''}${String(i.date).slice(0, 10)}` : ''}
+                  </small>
+                </span>
+                {i.downloadsUrl && (
+                  <button class="pill small ghost" onClick={() => setOpen(open === i.key ? '' : i.key)}>
+                    <Icon name="download" size={14} />
+                  </button>
+                )}
+                <button class="pill small" onClick={() => openInApp(i.url)} aria-label={`Read ${i.title}`}>
+                  <Icon name="book" size={14} /> Read
+                </button>
+                {open === i.key && <DownloadOptions url={i.downloadsUrl} page={i.url} title={i.title} />}
+              </li>
+            ))}
+          </ul>
+          {state.list.length > 12 && (
+            <button class="link-btn" onClick={() => setAll(!all)}>
+              {all ? 'Show fewer' : `Show all ${state.list.length}`}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Searches an addon offers to open on the site itself (manifest.webSearch) — sites that can't be
+ * searched by a server, e.g. GlobalComix, or your library's Comics Plus. Their own sign-in,
+ * subscriptions and library checks apply there.
+ */
+function WebSearchLinks({ addonName, title }) {
+  const addon = sourceAddons().find((a) => a.manifest.name === addonName);
+  const links = webSearches(addon?.manifest, addon?.config, title);
+  if (!links.length) return null;
+  return (
+    <div class="src-web-searches">
+      <span class="muted small">Also look on</span>
+      {links.map((l) =>
+        l.url ? (
+          <button key={l.name} class="pill small ghost" onClick={() => openInApp(l.url)} title={l.note}>
+            {l.name} <Icon name="external" size={12} />
+          </button>
+        ) : (
+          <button key={l.name} class="pill small ghost dim" onClick={() => toast(`${l.name}: add your link in Settings → Addons → ${addonName}`)} title={l.note}>
+            {l.name} · add your link
+          </button>
+        )
+      )}
+    </div>
+  );
+}
 
 /**
  * A release page's download options (from the addon's own server), listed inside the app.
@@ -48,6 +145,9 @@ import { getJson } from '../lib/http.js';
  * mirrors) opens in the browser. The release page itself is always one tap away.
  */
 function DownloadOptions({ url, page, title }) {
+  // A comic or ebook file the app's readers open: read it here (it's kept on the phone too).
+  const read = (l) =>
+    nav.push('reader', { book: directReaderBook({ link: l.url, title }, { name: safeName(l), format: l.type, size: 0, resolve: async () => l.url }, null) });
   const [state, setState] = useState({ busy: true, links: [], error: '' });
   const load = () => {
     setState({ busy: true, links: [], error: '' });
@@ -93,8 +193,13 @@ function DownloadOptions({ url, page, title }) {
                   {l.direct ? '' : ' · opens in the browser'}
                 </small>
               </span>
+              {l.direct && /^(CBZ|PDF|EPUB)$/.test(l.type) && (
+                <button class="pill small" onClick={() => read(l)} aria-label={`Read ${l.label} in the app`}>
+                  <Icon name="book" size={14} /> Read
+                </button>
+              )}
               {l.direct && (
-                <button class="pill small" onClick={() => saveToDownloads(l.url, safeName(l), l.type).catch((e) => toast(e.message))}>
+                <button class="pill small ghost" onClick={() => saveToDownloads(l.url, safeName(l), l.type).catch((e) => toast(e.message))}>
                   <Icon name="download" size={14} /> Save
                 </button>
               )}
@@ -314,6 +419,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
               <span>{sourceLabel(src) || 'Other'}</span>
               <small>{gs.length} {gs.length === 1 ? 'result' : 'results'}</small>
             </div>
+            <WebSearchLinks addonName={src} title={book?.title || title || query} />
             <div class="src-list">{gs.map(item)}</div>
           </div>
         ))}
@@ -663,6 +769,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   }, [!!downloading]);
 
   const hasMagnet = !!(r.magnet || r.hash);
+  const [issues, setIssues] = useState(false); // a series' issues, shown inside the app
   const [options, setOptions] = useState(false); // a release's download options, shown inside the app
   const ebookTorrent = hasMagnet && (r.contentType === 'ebook' || qb.isEbookName(`${r.title} ${r.format || ''}`));
   // Direct ebook links (no torrent): EPUB opens in the reader; any ebook can be saved to another app.
@@ -746,7 +853,12 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   return (
     <div class={'src-row' + (ready ? ' is-ready' : '') + (dead ? ' is-dead' : '') + (isEbookResult(r) || ebook ? ' is-ebook' : '')}>
       <div class="src-top">
-        <span class="src-fmt">{formatOf(r) || <Icon name={isEbookResult(r) || ebook ? 'book' : 'headphones'} size={18} />}</span>
+        {r.cover ? (
+          // A comic's cover (from its source), in place of the format badge.
+          <img class="src-cover" src={r.cover} alt="" loading="lazy" referrerpolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+        ) : (
+          <span class="src-fmt">{formatOf(r) || <Icon name={isEbookResult(r) || ebook ? 'book' : 'headphones'} size={18} />}</span>
+        )}
         <div class="src-names">
           <div class="src-title">{prettyName(r.title)}</div>
           {(r.author || r.narrator) && (
@@ -762,6 +874,9 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
             {r.language && <span>{r.language}</span>}
             {/* The site a result came from when one addon searches several (GetComics, …). */}
             {r.provider && <span class="src-provider">{r.provider}</span>}
+            {accessInfo(r.access) && <span class={'src-access is-' + r.access}>{accessInfo(r.access).label}</span>}
+            {r.year && <span>{r.year}</span>}
+            {r.issueCount > 0 && <span>{r.issueCount} issues</span>}
             {(!r.provider || r.provider !== sourceLabel(r.addon)) && <span>{sourceLabel(r.addon)}</span>}
             {r.downloads?.length > 0 && (
               <span>
@@ -812,6 +927,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
       {dead && <div class="src-warn">No seeders — your debrid service may never finish downloading this one.</div>}
       {status && <Progress text={status.text} pct={status.pct} />}
       {options && r.downloadsUrl && <DownloadOptions url={r.downloadsUrl} page={r.link} title={r.title} />}
+      {issues && r.issuesUrl && <IssueList url={r.issuesUrl} title={r.title} note={r.reader === 'browser' ? 'issues open in the site’s own reader' : ''} />}
       <div class="src-actions ready">
         {!hasMagnet && r.downloadsUrl ? (
           <>
@@ -821,6 +937,24 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
             <button class="btn secondary play-alt" onClick={() => openExternal(r.link)} aria-label="Open the release page in the browser">
               <Icon name="external" size={14} /> Release page
             </button>
+          </>
+        ) : !hasMagnet && (r.readingUrl || r.issuesUrl || r.access === 'metadata') ? (
+          <>
+            {r.issuesUrl && (
+              <button class={'btn primary' + (issues ? ' on' : '')} onClick={() => setIssues(!issues)}>
+                <Icon name="list" size={16} /> Issues
+              </button>
+            )}
+            {r.readingUrl && (
+              <button class={r.issuesUrl ? 'btn secondary play-alt' : 'btn primary'} onClick={() => openInApp(r.readingUrl)} aria-label="Read on the site, inside the app">
+                <Icon name="book" size={r.issuesUrl ? 14 : 16} /> Read online
+              </button>
+            )}
+            {!r.readingUrl && (
+              <button class={r.issuesUrl ? 'btn secondary play-alt' : 'btn primary'} onClick={() => openExternal(r.link)}>
+                <Icon name="external" size={14} /> Open page
+              </button>
+            )}
           </>
         ) : !hasMagnet && ebook ? (
           <>

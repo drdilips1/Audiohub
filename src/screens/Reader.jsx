@@ -5,7 +5,8 @@ import { Icon } from '../components/icons.jsx';
 import { gb } from '../sources/index.js';
 import { loadSummary } from '../sources/summaries.js';
 import { loadStoryShots } from '../sources/storyshots.js';
-import { isCloudEbook, loadCloudEbook } from '../lib/epub.js';
+import { isCloudEbook, loadCloudEbook, savedEbooks } from '../lib/epub.js';
+import { ComicReader } from '../components/comic-reader.jsx';
 import { progress, settings, summarize, useStore } from '../lib/store.js';
 import { nav, useBackClose } from '../lib/nav.js';
 import { readAloud, attachAloud } from '../lib/readaloud.js';
@@ -63,7 +64,14 @@ function PanelHead({ title, onClose }) {
 }
 
 
-export function Reader({ book, readAloud: autoAloud, at = null }) {
+/** Comics (CBZ) open in the comic reader; EPUB, PDF and text books in the text reader. */
+export function Reader(props) {
+  const kept = savedEbooks.get()[props.book?.uid];
+  if (props.book?.ebookFormat === 'CBZ' || kept?.format === 'CBZ') return <ComicReader {...props} />;
+  return <TextReader {...props} />;
+}
+
+function TextReader({ book, readAloud: autoAloud, at = null }) {
   const st = useStore(settings);
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState(null);

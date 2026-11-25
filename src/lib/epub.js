@@ -6,6 +6,7 @@ import { details as cloudDetails } from '../sources/debrid.js';
 import { getBytes } from './http.js';
 import { persisted, summarize, progress } from './store.js';
 import { textBlocks, speakable } from './tts.js';
+import { comicPages, isComicArchive } from './comics.js';
 
 const IMG_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
 
@@ -115,6 +116,28 @@ const unzipAsync = (bytes) =>
   new Promise((resolve, reject) =>
     unzip(bytes, (err, files) => (err ? reject(new Error("This file isn't a readable EPUB")) : resolve(files)))
   );
+
+/** The file names inside a zip, without unpacking anything ([] when it isn't a zip). */
+const zipNames = (bytes) =>
+  new Promise((resolve) => {
+    const names = [];
+    unzip(bytes, { filter: (f) => (names.push(f.name), false) }, (err) => resolve(err ? [] : names));
+  });
+
+/**
+ * A comic (CBZ: a zip of pictures) for the comic reader: its pages as pictures in reading order.
+ * The pictures are unpacked in a background worker, so a 60-page issue doesn't freeze the app.
+ */
+async function comicDoc(bytes, names) {
+  const pages = comicPages(names);
+  const wanted = new Set(pages);
+  const files = await new Promise((resolve, reject) =>
+    unzip(bytes, { filter: (f) => wanted.has(f.name) }, (err, out) => (err ? reject(new Error("This file isn't a readable comic")) : resolve(out)))
+  );
+  const urls = pages.filter((n) => files[n]).map((n) => URL.createObjectURL(new Blob([files[n]], { type: IMG_TYPES[n.split('.').pop().toLowerCase()] || 'image/jpeg' })));
+  if (!urls.length) throw new Error("This file isn't a readable comic");
+  return { comic: true, pages: urls, urls };
+}
 
 /** The cover picture inside an EPUB (Uint8Array), or null. Unpacks only the files it needs. */
 export async function epubCover(bytes) {
@@ -281,7 +304,8 @@ export function sniffFormat(b) {
 /** A source result whose file type wasn't given: fetch it and look. The file (with its format), or null. */
 export async function probeEbook(r) {
   const bytes = await getBytes(r.link);
-  const fmt = sniffFormat(bytes);
+  let fmt = sniffFormat(bytes);
+  if (fmt === 'ZIP' && isComicArchive(await zipNames(bytes))) fmt = 'CBZ'; // a comic: pictures in a zip
   if (!fmt || fmt === 'ZIP') return null;
   const name = `${String(r.title || 'Book').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\[[^\]]*\]\s*/g, '').trim().slice(0, 90)}.${fmt.toLowerCase()}`;
   return { name, format: fmt, size: bytes.length, resolve: async () => r.link };
@@ -364,7 +388,7 @@ setTimeout(async () => {
 }, 6000);
 async function keepBytes(book, bytes, format) {
   try {
-    await (await caches.open(CACHE)).put(cacheKey(book.uid), new Response(bytes, { headers: { 'Content-Type': format === 'PDF' ? 'application/pdf' : 'application/epub+zip' } }));
+    await (await caches.open(CACHE)).put(cacheKey(book.uid), new Response(bytes, { headers: { 'Content-Type': { PDF: 'application/pdf', CBZ: 'application/vnd.comicbook+zip' }[format] || 'application/epub+zip' } }));
     savedEbooks.set((all) => ({ ...all, [book.uid]: { book: { ...summarize(book), kind: 'text' }, format, size: bytes.length, at: Date.now() } }));
     // Ask Android not to clear the app's stored files when space runs low.
     navigator.storage?.persist?.().catch(() => {});
@@ -384,23 +408,30 @@ export async function forgetEbook(uid) {
 }
 
 const loading = new Map(); // uid -> promise, so Read + Listen share one download
+// What the app's own readers open: EPUB and PDF in the reader, CBZ in the comic reader.
+export const READABLE = /^(EPUB|PDF|CBZ)$/;
 
-export function loadCloudEbook(book) {
+/** Open (or keep) an ebook or comic. `opts`: { onProgress(received, total), signal } for the download. */
+export function loadCloudEbook(book, opts = {}) {
   if (docs.has(book.uid)) return Promise.resolve(docs.get(book.uid));
-  if (!loading.has(book.uid)) loading.set(book.uid, loadEbook(book).finally(() => loading.delete(book.uid)));
+  if (!loading.has(book.uid)) loading.set(book.uid, loadEbook(book, opts).finally(() => loading.delete(book.uid)));
   return loading.get(book.uid);
 }
 
 // PDFs: pdf.js loads only now (it's big). The bytes stay with the doc for the Pages view.
 const isPdf = (bytes) => bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
 async function toDoc(bytes) {
-  if (!isPdf(bytes)) return epubToHtml(bytes);
+  if (!isPdf(bytes)) {
+    // A zip of pictures with no EPUB inside is a comic (CBZ), whatever its name says.
+    const names = await zipNames(bytes);
+    return isComicArchive(names) ? comicDoc(bytes, names) : epubToHtml(bytes);
+  }
   const { pdfToDoc } = await import('./pdf.js');
   const doc = await pdfToDoc(bytes);
   return { ...doc, bytes };
 }
 
-async function loadEbook(book) {
+async function loadEbook(book, { onProgress, signal } = {}) {
   const saved = await cachedBytes(book.uid);
   if (saved) return remember(book.uid, await toDoc(saved));
   let file = book.ebookFile;
@@ -412,9 +443,10 @@ async function loadEbook(book) {
     file = list.find((e) => e.name === book.ebookName) || list.find((e) => e.format === 'EPUB') || list[0];
   }
   if (!file) throw new Error('This ebook is no longer in your cloud');
-  if (file.format !== 'EPUB' && file.format !== 'PDF') throw new Error(`${file.format} files can't be opened in the reader — use Send to Kindle / Open in another app on the book page`);
-  const bytes = await getBytes(await file.resolve());
-  const doc = await toDoc(bytes); // throws before caching if it isn't a readable EPUB / PDF
-  if (!book.uid.startsWith('loc:')) keepBytes(book, bytes, isPdf(bytes) ? 'PDF' : 'EPUB'); // phone files are already on the phone
+  if (file.format === 'CBR') throw new Error("CBR comics (RAR) can't be opened in the app yet — Save it and open it in a comic app");
+  if (!READABLE.test(file.format)) throw new Error(`${file.format} files can't be opened in the reader — use Send to Kindle / Open in another app on the book page`);
+  const bytes = await getBytes(await file.resolve(), { onProgress, signal });
+  const doc = await toDoc(bytes); // throws before caching if it isn't a readable EPUB / PDF / CBZ
+  if (!book.uid.startsWith('loc:')) keepBytes(book, bytes, isPdf(bytes) ? 'PDF' : doc.comic ? 'CBZ' : 'EPUB'); // phone files are already on the phone
   return remember(book.uid, doc);
 }

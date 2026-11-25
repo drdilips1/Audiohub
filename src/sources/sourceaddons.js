@@ -244,6 +244,28 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
       if (provider) r.provider = String(provider).trim().slice(0, 40);
       // A release page with download options the addon's server can list (shown inside the app);
       // the page itself (r.link) stays the "Release page", never treated as the file.
+      // Comics and other reading sources: a cover, what access it needs, where to read it, its issues.
+      const web = (v) => {
+        try {
+          const u = new URL(String(v), url);
+          return /^https?:$/.test(u.protocol) ? u.href : '';
+        } catch {
+          return '';
+        }
+      };
+      const cover = get(row, 'cover');
+      if (cover && web(cover)) r.cover = web(cover);
+      const access = get(row, 'access_type');
+      if (access) r.access = String(access).toLowerCase().slice(0, 30);
+      const reading = get(row, 'reading_url');
+      if (reading && web(reading)) r.readingUrl = web(reading);
+      const issues = get(row, 'issues_url');
+      if (issues && web(issues)) r.issuesUrl = web(issues);
+      if (Number(get(row, 'issue_count')) > 0) r.issueCount = Number(get(row, 'issue_count'));
+      if (get(row, 'reader')) r.reader = String(get(row, 'reader')).slice(0, 20);
+      // The series' year ("Batman (2016)" vs "Batman (2025)": the same name otherwise).
+      const year = /\b(1[89]|20)\d{2}\b/.exec(String(get(row, 'publication_date') || ''));
+      if (year && r.cover) r.year = year[0];
       const options = get(row, 'download_links_url');
       if (options && get(row, 'download_available') !== false) {
         try {

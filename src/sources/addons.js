@@ -1,7 +1,7 @@
 // Community catalog addons speaking the Stremio addon protocol
 // (manifest.json + /catalog, /meta, /stream). Install any addon by URL.
 import { getJson, cleanUrl } from '../lib/http.js';
-import { addons, settings } from '../lib/store.js';
+import { addons, settings, persisted } from '../lib/store.js';
 import { isSourceManifest } from './sourceaddons.js';
 
 // Audio files inside a torrent (same list as debrid.js).
@@ -58,7 +58,7 @@ export async function install(rawUrl) {
     }
     if (isManifest(data)) return save(u, data);
     if (isSourceManifest(data)) {
-      addons.set((list) => [...list.filter((a) => a.manifest.id !== data.id), { kind: 'source', url: u, manifest: data }]);
+      addons.set((list) => [...list.filter((a) => a.manifest.id !== data.id), { ...keptDetails(list, data.id), kind: 'source', url: u, manifest: data }]);
       return data;
     }
     const list = Array.isArray(data) ? data : Array.isArray(data?.addons) ? data.addons : null;
@@ -71,7 +71,7 @@ export async function install(rawUrl) {
           else if (item?.transportUrl) installed.push(await install(item.transportUrl));
           else if (isManifest(item)) installed.push(save(u, item));
           else if (isSourceManifest(item)) {
-            addons.set((l) => [...l.filter((a) => a.manifest.id !== item.id), { kind: 'source', url: u, manifest: item }]);
+            addons.set((l) => [...l.filter((a) => a.manifest.id !== item.id), { ...keptDetails(l, item.id), kind: 'source', url: u, manifest: item }]);
             installed.push(item);
           }
         } catch {}
@@ -85,6 +85,35 @@ export async function install(rawUrl) {
   }
   throw lastErr || new Error('Could not load that addon');
 }
+
+// Your own details for a source addon (e.g. your library's Comics Plus link) survive adding it again.
+function keptDetails(list, id) {
+  const old = list.find((a) => a.manifest?.id === id);
+  return old?.config ? { config: old.config } : {};
+}
+
+/**
+ * Source addons pick up their server's newer manifest by themselves (new fields, new sites,
+ * e.g. Audiohub Comics adding ReadComicsOnline), checked once a day; your details are kept.
+ */
+const lastCheck = persisted('sourceAddonCheck', 0);
+export async function refreshSourceAddons({ force = false } = {}) {
+  if (!force && Date.now() - lastCheck.get() < 20 * 3600e3) return 0;
+  lastCheck.set(Date.now());
+  let updated = 0;
+  for (const a of addons.get().filter((x) => x.kind === 'source' && /^https?:/i.test(x.url || ''))) {
+    try {
+      const data = await getJson(a.url, { fresh: true, timeout: 15000 });
+      const list = Array.isArray(data) ? data : Array.isArray(data?.addons) ? data.addons : [data];
+      const next = list.map((m) => m?.manifest || m).find((m) => isSourceManifest(m) && m.id === a.manifest.id);
+      if (!next || JSON.stringify(next) === JSON.stringify(a.manifest)) continue;
+      addons.set((all) => all.map((x) => (x.manifest?.id === a.manifest.id && x.kind === 'source' ? { ...x, manifest: next } : x)));
+      updated++;
+    } catch {}
+  }
+  return updated;
+}
+setTimeout(() => refreshSourceAddons().catch(() => {}), 20000);
 
 export const count = () => addons.get().length;
 

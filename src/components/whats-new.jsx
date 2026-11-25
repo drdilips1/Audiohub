@@ -7,10 +7,16 @@ import { persisted, useStore } from '../lib/store.js';
 import { useBackClose } from '../lib/nav.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026g';
+const EDITION = 'nov-2026h';
 const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
+  {
+    icon: 'book',
+    title: 'Comics, with their own reader',
+    bold: 'Add a comics source in Settings → Addons, then search.',
+    text: 'Each result says where it comes from and whether it’s free. A comic file (CBZ, PDF) opens in the new comic reader: page by page or one long scroll, left to right or right to left for manga, zoom, fit width, full screen and brightness. Your page is remembered and the comic stays on your phone to read offline. Series list their issues; sites that only read online (GlobalComix, your library’s Comics Plus) open their own reader, where their sign-in applies.',
+  },
   {
     icon: 'cloud',
     title: 'More cloud services, and Usenet',

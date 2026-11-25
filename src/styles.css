@@ -12814,3 +12814,56 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .dl-option-list li > span { flex: 1; min-width: 0; }
 .dl-option-list b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dl-option-list small { display: block; font-size: 11.5px; color: var(--muted); }
+
+/* Comics: access labels, issue lists, web searches on the results */
+.src-access { padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 600; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.src-access.is-free { color: var(--ready, #3a9d5d); }
+.src-access.is-subscription, .src-access.is-purchase { color: var(--accent); }
+.dl-option-list li { flex-wrap: wrap; }
+.dl-option-list li > .dl-options { flex-basis: 100%; }
+.issue-list > p { margin: 0 0 8px; }
+.issue-list .link-btn { margin-top: 8px; }
+.src-web-searches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 8px; }
+.src-web-searches .dim { opacity: 0.7; }
+
+/* The comic reader: black around the pages, controls on tap */
+.comic-reader { position: fixed; inset: 0; z-index: 60; background: #000; color: #eee; display: flex; flex-direction: column; overflow: hidden; }
+.comic-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 6px) 8px 8px; background: linear-gradient(#000e, #0000); transition: opacity .2s, transform .2s; }
+.comic-bar .icon-btn, .comic-foot .icon-btn { color: #eee; }
+.comic-bar.hidden, .comic-foot.hidden { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+.comic-foot.hidden { transform: translateY(8px); }
+.comic-title { flex: 1; min-width: 0; }
+.comic-title b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comic-title span { font-size: 12px; color: #aaa; }
+.comic-stage { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: pan-y pinch-zoom; }
+.comic-stage.zoomed { overflow: auto; display: block; touch-action: auto; }
+.comic-page { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.comic-stage.zoomed .comic-page { height: auto; display: block; }
+.comic-page img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; }
+.fit-width .comic-stage { overflow-y: auto; display: block; }
+.fit-width .comic-page { height: auto; display: block; }
+.fit-width .comic-page img, .comic-stage.zoomed .comic-page img { width: 100%; max-height: none; display: block; }
+.comic-preload { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.comic-strip { flex: 1; overflow-y: auto; }
+.comic-strip-page img { display: block; width: 100%; height: auto; }
+.fit-screen .comic-strip-page img { max-width: 720px; margin: 0 auto; }
+.comic-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px); background: linear-gradient(#0000, #000e); transition: opacity .2s, transform .2s; }
+.comic-nav { display: flex; align-items: center; gap: 8px; }
+.comic-nav.rtl { flex-direction: row-reverse; }
+.comic-nav input[type=range] { flex: 1; accent-color: var(--accent); }
+.comic-zoom { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: #bbb; }
+.comic-zoom .pill { color: #eee; min-width: 34px; }
+.comic-zoom .muted { margin-left: auto; color: #999; }
+.comic-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 18px 18px calc(env(safe-area-inset-bottom) + 18px); background: #1c1c1f; border-radius: 20px 20px 0 0; display: grid; gap: 14px; }
+.comic-sheet h3 { margin: 0; font-size: 17px; }
+.comic-sheet .muted { color: #999; margin: 0; }
+.comic-choice { display: grid; gap: 6px; }
+.comic-choice > span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #999; }
+.comic-choice .seg { display: flex; background: #2a2a2e; border-radius: 12px; padding: 3px; gap: 3px; }
+.comic-choice .seg button { flex: 1; border: 0; background: none; color: #ddd; padding: 9px 6px; border-radius: 9px; font: inherit; font-size: 14px; }
+.comic-choice .seg button.on { background: var(--accent); color: #111; font-weight: 600; }
+.comic-choice input[type=range] { accent-color: var(--accent); }
+.comic-wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #ccc; }
+.comic-dl { width: min(280px, 80%); height: 6px; border-radius: 3px; background: #333; overflow: hidden; }
+.comic-dl i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.src-cover { width: 44px; height: 64px; flex: none; object-fit: cover; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); }

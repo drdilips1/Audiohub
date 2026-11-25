@@ -283,18 +283,44 @@ export async function getText(url, opts = {}) {
  * (the CapacitorHttp plugin would hand it over as one huge base64 string,
  * which froze the app on big ebooks).
  */
-export async function getBytes(url, { timeout = 180000 } = {}) {
+/**
+ * A file's bytes. `onProgress(received, total)` follows the download when the answer can be read
+ * as it arrives (total is 0 when the server doesn't say the size); `signal` cancels it.
+ */
+export async function getBytes(url, { timeout = 180000, onProgress, signal } = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
+  const stop = () => ctrl.abort();
+  signal?.addEventListener('abort', stop);
   try {
     const res = await fetch(url, { signal: ctrl.signal });
     if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
-    return new Uint8Array(await res.arrayBuffer());
+    if (!onProgress || !res.body?.getReader) return new Uint8Array(await res.arrayBuffer());
+    const total = Number(res.headers.get('content-length')) || 0;
+    const reader = res.body.getReader();
+    const chunks = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      onProgress(got, total);
+    }
+    const out = new Uint8Array(got);
+    let at = 0;
+    for (const c of chunks) {
+      out.set(c, at);
+      at += c.length;
+    }
+    return out;
   } catch (e) {
+    if (signal?.aborted) throw Object.assign(new Error('Download cancelled'), { cancelled: true });
     if (e.name === 'AbortError') throw new Error('The download took too long — try again');
     throw e;
   } finally {
     clearTimeout(t);
+    signal?.removeEventListener('abort', stop);
   }
 }
 

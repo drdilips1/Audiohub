@@ -1,0 +1,361 @@
+// The comic reader: CBZ comics (pictures in a zip) page by page or as one long strip.
+// Separate from the text reader and the audiobook player. Your page, direction (left to right
+// or right to left for manga), mode and fit are remembered per comic; brightness for all.
+// Comics opened here are kept on the phone (Library → Ebooks → Downloaded) and read offline.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Icon } from './icons.jsx';
+import { nav, useBackClose } from '../lib/nav.js';
+import { loadCloudEbook } from '../lib/epub.js';
+import { progress, summarize, persisted, useStore } from '../lib/store.js';
+import { turnPage, resumePage } from '../lib/comics.js';
+import { fmtSize } from '../sources/sourceaddons.js';
+
+const look = persisted('comicLook', { bright: 1 });
+
+export function ComicReader({ book }) {
+  const [doc, setDoc] = useState(null);
+  const [error, setError] = useState('');
+  const [got, setGot] = useState(null); // { received, total } while downloading
+  const [attempt, setAttempt] = useState(0);
+  const saved = progress.get()[book.uid] || {};
+  const [page, setPage] = useState(0);
+  const [chrome, setChrome] = useState(true);
+  const [panel, setPanel] = useState(false);
+  const [mode, setMode] = useState(saved.comicMode || 'page'); // 'page' | 'strip'
+  const [rtl, setRtl] = useState(!!saved.comicRtl);
+  const [fit, setFit] = useState(saved.comicFit || 'screen'); // 'screen' | 'width'
+  const [zoom, setZoom] = useState(1);
+  const [full, setFull] = useState(false);
+  const { bright } = useStore(look);
+  const strip = useRef();
+  const stage = useRef();
+  const ctrl = useRef(null);
+  useBackClose(panel, () => setPanel(false));
+
+  // Download (with progress and Cancel) or open the copy kept on the phone.
+  useEffect(() => {
+    let alive = true;
+    ctrl.current = new AbortController();
+    setError('');
+    setGot(null);
+    loadCloudEbook(book, { signal: ctrl.current.signal, onProgress: (received, total) => alive && setGot({ received, total }) })
+      .then((d) => {
+        if (!alive) return;
+        if (!d?.comic) return setError("This file isn't a comic — open it from the book page instead");
+        setDoc(d);
+        setPage(resumePage(progress.get()[book.uid], d.pages.length));
+      })
+      .catch((e) => alive && setError(e.message || "Couldn't open this comic"));
+    return () => {
+      alive = false;
+      ctrl.current?.abort();
+    };
+  }, [book.uid, attempt]);
+
+  const total = doc?.pages.length || 0;
+  // Remember the page and this comic's reading settings (also puts it in Continue / Library).
+  useEffect(() => {
+    if (!total) return;
+    progress.set((all) => ({
+      ...all,
+      [book.uid]: {
+        ...(all[book.uid] || {}),
+        hidden: false,
+        kind: 'text',
+        comicPage: page,
+        comicMode: mode,
+        comicRtl: rtl,
+        comicFit: fit,
+        percent: total > 1 ? page / (total - 1) : 1,
+        finished: page >= total - 1,
+        updatedAt: Date.now(),
+        book: summarize(book),
+      },
+    }));
+  }, [page, mode, rtl, fit, total]);
+
+  // Strip mode: start at your page; the page counter follows the scrolling.
+  useEffect(() => {
+    if (mode !== 'strip' || !strip.current || !total) return;
+    const el = strip.current;
+    let stopScroll = () => {};
+    let alive = true;
+    // The pages above yours need their real heights first, or it would land a page early
+    // (and creep back each time you reopen). Then the counter follows your scrolling.
+    const above = [...el.querySelectorAll('img')].slice(0, page + 1);
+    Promise.all(above.map((i) => i.decode?.().catch(() => {}))).then(() => {
+      if (!alive) return;
+      el.querySelector(`[data-p="${page}"]`)?.scrollIntoView({ block: 'start' });
+      // Your page: the first one whose bottom is below the top of the screen.
+      let frame = 0;
+      const onScroll = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const top = el.getBoundingClientRect().top + 2;
+          const nodes = el.querySelectorAll('[data-p]');
+          const at = [...nodes].findIndex((n) => n.getBoundingClientRect().bottom > top);
+          if (at >= 0) setPage(at);
+        });
+      };
+      el.addEventListener('scroll', onScroll, { passive: true });
+      stopScroll = () => (cancelAnimationFrame(frame), el.removeEventListener('scroll', onScroll));
+    });
+    return () => {
+      alive = false;
+      stopScroll();
+    };
+  }, [mode, total]);
+
+  // A new page starts unzoomed, at its top.
+  useEffect(() => {
+    setZoom(1);
+    if (stage.current) stage.current.scrollTo(0, 0);
+  }, [page]);
+
+  // Arrow keys and the volume rocker on keyboards turn pages too.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (mode !== 'page' || !total) return;
+      if (e.key === 'ArrowRight') setPage((p) => turnPage(p, total, rtl ? 'left' : 'right', rtl));
+      if (e.key === 'ArrowLeft') setPage((p) => turnPage(p, total, rtl ? 'right' : 'left', rtl));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, total, rtl]);
+
+  // Full screen: the whole phone screen (status bar hidden where the phone allows).
+  const toggleFull = async () => {
+    const on = !full;
+    setFull(on);
+    setChrome(!on);
+    try {
+      if (on) await document.documentElement.requestFullscreen?.();
+      else if (document.fullscreenElement) await document.exitFullscreen();
+    } catch {}
+    try {
+      const { StatusBar } = await import('@capacitor/status-bar');
+      on ? await StatusBar.hide() : await StatusBar.show();
+    } catch {}
+  };
+  useEffect(() => () => document.fullscreenElement && document.exitFullscreen().catch(() => {}), []);
+
+  // Taps: the outer thirds turn pages (by direction), the middle shows / hides the controls.
+  // Double tap zooms in on that spot; zoomed in, you pan by dragging and taps don't turn pages.
+  const lastTap = useRef(0);
+  const onTap = (e) => {
+    const now = Date.now();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    if (now - lastTap.current < 300) {
+      lastTap.current = 0;
+      const next = zoom > 1 ? 1 : 2;
+      setZoom(next);
+      if (next > 1)
+        requestAnimationFrame(() => {
+          const el = stage.current;
+          if (el) el.scrollTo((e.clientX - rect.left) * 2 - el.clientWidth / 2, (e.clientY - rect.top) * 2 - el.clientHeight / 2);
+        });
+      return;
+    }
+    lastTap.current = now;
+    setTimeout(() => {
+      if (lastTap.current !== now) return; // it was a double tap
+      if (zoom > 1 || mode !== 'page') return setChrome((c) => !c);
+      if (x < 0.33) setPage((p) => turnPage(p, total, 'left', rtl));
+      else if (x > 0.67) setPage((p) => turnPage(p, total, 'right', rtl));
+      else setChrome((c) => !c);
+    }, 300);
+  };
+  // Swipes turn pages (when not zoomed in).
+  const swipe = useRef(null);
+  const onDown = (e) => (swipe.current = { x: e.clientX, y: e.clientY, t: Date.now() });
+  const onUp = (e) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || zoom > 1 || mode !== 'page') return;
+    const dx = e.clientX - s.x;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5 && Date.now() - s.t < 600) {
+      lastTap.current = -1; // not a tap
+      setPage((p) => turnPage(p, total, dx < 0 ? 'right' : 'left', rtl));
+    }
+  };
+
+  if (error || !doc) {
+    const pct = got?.total ? got.received / got.total : null;
+    return (
+      <div class="comic-reader">
+        <header class="comic-bar">
+          <button class="icon-btn" onClick={() => nav.back()} aria-label="Back">
+            <Icon name="back" />
+          </button>
+          <div class="comic-title">
+            <b>{book.title}</b>
+          </div>
+        </header>
+        <div class="comic-wait">
+          {error ? (
+            <>
+              <p>{error}</p>
+              <button class="btn primary" onClick={() => setAttempt((a) => a + 1)}>
+                Try again
+              </button>
+            </>
+          ) : (
+            <>
+              <span class="spinner" />
+              <p>{got ? `Downloading the comic… ${fmtSize(got.received)}${got.total ? ` of ${fmtSize(got.total)}` : ''}` : 'Opening the comic…'}</p>
+              {pct != null && (
+                <div class="comic-dl">
+                  <i style={{ width: `${Math.round(pct * 100)}%` }} />
+                </div>
+              )}
+              <button class="link-btn" onClick={() => ctrl.current?.abort()}>
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const img = (i, extra = {}) => <img src={doc.pages[i]} alt={`Page ${i + 1}`} draggable={false} style={{ filter: bright < 1 ? `brightness(${bright})` : undefined, ...extra }} />;
+
+  return (
+    <div class={`comic-reader fit-${fit}${full ? ' full' : ''}`}>
+      <header class={'comic-bar' + (chrome ? '' : ' hidden')}>
+        <button class="icon-btn" onClick={() => nav.back()} aria-label="Back">
+          <Icon name="back" />
+        </button>
+        <div class="comic-title">
+          <b>{book.title}</b>
+          <span>
+            Page {page + 1} of {total}
+          </span>
+        </div>
+        <button class="icon-btn" onClick={toggleFull} aria-label={full ? 'Leave full screen' : 'Full screen'}>
+          <Icon name={full ? 'down' : 'up'} />
+        </button>
+        <button class={'icon-btn' + (panel ? ' on' : '')} onClick={() => setPanel(!panel)} aria-label="Reading settings">
+          <Icon name="settings" />
+        </button>
+      </header>
+
+      {mode === 'page' ? (
+        <div class={'comic-stage' + (zoom > 1 ? ' zoomed' : '')} ref={stage} onClick={onTap} onPointerDown={onDown} onPointerUp={onUp}>
+          <div class="comic-page" style={zoom > 1 ? { width: `${zoom * 100}%` } : null}>
+            {img(page)}
+          </div>
+          {/* The pages either side, loaded ahead so turning is instant. */}
+          <div class="comic-preload" aria-hidden="true">
+            {[page - 1, page + 1]
+              .filter((i) => i >= 0 && i < total)
+              .map((i) => (
+                <img key={i} src={doc.pages[i]} alt="" />
+              ))}
+          </div>
+        </div>
+      ) : (
+        <div class="comic-strip" ref={strip} onClick={() => setChrome((c) => !c)}>
+          {doc.pages.map((_, i) => (
+            <div key={i} data-p={i} class="comic-strip-page">
+              {img(i)}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <footer class={'comic-foot' + (chrome ? '' : ' hidden')}>
+        <div class={'comic-nav' + (rtl ? ' rtl' : '')}>
+          <button class="icon-btn" disabled={rtl ? page >= total - 1 : page <= 0} onClick={() => setPage((p) => turnPage(p, total, 'left', rtl))} aria-label={rtl ? 'Next page' : 'Previous page'}>
+            <Icon name="prev" />
+          </button>
+          <input
+            type="range"
+            min="0"
+            max={total - 1}
+            value={page}
+            style={{ direction: rtl ? 'rtl' : 'ltr' }}
+            onInput={(e) => {
+              const p = Number(e.currentTarget.value);
+              setPage(p);
+              if (mode === 'strip') strip.current?.querySelector(`[data-p="${p}"]`)?.scrollIntoView({ block: 'start' });
+            }}
+            aria-label="Go to page"
+          />
+          <button class="icon-btn" disabled={rtl ? page <= 0 : page >= total - 1} onClick={() => setPage((p) => turnPage(p, total, 'right', rtl))} aria-label={rtl ? 'Previous page' : 'Next page'}>
+            <Icon name="next" />
+          </button>
+        </div>
+        {mode === 'page' && (
+          <div class="comic-zoom">
+            <button class="pill small ghost" disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z - 0.5))} aria-label="Zoom out">
+              −
+            </button>
+            <span>{Math.round(zoom * 100)}%</span>
+            <button class="pill small ghost" disabled={zoom >= 4} onClick={() => setZoom((z) => Math.min(4, z + 0.5))} aria-label="Zoom in">
+              +
+            </button>
+            <span class="muted small">{rtl ? 'Right to left' : 'Left to right'} · double-tap to zoom</span>
+          </div>
+        )}
+      </footer>
+
+      {panel && (
+        <div class="comic-sheet" role="dialog" aria-label="Reading settings">
+          <h3>Reading settings · this comic</h3>
+          <Choice
+            label="Direction"
+            value={rtl ? 'rtl' : 'ltr'}
+            onPick={(v) => setRtl(v === 'rtl')}
+            options={[
+              ['ltr', 'Left → right'],
+              ['rtl', 'Right → left'],
+            ]}
+          />
+          <Choice
+            label="Mode"
+            value={mode}
+            onPick={setMode}
+            options={[
+              ['page', 'Page by page'],
+              ['strip', 'Vertical scroll'],
+            ]}
+          />
+          <Choice
+            label="Fit"
+            value={fit}
+            onPick={setFit}
+            options={[
+              ['screen', 'Whole page'],
+              ['width', 'Fit width'],
+            ]}
+          />
+          <div class="comic-choice">
+            <span>Brightness</span>
+            <input type="range" min="0.35" max="1" step="0.05" value={bright} onInput={(e) => look.set({ bright: Number(e.currentTarget.value) })} aria-label="Brightness" />
+          </div>
+          <p class="muted small">Manga reads right to left. Kept on this phone: Library → Ebooks → Downloaded.</p>
+          <button class="btn secondary" onClick={() => setPanel(false)}>
+            Done
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Choice({ label, value, options, onPick }) {
+  return (
+    <div class="comic-choice">
+      <span>{label}</span>
+      <div class="seg">
+        {options.map(([v, text]) => (
+          <button key={v} class={v === value ? 'on' : ''} onClick={() => onPick(v)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
