@@ -15,7 +15,7 @@ import { toast, AskButton, clearRowCache } from '../components/common.jsx';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
 import { GENRES } from './genres.js';
-import { learnedTopics } from './Home.jsx';
+import { learnedTopics, forgetHero } from './Home.jsx';
 import { notInterested, alreadyRead, myRatings } from '../lib/taste.js';
 import { importReadList, takeGoodreadsReads } from '../lib/readlists.js';
 import { aiVoiceOn, stopAnswer } from '../lib/voiceask.js';
@@ -270,6 +270,9 @@ function MusicToggle() {
       onChange={(v) => {
         debrid.patch({ showMusic: v });
         cloud.forget?.();
+        // The banner and the cloud rows on Home keep their last books: drop them so the change shows at once.
+        forgetHero();
+        clearRowCache(['tb', 'rd']);
         setOn(v);
       }}
     />
