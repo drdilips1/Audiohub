@@ -272,9 +272,9 @@ function SystemVoices() {
       {isIos ? (
         // iPhone: more (and much better) voices come from the iPhone's own settings, free.
         <div class="set-row column">
-          <b>More iPhone voices</b>
+          <b>More voices for your iPhone / iPad</b>
           <small class="muted">
-            On your iPhone: Settings → Accessibility → Spoken Content → Voices → your language. Download an <b>Enhanced</b> or <b>Premium</b> voice (they sound far more natural), then come back here and pick it under Voice. Listen on a book makes it an audiobook that keeps playing with the screen off.
+            On your iPhone or iPad: Settings → Accessibility → Spoken Content → Voices → your language. Download an <b>Enhanced</b> or <b>Premium</b> voice (they sound far more natural), then come back here and pick it under Voice. Listen on a book makes it an audiobook that keeps playing with the screen off.
           </small>
         </div>
       ) : (
