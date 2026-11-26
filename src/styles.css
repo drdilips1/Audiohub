@@ -12878,3 +12878,4 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .comic-chapter-name { flex: 1; text-align: left; background: none; border: 0; color: #eee; font: inherit; font-size: 14px; padding: 12px 14px; }
 .comic-chapter-name small { color: #9c9; }
 .dl-details { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.src-blurb { margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

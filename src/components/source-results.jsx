@@ -903,9 +903,9 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
         <div class="src-names">
           {/* Comics keep their brackets: "One Piece (Color)" and "One Piece" are different series. */}
           <div class="src-title">{r.contentType === 'comic' ? r.title : prettyName(r.title)}</div>
-          {(r.author || r.narrator) && (
+          {(r.author || r.narrator || r.publisher) && (
             <div class="src-sub">
-              {r.author}
+              {r.author || r.publisher}
               {r.narrator ? ` · read by ${r.narrator}` : ''}
             </div>
           )}
@@ -926,6 +926,8 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
               </span>
             )}
           </div>
+          {/* A comic's blurb (its source's description), two lines. */}
+          {r.blurb && <p class="src-blurb">{r.blurb}</p>}
         </div>
       </div>
       {hasMagnet && (providers.length > 0 || home) && (

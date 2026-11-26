@@ -266,6 +266,9 @@ async function searchOnce(addon, vars, key, { title = '', author = '', query = '
       if (issues && web(issues)) r.issuesUrl = web(issues);
       if (Number(get(row, 'issue_count')) > 0) r.issueCount = Number(get(row, 'issue_count'));
       if (get(row, 'reader')) r.reader = String(get(row, 'reader')).slice(0, 20);
+      // A comic's publisher and blurb, shown on its result.
+      if (get(row, 'publisher')) r.publisher = String(get(row, 'publisher')).slice(0, 40);
+      if (get(row, 'description') && r.contentType === 'comic') r.blurb = String(get(row, 'description')).replace(/\s+/g, ' ').trim().slice(0, 300);
       // Manga right to left, webtoons top to bottom: the comic reader starts that way.
       const dir = String(get(row, 'reading_direction') || '').toLowerCase();
       if (/^(rtl|ltr|vertical)$/.test(dir)) r.direction = dir;
