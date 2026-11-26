@@ -39,7 +39,7 @@ async function saveToDownloads(link, name, format) {
   toast(`Saving “${name}” to Downloads — see the notification`);
 }
 import { shareEbook } from '../lib/kindle.js';
-import { downloadLinks } from '../lib/comiclinks.js';
+import { downloadLinks, releaseDetails } from '../lib/comiclinks.js';
 import { accessInfo, webSearches, issueList, seriesBook } from '../lib/comics.js';
 import { startComicDownload, canDownloadInBackground } from '../lib/comicdl.js';
 import { getJson } from '../lib/http.js';
@@ -155,14 +155,16 @@ function WebSearchLinks({ addonName, title }) {
  */
 function DownloadOptions({ url, page, title, comic = false }) {
   // A comic or ebook file the app's readers open: read it here (it's kept on the phone too).
+  // The file's size (from the link, else the release's — "Size : 127 MB" on its page): progress shows "of 127 MB".
+  const sizeOf = (l) => l.size || state.details?.sizeBytes || 0;
   const read = (l) =>
-    nav.push('reader', { book: directReaderBook({ link: l.url, title, contentType: comic ? 'comic' : '' }, { name: safeName(l), format: l.type, size: 0, resolve: async () => l.url }, null) });
+    nav.push('reader', { book: directReaderBook({ link: l.url, title, contentType: comic ? 'comic' : '' }, { name: safeName(l), format: l.type, size: sizeOf(l), resolve: async () => l.url }, null) });
   const [state, setState] = useState({ busy: true, links: [], error: '' });
   const [showPages, setShowPages] = useState(false);
   const load = () => {
     setState({ busy: true, links: [], error: '' });
     getJson(url, { fresh: true, timeout: 30000 })
-      .then((d) => setState({ busy: false, links: downloadLinks(d, url), error: '' }))
+      .then((d) => setState({ busy: false, links: downloadLinks(d, url), details: releaseDetails(d), error: '' }))
       .catch((e) => setState({ busy: false, links: [], error: e?.message || 'No answer' }));
   };
   useEffect(load, [url]);
@@ -171,7 +173,7 @@ function DownloadOptions({ url, page, title, comic = false }) {
   const save = async (l) => {
     try {
       if (comic && /^CB[ZR]$/.test(l.type) && canDownloadInBackground()) {
-        await startComicDownload({ url: l.url, name: safeName(l), title });
+        await startComicDownload({ url: l.url, name: safeName(l), title, size: sizeOf(l) });
         toast(`Downloading “${title}” — it goes on Library → Comics (and in Downloads) when it's done`);
       } else await saveToDownloads(l.url, safeName(l), l.type);
     } catch (e) {
@@ -231,6 +233,8 @@ function DownloadOptions({ url, page, title, comic = false }) {
         </p>
       ) : (
         <>
+          {/* What the release is, as its page says: "CBR · 127 MB · English · 2026". */}
+          {(state.details?.line || files[0]?.type) && <p class="dl-details">{[files[0]?.type, state.details?.line].filter(Boolean).join(' · ')}</p>}
           {/* Files that open here first; mirror pages (open in the browser) folded away. */}
           {files.length > 0 && <ul class="dl-option-list">{files.map(row)}</ul>}
           {!files.length && <p class="muted small">No file the app can open — these open in the browser:</p>}
@@ -894,7 +898,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           // A comic's cover (from its source), in place of the format badge.
           <img class="src-cover" src={r.cover} alt="" loading="lazy" referrerpolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
         ) : (
-          <span class="src-fmt">{formatOf(r) || <Icon name={isEbookResult(r) || ebook ? 'book' : 'headphones'} size={18} />}</span>
+          <span class="src-fmt">{formatOf(r) || <Icon name={r.contentType === 'comic' ? 'comic' : isEbookResult(r) || ebook ? 'book' : 'headphones'} size={18} />}</span>
         )}
         <div class="src-names">
           {/* Comics keep their brackets: "One Piece (Color)" and "One Piece" are different series. */}

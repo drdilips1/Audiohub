@@ -1,6 +1,6 @@
 // Download options for a comic release (GetComics through a source addon's server).
 import { describe, it, expect } from 'vitest';
-import { downloadLinks } from '../src/lib/comiclinks.js';
+import { downloadLinks, releaseDetails } from '../src/lib/comiclinks.js';
 
 describe('downloadLinks', () => {
   it('reads the Audiohub Comics worker answer (GetComics): links with label, host, url, direct_file', () => {
@@ -17,8 +17,8 @@ describe('downloadLinks', () => {
       { name: 'Mediafire', link: 'https://www.mediafire.com/file/abc/Batman.cbr/file', host: 'Mediafire' },
     ] });
     expect(got).toEqual([
-      { url: 'https://cdn.example.org/Batman%20001.cbz', label: 'Main server', host: 'cdn.example.org', type: 'CBZ', direct: true },
-      { url: 'https://www.mediafire.com/file/abc/Batman.cbr/file', label: 'Mediafire', host: 'Mediafire', type: '', direct: false },
+      { url: 'https://cdn.example.org/Batman%20001.cbz', label: 'Main server', host: 'cdn.example.org', type: 'CBZ', size: 0, direct: true },
+      { url: 'https://www.mediafire.com/file/abc/Batman.cbr/file', label: 'Mediafire', host: 'Mediafire', type: '', size: 0, direct: false },
     ]);
   });
   it('a plain array of addresses, relative ones against the server, no duplicates', () => {
@@ -48,5 +48,12 @@ describe('downloadLinks', () => {
       'https://worker.example/'
     );
     expect(links.map((l) => l.label)).toEqual(['Download Now', 'MEGA']);
+  });
+
+  it('reads the release details and each file size', () => {
+    const data = { details: { language: 'English', year: '2026', size: '127 MB', size_bytes: 133169152 }, links: [{ label: 'Download Now', url: 'https://x.example/a.cbr', size_bytes: 133169152 }] };
+    expect(releaseDetails(data)).toEqual({ line: '127 MB · English · 2026', sizeBytes: 133169152 });
+    expect(downloadLinks(data)[0].size).toBe(133169152);
+    expect(releaseDetails({})).toEqual({ line: '', sizeBytes: 0 });
   });
 });

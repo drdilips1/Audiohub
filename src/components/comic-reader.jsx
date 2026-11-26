@@ -110,7 +110,7 @@ function ComicView({ book, startChapter = '', onReplace }) {
       ? pagesOf(chapter.pagesUrl)
       : book.ebookFormat === 'PAGES'
         ? pagesOf(book.ebookUrl)
-        : loadCloudEbook(book, { signal: ctrl.current.signal, onProgress: (received, total) => alive && setGot({ received, total }) });
+        : loadCloudEbook(book, { signal: ctrl.current.signal, onProgress: (received, total) => alive && setGot({ received, total: total || book.ebookFile?.size || 0 }) });
     let mine = [];
     load
       .then((d) => {
@@ -158,8 +158,8 @@ function ComicView({ book, startChapter = '', onReplace }) {
     const going = runningFor(book.ebookUrl);
     if (going) unfollow = follow(going, onChange);
     else
-      startComicDownload({ url: book.ebookUrl, name: book.ebookName || `${book.title}.cbz`, title: book.title }, onChange)
-        .then((id) => (unfollow = follow(id, () => {})))
+      startComicDownload({ url: book.ebookUrl, name: book.ebookName || `${book.title}.cbz`, title: book.title, size: book.ebookFile?.size || 0 })
+        .then((id) => alive && (unfollow = follow(id, onChange)))
         .catch((e) => alive && (setHandoff('failed'), setError(`Couldn't start the download: ${e.message || e}`)));
     return () => {
       alive = false;

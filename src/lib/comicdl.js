@@ -17,10 +17,10 @@ const listeners = new Map(); // id -> Set(fn({ status, bytes, total, book, error
 let timer = null;
 
 /** Start a download. Resolves its id; `onChange` gets progress, then { status: 'done', book } or an error. */
-export async function startComicDownload({ url, name, title }, onChange) {
+export async function startComicDownload({ url, name, title, size = 0 }, onChange) {
   const fmt = (/\.([a-z0-9]+)$/i.exec(name)?.[1] || '').toUpperCase();
   const { id } = await Web.saveToDownloads({ url, name, mime: MIMES[fmt] || 'application/octet-stream' });
-  pending.set((all) => ({ ...all, [id]: { url, name, title, at: Date.now() } }));
+  pending.set((all) => ({ ...all, [id]: { url, name, title, size, at: Date.now() } }));
   if (onChange) follow(id, onChange);
   watch();
   return id;
@@ -28,6 +28,7 @@ export async function startComicDownload({ url, name, title }, onChange) {
 
 /** Follow a download (the reader page while it's open). Returns a function that stops following. */
 export function follow(id, fn) {
+  id = String(id); // the same key as the kept list (the phone's downloader gives a number)
   if (!listeners.has(id)) listeners.set(id, new Set());
   listeners.get(id).add(fn);
   return () => listeners.get(id)?.delete(fn);
@@ -36,7 +37,7 @@ export function follow(id, fn) {
 /** The download already going for this file, if any (reopening the page doesn't start another). */
 export const runningFor = (url) => Object.entries(pending.get()).find(([, d]) => d.url === url)?.[0] || null;
 
-const tell = (id, msg) => listeners.get(id)?.forEach((fn) => fn(msg));
+const tell = (id, msg) => listeners.get(String(id))?.forEach((fn) => fn(msg));
 
 async function check() {
   const all = pending.get();
@@ -51,7 +52,8 @@ async function check() {
       st = { status: 'failed', reason: 0 };
     }
     if (st.status === 'running' || st.status === 'paused') {
-      tell(id, { status: 'running', bytes: Number(st.bytes) || 0, total: Number(st.total) > 0 ? Number(st.total) : 0 });
+      // The server often doesn't say the size: the release's own ("Size : 127 MB") is used then.
+      tell(id, { status: 'running', bytes: Number(st.bytes) || 0, total: Number(st.total) > 0 ? Number(st.total) : Number(d.size) || 0 });
       continue;
     }
     pending.set((p) => {
@@ -70,7 +72,7 @@ async function check() {
       const added = await importDownload(Number(id), d.name);
       const book = added && { ...added, title: d.title || added.title, comic: true };
       tell(id, { status: 'done', book });
-      if (!listeners.get(id)?.size) toast(`“${d.title}” is ready — Library → Comics`);
+      if (!listeners.get(String(id))?.size) toast(`“${d.title}” is ready — Library → Comics`);
     } catch (e) {
       tell(id, { status: 'failed', error: e.message });
       toast(`“${d.title}” downloaded, but couldn't be added: ${e.message}`);
