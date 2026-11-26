@@ -55,6 +55,7 @@ import { downloadLinks, releaseDetails } from '../lib/comiclinks.js';
 import { accessInfo, webSearches, issueList, seriesBook, comicPage } from '../lib/comics.js';
 import { startComicDownload, canDownloadInBackground } from '../lib/comicdl.js';
 import { getJson } from '../lib/http.js';
+import { appMagnet, offerTorrentApp } from '../lib/magnet.js';
 
 /**
  * A series' issues (from the addon's own server), newest first. Each opens in the site's own
@@ -906,6 +907,31 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
     }
   };
 
+  // No TorBox / Real-Debrid and no home server: hand the torrent to a torrent app on the phone
+  // (LibreTorrent, Flud…). Android shows its "Open with" list; iPhone can't, so the link is copied.
+  const torrentApp = offerTorrentApp({ hasMagnet, providers, home });
+  const openTorrentApp = async () => {
+    const link = appMagnet({ magnet: r.magnet, hash: r.hash, name: r.title });
+    if (!link) return toast('This result has no magnet link to open');
+    const copy = (msg) =>
+      (navigator.clipboard?.writeText(link) || Promise.reject()).then(
+        () => toast(msg),
+        () => toast("Couldn't copy the magnet link")
+      );
+    if (Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('InkwellWeb')) {
+      try {
+        await WebPlugin.openExternal({ url: link });
+      } catch {
+        copy('No torrent app on this phone — the magnet link is copied. Install one (e.g. LibreTorrent) and paste it there.');
+      }
+      return;
+    }
+    if (Capacitor.isNativePlatform()) return copy('Magnet link copied — paste it into your torrent app');
+    // Web: the browser offers the torrent app that handles magnet links (if there is one); copied too.
+    copy('Opening your torrent app — the magnet link is copied too, in case nothing opens');
+    window.location.href = link;
+  };
+
   return (
     <div class={'src-row' + (ready ? ' is-ready' : '') + (dead ? ' is-dead' : '') + (isEbookResult(r) || ebook ? ' is-ebook' : '')}>
       <div class="src-top">
@@ -987,6 +1013,18 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
               {busy === 'home' ? <span class="spinner small" /> : <Icon name={sentHome ? 'check' : 'plus'} size={15} />}
             </button>
           )}
+        </div>
+      )}
+      {torrentApp && (
+        <div class="src-services svc-row">
+          <button class="svc-chip" onClick={openTorrentApp} aria-label="Open in your torrent app">
+            <i class="svc-dot" />
+            <span>
+              <b>Torrent app</b>
+              <small>{Capacitor.getPlatform() === 'ios' ? 'copy magnet' : 'open in your app'}</small>
+            </span>
+            <Icon name="external" size={15} />
+          </button>
         </div>
       )}
       {downloading && !status && !waiting && <Progress text={`Downloading in your ${LABEL[downloading[0]]}`} pct={downloading[1].progress} />}

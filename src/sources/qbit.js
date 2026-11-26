@@ -9,6 +9,7 @@ import { readTorrent } from '../lib/torrentfile.js';
 import * as absSrc from './audiobookshelf.js';
 import { words, matches, mainTitle } from '../lib/match.js';
 import { infoHash, magnetFor, torboxLibrary, realdebridLibrary, tbConnected, rdConnected, hasAudio, forget as forgetCloud } from './debrid.js';
+import { withTrackers, TRACKERS } from '../lib/magnet.js';
 
 export const qbit = persisted('qbit', { url: '', lanUrl: '', username: '', password: '', apiKey: '', savePath: '', ebookPath: '', category: 'audiobooks', auto: false });
 
@@ -152,27 +153,8 @@ function multipart(fields) {
   return { body, contentType: `multipart/form-data; boundary=${boundary}` };
 }
 
-// Well-known public trackers. A magnet with only an info-hash makes qBittorrent
-// hunt for peers through DHT alone, which often leaves it stuck at
-// "Downloading metadata"; trackers let it find peers straight away.
-const TRACKERS = [
-  'udp://tracker.opentrackr.org:1337/announce',
-  'udp://open.stealth.si:80/announce',
-  'udp://tracker.torrent.eu.org:451/announce',
-  'udp://exodus.desync.com:6969/announce',
-  'udp://open.demonii.com:1337/announce',
-  'udp://explodie.org:6969/announce',
-  'udp://tracker.dler.org:6969/announce',
-  'udp://tracker.openbittorrent.com:6969/announce',
-  'udp://tracker.tiny-vps.com:6969/announce',
-  'https://tracker.tamersunion.org:443/announce',
-  'http://tracker.opentrackr.org:1337/announce',
-];
-export function withTrackers(magnet) {
-  const have = new Set([...String(magnet).matchAll(/[?&]tr=([^&]+)/g)].map((m) => decodeURIComponent(m[1])));
-  const extra = TRACKERS.filter((t) => !have.has(t)).map((t) => '&tr=' + encodeURIComponent(t)).join('');
-  return magnet + extra;
-}
+// Public trackers added to bare magnet links: see lib/magnet.js.
+export { withTrackers };
 
 const AUDIO_NAME = /\b(m4b|m4a|mp3|flac|aac|opus|audiobook|audio ?book|unabridged|narrated)\b/i;
 const EBOOK_NAME = /\b(epub|pdf|mobi|azw3?|ebook|e-book)\b/i;

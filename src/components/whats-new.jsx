@@ -7,10 +7,16 @@ import { persisted, useStore } from '../lib/store.js';
 import { useBackClose } from '../lib/nav.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026h';
+const EDITION = 'nov-2026i';
 const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
+  {
+    icon: 'download',
+    title: 'No TorBox? Use your torrent app',
+    bold: 'On a result: the Torrent app button.',
+    text: 'With no TorBox, Real-Debrid or home server set up, AudiobookBay and other torrent results can go to a torrent app on your phone (LibreTorrent, Flud…). On iPhone the magnet link is copied for you to paste. Also: with "Show music too" off, songs in your cloud now leave the Home banner straight away, lossless (FLAC) songs included.',
+  },
   {
     icon: 'comic',
     title: 'The comic reader grows up',
