@@ -41,6 +41,7 @@ async function saveToDownloads(link, name, format) {
 import { shareEbook } from '../lib/kindle.js';
 import { downloadLinks } from '../lib/comiclinks.js';
 import { accessInfo, webSearches, issueList, seriesBook } from '../lib/comics.js';
+import { startComicDownload, canDownloadInBackground } from '../lib/comicdl.js';
 import { getJson } from '../lib/http.js';
 
 /**
@@ -157,6 +158,7 @@ function DownloadOptions({ url, page, title, comic = false }) {
   const read = (l) =>
     nav.push('reader', { book: directReaderBook({ link: l.url, title, contentType: comic ? 'comic' : '' }, { name: safeName(l), format: l.type, size: 0, resolve: async () => l.url }, null) });
   const [state, setState] = useState({ busy: true, links: [], error: '' });
+  const [showPages, setShowPages] = useState(false);
   const load = () => {
     setState({ busy: true, links: [], error: '' });
     getJson(url, { fresh: true, timeout: 30000 })
@@ -165,6 +167,44 @@ function DownloadOptions({ url, page, title, comic = false }) {
   };
   useEffect(load, [url]);
   const safeName = (l) => `${String(title || 'Comic').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 90)}${l.type ? `.${l.type.toLowerCase()}` : ''}`;
+  // Save: a comic goes to Downloads in the background and onto Library → Comics by itself (Android).
+  const save = async (l) => {
+    try {
+      if (comic && /^CB[ZR]$/.test(l.type) && canDownloadInBackground()) {
+        await startComicDownload({ url: l.url, name: safeName(l), title });
+        toast(`Downloading “${title}” — it goes on Library → Comics (and in Downloads) when it's done`);
+      } else await saveToDownloads(l.url, safeName(l), l.type);
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+  const files = state.links.filter((l) => l.direct);
+  const pages = state.links.filter((l) => !l.direct);
+  const row = (l) => (
+    <li key={l.url}>
+      <span>
+        <b>{l.label}</b>
+        <small>
+          {l.host}
+          {l.type ? ` · ${l.type}` : ''}
+          {l.direct ? '' : ' · opens in the browser'}
+        </small>
+      </span>
+      {l.direct && /^(CBZ|CBR|PDF|EPUB)$/.test(l.type) && (
+        <button class="pill small" onClick={() => read(l)} aria-label={`Read ${l.label} in the app`}>
+          <Icon name="book" size={14} /> Read
+        </button>
+      )}
+      {l.direct && (
+        <button class="pill small ghost" onClick={() => save(l)}>
+          <Icon name="download" size={14} /> Save
+        </button>
+      )}
+      <button class="pill small ghost" onClick={() => openExternal(l.url)} aria-label={`Open ${l.label} in the browser`}>
+        <Icon name="external" size={14} />
+      </button>
+    </li>
+  );
   return (
     <div class="dl-options">
       {state.busy ? (
@@ -190,33 +230,19 @@ function DownloadOptions({ url, page, title, comic = false }) {
           </button>
         </p>
       ) : (
-        <ul class="dl-option-list">
-          {state.links.map((l) => (
-            <li key={l.url}>
-              <span>
-                <b>{l.label}</b>
-                <small>
-                  {l.host}
-                  {l.type ? ` · ${l.type}` : ''}
-                  {l.direct ? '' : ' · opens in the browser'}
-                </small>
-              </span>
-              {l.direct && /^(CBZ|CBR|PDF|EPUB)$/.test(l.type) && (
-                <button class="pill small" onClick={() => read(l)} aria-label={`Read ${l.label} in the app`}>
-                  <Icon name="book" size={14} /> Read
-                </button>
-              )}
-              {l.direct && (
-                <button class="pill small ghost" onClick={() => saveToDownloads(l.url, safeName(l), l.type).catch((e) => toast(e.message))}>
-                  <Icon name="download" size={14} /> Save
-                </button>
-              )}
-              <button class="pill small ghost" onClick={() => openExternal(l.url)} aria-label={`Open ${l.label} in the browser`}>
-                <Icon name="external" size={14} />
+        <>
+          {/* Files that open here first; mirror pages (open in the browser) folded away. */}
+          {files.length > 0 && <ul class="dl-option-list">{files.map(row)}</ul>}
+          {!files.length && <p class="muted small">No file the app can open — these open in the browser:</p>}
+          {pages.length > 0 &&
+            (files.length && !showPages ? (
+              <button class="link-btn" onClick={() => setShowPages(true)}>
+                Other mirrors ({pages.length}) — open in the browser
               </button>
-            </li>
-          ))}
-        </ul>
+            ) : (
+              <ul class="dl-option-list">{pages.map(row)}</ul>
+            ))}
+        </>
       )}
     </div>
   );

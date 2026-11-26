@@ -5,19 +5,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { nav, useBackClose } from '../lib/nav.js';
-import { loadCloudEbook } from '../lib/epub.js';
+import { loadCloudEbook, savedEbooks } from '../lib/epub.js';
 import { progress, summarize, persisted, useStore } from '../lib/store.js';
 import { turnPage, resumePage, pageList, issueList, seriesBook, chapterIndex, seriesPercent } from '../lib/comics.js';
 import { keptChapter, keepChapter, forgetChapter, keptChapters, canKeepChapters, seriesList } from '../lib/chapters.js';
 import { getJson } from '../lib/http.js';
 import { fmtSize } from '../sources/sourceaddons.js';
 import { openExternal } from '../sources/summaries.js';
-import { Capacitor, registerPlugin } from '@capacitor/core';
-
-const WebPlugin = registerPlugin('InkwellWeb');
-// Android: a file its site won't give the app is fetched by the phone's own downloader instead.
-const canHandOff = Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('InkwellWeb');
-const MIMES = { CBZ: 'application/vnd.comicbook+zip', PDF: 'application/pdf', EPUB: 'application/epub+zip' };
+import { startComicDownload, follow, runningFor, canDownloadInBackground } from '../lib/comicdl.js';
 
 const look = persisted('comicLook', { bright: 1 });
 
@@ -99,9 +94,13 @@ function ComicView({ book, startChapter = '', onReplace }) {
       return { comic: true, pages, urls: [] };
     });
 
+  // A comic file from a source on Android, not on the phone yet: downloaded in the background (below).
+  const background =
+    canDownloadInBackground() && !book.uid.startsWith('loc:') && !isSeries && /^https?:/i.test(book.ebookUrl || '') && /^CB[ZR]$/.test(book.ebookFormat || '') && !savedEbooks.get()[book.uid];
+
   // Download (with progress and Cancel) or open the copy kept on the phone.
   useEffect(() => {
-    if (isSeries && !chapter) return;
+    if ((isSeries && !chapter) || background) return;
     let alive = true;
     ctrl.current = new AbortController();
     setError('');
@@ -138,35 +137,35 @@ function ComicView({ book, startChapter = '', onReplace }) {
   // notifications), then it's added to the app and opened here.
   const [handoff, setHandoff] = useState(''); // '' | 'running' | 'failed'
   const refusedNow = /HTTP (401|403|429)|web page/i.test(error);
+  // A comic file from a source (Android): the phone's own downloader gets it, so it keeps going when
+  // you leave this page; it's added to Library → Comics by itself and opens here if you're still
+  // here. Also used when a site refuses the app (GetComics' file server answers 403).
   useEffect(() => {
-    if (!refusedNow || handoff || !canHandOff || !/^https?:/i.test(book.ebookUrl || '')) return;
+    if (!(background || refusedNow) || handoff || !canDownloadInBackground() || !/^https?:/i.test(book.ebookUrl || '')) return;
     let alive = true;
     setHandoff('running');
     setGot(null);
-    (async () => {
-      try {
-        const name = book.ebookName || `${book.title}.cbz`;
-        const fmt = (/\.([a-z0-9]+)$/i.exec(name)?.[1] || 'cbz').toUpperCase();
-        const { id } = await WebPlugin.saveToDownloads({ url: book.ebookUrl, name, mime: MIMES[fmt] || 'application/octet-stream' });
-        for (;;) {
-          await new Promise((r) => setTimeout(r, 800));
-          if (!alive) return;
-          const st = await WebPlugin.downloadState({ id });
-          setGot({ received: Number(st.bytes) || 0, total: Number(st.total) > 0 ? Number(st.total) : 0 });
-          if (st.status === 'failed') throw new Error(st.reason >= 400 && st.reason < 600 ? `the site refused it too (HTTP ${st.reason})` : 'the download stopped');
-          if (st.status === 'done') break;
-        }
-        const { importDownload } = await import('../sources/local.js');
-        const added = await importDownload(id, name);
-        if (alive && added) onReplace({ ...added, title: book.title, comic: true });
-      } catch (e) {
-        if (!alive) return;
+    const onChange = (m) => {
+      if (!alive) return;
+      if (m.status === 'running') setGot({ received: m.bytes, total: m.total });
+      else if (m.status === 'done' && m.book) onReplace(m.book);
+      else if (m.status === 'failed') {
         setHandoff('failed');
-        setError(`Couldn't get it with the phone's downloads either: ${e.message || e}`);
+        setError(`Couldn't download it: ${m.error}`);
       }
-    })();
-    return () => (alive = false);
-  }, [refusedNow]);
+    };
+    let unfollow = () => {};
+    const going = runningFor(book.ebookUrl);
+    if (going) unfollow = follow(going, onChange);
+    else
+      startComicDownload({ url: book.ebookUrl, name: book.ebookName || `${book.title}.cbz`, title: book.title }, onChange)
+        .then((id) => (unfollow = follow(id, () => {})))
+        .catch((e) => alive && (setHandoff('failed'), setError(`Couldn't start the download: ${e.message || e}`)));
+    return () => {
+      alive = false;
+      unfollow();
+    };
+  }, [refusedNow, background]);
 
   const total = doc?.pages.length || 0;
   // Chapters of a series: on into the next one, back into the previous (the list is newest first).
@@ -337,7 +336,7 @@ function ComicView({ book, startChapter = '', onReplace }) {
                 </div>
               )}
               <p class="muted small">
-                Its site only gives the file to a downloader, so the phone's downloads are getting it (also in your notifications). It opens here when it's done, and stays in Library → Comics.
+                The phone's downloads are getting it (also in your notifications), so it keeps going if you leave. It opens here when it's done, and goes on your Comics shelf in Library either way.
               </p>
             </>
           ) : error ? (

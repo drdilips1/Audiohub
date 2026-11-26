@@ -31,4 +31,22 @@ describe('downloadLinks', () => {
     expect(downloadLinks({ error: 'not found' })).toEqual([]);
     expect(downloadLinks(null)).toEqual([]);
   });
+
+  it('leaves out what is not a download: the how-to guide, reader apps, related articles', () => {
+    const links = downloadLinks(
+      {
+        links: [
+          { label: 'Download Now', url: 'https://getcomics.org/dls/abc', direct_file: true },
+          { label: 'How To Download', url: 'https://getcomics.org/how-to-download/' },
+          { label: 'YAC Reader', url: 'https://www.yacreader.com/' },
+          { label: 'ComicRack', url: 'https://comicrack.cyolito.com/' },
+          { label: '7-Zip', url: 'https://www.7-zip.org/' },
+          { label: 'Related Article DC Comics Katana #1 – 10 (2013) Read …', url: 'https://getcomics.org/dc/katana-1-10-2013/' },
+          { label: 'MEGA', url: 'https://mega.nz/file/x' },
+        ],
+      },
+      'https://worker.example/'
+    );
+    expect(links.map((l) => l.label)).toEqual(['Download Now', 'MEGA']);
+  });
 });
