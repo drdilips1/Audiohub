@@ -40,7 +40,7 @@ async function saveToDownloads(link, name, format) {
 }
 import { shareEbook } from '../lib/kindle.js';
 import { downloadLinks, releaseDetails } from '../lib/comiclinks.js';
-import { accessInfo, webSearches, issueList, seriesBook } from '../lib/comics.js';
+import { accessInfo, webSearches, issueList, seriesBook, comicPage } from '../lib/comics.js';
 import { startComicDownload, canDownloadInBackground } from '../lib/comicdl.js';
 import { getJson } from '../lib/http.js';
 
@@ -896,13 +896,28 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
       <div class="src-top">
         {r.cover ? (
           // A comic's cover (from its source), in place of the format badge.
-          <img class="src-cover" src={r.cover} alt="" loading="lazy" referrerpolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+          <img
+            class="src-cover"
+            src={r.cover}
+            alt=""
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+            onClick={r.contentType === 'comic' ? () => nav.push('book', { book: comicPage(r) }) : undefined}
+          />
         ) : (
           <span class="src-fmt">{formatOf(r) || <Icon name={r.contentType === 'comic' ? 'comic' : isEbookResult(r) || ebook ? 'book' : 'headphones'} size={18} />}</span>
         )}
         <div class="src-names">
           {/* Comics keep their brackets: "One Piece (Color)" and "One Piece" are different series. */}
-          <div class="src-title">{r.contentType === 'comic' ? r.title : prettyName(r.title)}</div>
+          {r.contentType === 'comic' ? (
+            // A comic's own page (cover, details, where to get it): tap its title or cover.
+            <button class="src-title link-title" onClick={() => nav.push('book', { book: comicPage(r) })}>
+              {r.title}
+            </button>
+          ) : (
+            <div class="src-title">{prettyName(r.title)}</div>
+          )}
           {(r.author || r.narrator || r.publisher) && (
             <div class="src-sub">
               {r.author || r.publisher}

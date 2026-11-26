@@ -25,7 +25,8 @@ export function Cover({ book, class: cls = '', eager }) {
   const [tall, setTall] = useState(false);
   // A cover you chose (your own picture, or one picked in "Find cover") is never swapped.
   const chosen = /^data:/.test(book?.cover || '') || !!(book?.uid && fixFor(book.uid)?.cover && fixFor(book.uid).cover === book.cover);
-  const square = useSquareCover(book?.kind === 'text' || chosen ? null : book, tall);
+  // Ebooks and comics keep their own (tall) cover: a comic has no square audiobook cover to swap in.
+  const square = useSquareCover(book?.kind === 'text' || book?.comic || chosen ? null : book, tall);
   const { src, failed: proxyFailed } = useImage(square || cardCover(book?.cover || ''));
   // A tall (or wide) cover is shown whole — not cropped to the square — on a blur of itself.
   const [ratio, setRatio] = useState(0);
@@ -38,7 +39,13 @@ export function Cover({ book, class: cls = '', eager }) {
   const hue = hashHue(book?.title || '');
   const [frame, setFrame] = useState(null);
   // A different book (or picture) here: start over (tall/whole, the trimmed frame).
-  useEffect(() => (setTall(false), setRatio(0)), [book?.uid]);
+  const imgRef = useRef(null);
+  useEffect(() => {
+    setTall(false);
+    // A cover already loaded (cached: just seen in a list) has reported its shape before this ran — read it again.
+    const im = imgRef.current;
+    setRatio(im?.complete && im.naturalWidth > 10 ? im.naturalWidth / im.naturalHeight : 0);
+  }, [book?.uid]);
   useEffect(() => {
     setFrame(null);
     if (!src) return;
@@ -46,7 +53,11 @@ export function Cover({ book, class: cls = '', eager }) {
     coverFrame(src).then((f) => alive && setFrame(f));
     return () => (alive = false);
   }, [src]);
-  const whole = frame ? frameTall(frame) : ratio > 0 && (ratio < 0.88 || ratio > 1.14);
+  // A picture that is itself tall or wide (a comic's or print book's cover) is shown whole. The frame
+  // (the trimmed real cover inside a picture) is measured in parts of the picture, so it only tells
+  // tall from square for square pictures — a full tall cover measured 1 × 1 and was cropped.
+  const shaped = ratio > 0 && (ratio < 0.88 || ratio > 1.14);
+  const whole = shaped || (frame ? frameTall(frame) : false);
   useEffect(() => {
     if (whole && !square) setTall(true);
   }, [whole, square]);
@@ -58,11 +69,12 @@ export function Cover({ book, class: cls = '', eager }) {
       </div>
       {!failed && src && (
         <img
+          ref={imgRef}
           src={src}
           alt=""
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          style={frameStyle(frame)}
+          style={shaped ? undefined : frameStyle(frame)}
           onError={() => (setFailed(true), !square && coverFailed(book?.cover))}
           onLoad={(e) => {
             // Open Library returns a 1x1 gif for missing covers.

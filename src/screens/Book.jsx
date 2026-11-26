@@ -88,7 +88,8 @@ export function Book({ book: initial }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(false);
-  const gr = useGoodreads(book);
+  // A comic's page: no Goodreads / Audible lookups (they'd find a novel or an audiobook of the name).
+  const gr = useGoodreads(initial.comic ? null : book);
   const [editions, setEditions] = useState(null);
   const allProgress = useStore(progress);
   const ps = usePlayerBasics();
@@ -115,7 +116,9 @@ export function Book({ book: initial }) {
       })
       .catch((e) => alive && setError(e.message))
       .finally(() => alive && setLoading(false));
-    if (initial.kind === "discover")
+    // A comic: its sources below are the editions (no audiobook servers or cloud for comics).
+    if (initial.kind === "discover" && initial.comic) setEditions({ server: [], cloud: [], addons: [], audio: [], text: [], searched: [] });
+    else if (initial.kind === "discover")
       findEditions(initial).then((e) => alive && setEditions(e));
     if (hc.connected())
       hc.knownStatus(initial)
@@ -245,7 +248,7 @@ export function Book({ book: initial }) {
                 ?.scrollIntoView({ behavior: "smooth", block: "start" })
             }
           >
-            <Icon name="headphones" size={18} /> Where to get it
+            <Icon name={book.comic ? "comic" : "headphones"} size={18} /> Where to get it
           </button>
         )}
         {canListen && (
@@ -537,7 +540,7 @@ export function Book({ book: initial }) {
       )}
       {book.kind === "discover" && (
         <section class="pad" id="where-to-get">
-          <h3 class="section-label">Where to listen or read</h3>
+          <h3 class="section-label">{book.comic ? "Where to read it" : "Where to listen or read"}</h3>
           {!editions ? (
             <p class="muted">
               Searching your server, cloud, addons and free sources…
@@ -584,7 +587,7 @@ export function Book({ book: initial }) {
           </section>
         )}
       {/* Usenet: Easynews and your indexers (Settings → Usenet). */}
-      {(book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && OTHER_SOURCES.has(book.source))) && !loading && (
+      {(book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && OTHER_SOURCES.has(book.source))) && !loading && !book.comic && (
         <section class="pad">
           <UsenetResults title={srcTitle} author={srcAuthor} book={book} />
         </section>
@@ -930,12 +933,13 @@ function HeroPills({ book }) {
 }
 
 function HeroFacts({ book, tracks }) {
-  const { goodreads, audible } = useRatings(book);
+  const { goodreads, audible } = useRatings(book.comic ? null : book);
   // When the lookups don't answer (busy, offline): the book's own catalogue stars (Audible results carry them).
   const own = !goodreads && !audible && book.rating > 0 ? { rating: Number(book.rating), count: Number(book.ratings) || 0 } : null;
   const kind = book.source === "pod" ? "Podcast" : isComicBook(book, savedEbooks.get()) ? (book.direction === "rtl" ? "Manga" : "Comic") : book.kind === "text" ? "Ebook" : "Audiobook";
   const facts = [
     kind,
+    book.comic && book.size > 0 && `${Math.round(book.size / 1048576)} MB`,
     book.duration > 0 && fmtDuration(book.duration),
     tracks.length > 1 && `${tracks.length} parts`,
     book.series && String(book.series).slice(0, 40),

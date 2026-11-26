@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { seriesBook, chapterIndex, seriesPercent, pageList, isComicBook, comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
+import { comicPage, seriesBook, chapterIndex, seriesPercent, pageList, isComicBook, comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
 
 describe('comicPages', () => {
   it('orders pages like a person would and skips Mac leftovers', () => {
@@ -126,5 +126,14 @@ describe('a series as one book', () => {
     expect(seriesPercent(2, 3, 0, 10)).toBe(0);
     expect(seriesPercent(1, 3, 0, 10)).toBeCloseTo(1 / 3);
     expect(seriesPercent(0, 3, 9, 10)).toBe(1);
+  });
+});
+
+describe('comicPage', () => {
+  it('makes a comic result a page of its own, the same each time', () => {
+    const r = { link: 'https://getcomics.org/dc/batman-2026-annual-1-2026/', title: 'Batman 2026 Annual #1 (2026)', publisher: 'DC', cover: 'https://x/c.jpg', year: '2026', blurb: 'The Minotaur…', size: 133169152 };
+    const p = comicPage(r);
+    expect(p).toMatchObject({ kind: 'discover', comic: true, title: r.title, author: 'DC', cover: r.cover, year: '2026', description: 'The Minotaur…', size: 133169152 });
+    expect(p.uid).toBe(comicPage({ ...r, title: 'other' }).uid);
   });
 });

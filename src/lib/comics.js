@@ -166,3 +166,24 @@ export function seriesPercent(index, total, page = 0, pages = 1) {
   const done = total - 1 - index; // chapters before this one
   return Math.min(Math.max((done + (pages > 1 ? page / (pages - 1) : 1)) / total, 0), 1);
 }
+
+/**
+ * A comic search result as a page of its own (the book page): big cover, title, publisher,
+ * year, size, blurb, and below it where to get it (the comic's sources and download options).
+ */
+export function comicPage(r) {
+  return {
+    uid: `cmx:${idOf(r.link || r.title || '')}`,
+    source: 'cmx',
+    kind: 'discover',
+    comic: true,
+    title: String(r.title || 'Comic'),
+    author: r.author || r.publisher || '',
+    cover: r.cover || '',
+    year: r.year || '',
+    description: r.blurb || '',
+    size: r.size || 0,
+    publisher: r.publisher || '',
+    provider: r.provider || '',
+  };
+}
