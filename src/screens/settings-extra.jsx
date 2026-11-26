@@ -227,7 +227,8 @@ function SystemVoices() {
         </select>
       </div>
       <div class="set-row column">
-        <b>Voice</b>
+        {/* How many there are: the list is in the box below (tap it). */}
+        <b>Voice{vs?.voices?.length ? ` · ${vs.voices.length} to choose from (tap the box)` : ''}</b>
         <div class="btn-row">
           <select value={c.voice} onChange={(e) => ttsCfg.patch({ voice: e.currentTarget.value })} disabled={!vs}>
             <option value="">{vs ? 'Engine default' : 'Loading voices…'}</option>
@@ -482,7 +483,7 @@ export function VoicesCard() {
   return (
     <>
       <p class="muted pad-s">
-        Voices that read your ebooks aloud. Tap <b>Listen</b> on an ebook to use them; on Android reading keeps going with the screen off.
+        Voices that read your ebooks aloud. Tap <b>Listen</b> on an ebook: it plays like an audiobook, and keeps going with the screen off.
       </p>
       {builtinAvailable && (
         <div class="segmented tight">
