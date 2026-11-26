@@ -187,3 +187,55 @@ export function comicPage(r) {
     provider: r.provider || '',
   };
 }
+
+/**
+ * Where a comic sits on the Comics shelf: 'hold' (you paused it), 'completed', 'reading' (started),
+ * 'plan' (saved for later, not started) — or '' for none of those. `mark` is its saved progress.
+ */
+export function shelfStatus({ mark, later = false, status = '' } = {}) {
+  if (status === 'hold') return 'hold';
+  if (status === 'completed' || mark?.finished) return 'completed';
+  if (mark && (mark.comicPage > 0 || mark.comicChapter || mark.percent > 0)) return 'reading';
+  if (later || mark) return later ? 'plan' : 'reading';
+  return '';
+}
+
+/**
+ * Double-page spreads (tablet / phone sideways): the cover alone, then pairs 1–2, 3–4…
+ * spreadStart: the first page of the spread a page is in. turnSpread: the spread after a tap or
+ * swipe ('left' / 'right'; right to left for manga), or -1 past either end (the next or last chapter).
+ */
+export const spreadStart = (page) => (page <= 0 ? 0 : page % 2 === 1 ? page : page - 1);
+export function turnSpread(page, total, side, rtl = false) {
+  const start = spreadStart(page);
+  const forward = rtl ? side === 'left' : side === 'right';
+  const next = forward ? (start === 0 ? 1 : start + 2) : start <= 1 ? 0 : start - 2;
+  if (forward && next > total - 1) return -1;
+  if (!forward && start === 0) return -1;
+  return next;
+}
+
+const KIND_ASK = {
+  translate: 'Translate every speech bubble and caption on this comic page into English, panel by panel in reading order ("Panel 1 — …"). Keep names as they are. If it is already in English, say so in one line and explain any slang.',
+  explain: 'Explain what is happening on this comic page in 3–5 short sentences: the scene, who is doing what, and anything a reader might miss (a callback, a joke, a visual hint).',
+  who: 'Who are the characters on this comic page? For each one you can name: a line on who they are and their part in the story so far.',
+};
+
+/**
+ * What to ask the AI about the page on screen. Spoiler-safe: only what's on the page and the story
+ * up to where you are (`where`, e.g. "Chapter 43, page 5").
+ */
+export function pagePrompt(kind, { title = '', where = '', question = '' } = {}) {
+  const task = question ? `Answer this about the comic page: ${question}` : KIND_ASK[kind] || KIND_ASK.explain;
+  return `${task}
+
+The comic is "${title}"${where ? `, and the reader is at ${where}` : ''}. Use what is on this page and what happened before it only — never mention events, reveals or characters from later in the story. Plain text, no markdown, under 120 words.`;
+}
+
+/** A spoiler-safe recap of a series up to the chapter you're on. */
+export function recapPrompt({ title = '', upTo = '', notes = [] } = {}) {
+  const seen = notes.filter(Boolean).slice(-8);
+  return `Write "Previously, in ${title}": a recap of the story up to and including ${upTo || 'where the reader is'}, in 4–6 sentences, for someone coming back after a break. Main characters, where things stand, what was about to happen.
+Only events up to ${upTo || 'that point'} — nothing later, no hints about what comes next.${seen.length ? `\nWhat the reader noted while reading:\n- ${seen.join('\n- ')}` : ''}
+If you don't know this series well enough to be accurate, say so in one sentence instead of guessing. Plain text, no markdown.`;
+}

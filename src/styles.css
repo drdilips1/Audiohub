@@ -12880,3 +12880,46 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .dl-details { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .src-blurb { margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .link-title { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .src-cover { cursor: pointer; }
+
+/* Comic reader themes (the page tint is a filter set in comic-reader.jsx) */
+.comic-reader.theme-paper { background: #efe4cf; }
+.comic-reader.theme-sepia { background: #d9c4a2; }
+.comic-reader.theme-gray { background: #1a1a1a; }
+.comic-reader.theme-paper .comic-bar, .comic-reader.theme-sepia .comic-bar { background: #3a2a1c; }
+.comic-reader.theme-paper .comic-foot, .comic-reader.theme-sepia .comic-foot { background: linear-gradient(#3a2a1c00, #3a2a1cee); }
+
+/* Page turns: each new page plays one (forward / back; right-to-left comics mirror it) */
+.comic-page.turn-slide.fwd { animation: comic-in-right .22s ease-out; }
+.comic-page.turn-slide.back { animation: comic-in-left .22s ease-out; }
+.is-rtl .comic-page.turn-slide.fwd { animation-name: comic-in-left; }
+.is-rtl .comic-page.turn-slide.back { animation-name: comic-in-right; }
+.comic-page.turn-fade.fwd, .comic-page.turn-fade.back { animation: comic-fade .24s ease-out; }
+.comic-page.turn-curl.fwd { animation: comic-curl-fwd .38s cubic-bezier(.2,.7,.3,1); transform-origin: left center; }
+.comic-page.turn-curl.back { animation: comic-curl-back .38s cubic-bezier(.2,.7,.3,1); transform-origin: right center; }
+.is-rtl .comic-page.turn-curl.fwd { animation-name: comic-curl-back; transform-origin: right center; }
+.is-rtl .comic-page.turn-curl.back { animation-name: comic-curl-fwd; transform-origin: left center; }
+@keyframes comic-in-right { from { transform: translateX(16%); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes comic-in-left { from { transform: translateX(-16%); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes comic-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes comic-curl-fwd { from { transform: perspective(1400px) rotateY(32deg); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes comic-curl-back { from { transform: perspective(1400px) rotateY(-32deg); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .comic-page { animation: none !important; } }
+
+/* Two pages side by side (tablet / phone sideways); manga: the first page on the right */
+.comic-spread { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; }
+.is-rtl .comic-spread { flex-direction: row-reverse; }
+.comic-spread img { max-width: 50%; max-height: 100%; object-fit: contain; }
+
+/* "This page" and "Previously, in …" */
+.comic-page-sheet .chips, .comic-recap .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.comic-page-sheet .pill { color: #eee; }
+.comic-answer { background: #26262b; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; color: #e8e3da; white-space: pre-wrap; max-height: 40vh; overflow-y: auto; }
+.comic-ask { display: flex; gap: 8px; }
+.comic-ask input { flex: 1; min-width: 0; background: #2a2a2e; border: 0; border-radius: 12px; color: #eee; padding: 10px 12px; font: inherit; font-size: 14px; }
+.comic-sheet { max-height: 86vh; overflow-y: auto; }
+
+/* Comics shelf: statuses and panel memories */
+.comic-memories { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; }
+.comic-memory { flex: none; width: 110px; border: 0; padding: 0; background: none; text-align: left; color: inherit; font: inherit; }
+.comic-memory img { width: 110px; height: 150px; object-fit: cover; border-radius: 10px; display: block; box-shadow: 0 3px 10px #0002; }
+.comic-memory small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -61,6 +61,20 @@ public class MainActivity extends BridgeActivity {
         h.postDelayed(keep, 2000);
     }
 
+    /**
+     * The comic reader asked for the volume buttons: they turn pages instead of changing the
+     * volume (only while a comic is open — see InkwellWebPlugin.volumeKeys).
+     */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        int code = event.getKeyCode();
+        if (InkwellWebPlugin.wantsVolumeKeys() && (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) InkwellWebPlugin.volumeKey(code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ? "next" : "previous");
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
     /** "Play … on AudioYam" from Google Assistant: hand the words to the player. */
     private void voice(Intent intent) {
         if (intent == null || !"android.media.action.MEDIA_PLAY_FROM_SEARCH".equals(intent.getAction())) return;

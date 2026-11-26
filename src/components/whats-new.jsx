@@ -12,6 +12,12 @@ const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
   {
+    icon: 'comic',
+    title: 'The comic reader grows up',
+    bold: 'In a comic: the gear and the ✦ buttons at the top.',
+    text: 'Themes (OLED black, warm paper, sepia, grayscale), page turns that slide, curl or fade, two pages side by side when you turn the phone or use a tablet, the volume buttons to turn pages, and a screen lock. Long-press a page to translate it, have it explained, ask who\'s who (your AI key, nothing from later chapters) or save it as a panel memory. Coming back to a series after a while offers "Previously, in…". The next chapter is ready before you finish this one, and the Comics shelf has Reading, Plan to read, On hold, Completed and ♡ Favourites.',
+  },
+  {
     icon: 'headphones',
     title: 'Better voices on iPhone and iPad',
     bold: 'Settings → Voices.',

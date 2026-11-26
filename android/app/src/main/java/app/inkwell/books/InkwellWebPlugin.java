@@ -26,6 +26,36 @@ public class InkwellWebPlugin extends Plugin {
         instance = this;
     }
 
+    // The comic reader's volume buttons: on while a comic is open and the setting is on.
+    private static volatile boolean volumeKeys = false;
+    static boolean wantsVolumeKeys() {
+        return volumeKeys;
+    }
+    static void volumeKey(String dir) {
+        if (instance == null) return;
+        JSObject o = new JSObject();
+        o.put("dir", dir);
+        instance.notifyListeners("volumeKey", o);
+    }
+
+    /** Volume buttons turn the comic's pages ({ on: true }) or go back to changing the volume. */
+    @PluginMethod
+    public void volumeKeys(PluginCall call) {
+        volumeKeys = call.getBoolean("on", false);
+        call.resolve();
+    }
+
+    /** Lock the screen while reading: { mode: 'portrait' | 'landscape' | 'auto' }. */
+    @PluginMethod
+    public void orientation(PluginCall call) {
+        String mode = call.getString("mode", "auto");
+        int o = "portrait".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            : "landscape".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        getActivity().runOnUiThread(() -> getActivity().setRequestedOrientation(o));
+        call.resolve();
+    }
+
     /** A .torrent or magnet caught in the in-app browser, handed to the app's JavaScript. */
     static void captured(JSObject data) {
         if (instance != null) instance.notifyListeners("captured", data, true);

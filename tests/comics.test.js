@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { comicPage, seriesBook, chapterIndex, seriesPercent, pageList, isComicBook, comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
+import { shelfStatus, spreadStart, turnSpread, pagePrompt, recapPrompt, comicPage, seriesBook, chapterIndex, seriesPercent, pageList, isComicBook, comicPages, isComicArchive, accessInfo, webSearches, issueList, turnPage, resumePage } from '../src/lib/comics.js';
 
 describe('comicPages', () => {
   it('orders pages like a person would and skips Mac leftovers', () => {
@@ -135,5 +135,47 @@ describe('comicPage', () => {
     const p = comicPage(r);
     expect(p).toMatchObject({ kind: 'discover', comic: true, title: r.title, author: 'DC', cover: r.cover, year: '2026', description: 'The Minotaur…', size: 133169152 });
     expect(p.uid).toBe(comicPage({ ...r, title: 'other' }).uid);
+  });
+});
+
+describe('the Comics shelf', () => {
+  it('sorts comics into reading, plan to read, on hold and completed', () => {
+    expect(shelfStatus({ mark: { comicPage: 4 } })).toBe('reading');
+    expect(shelfStatus({ mark: { comicChapter: 'c2', comicPage: 0 } })).toBe('reading');
+    expect(shelfStatus({ later: true })).toBe('plan');
+    expect(shelfStatus({ mark: { comicPage: 4 }, status: 'hold' })).toBe('hold');
+    expect(shelfStatus({ mark: { finished: true } })).toBe('completed');
+    expect(shelfStatus({})).toBe('');
+  });
+});
+
+describe('double-page spreads', () => {
+  it('keeps the cover alone, then pairs', () => {
+    expect([0, 1, 2, 3, 4].map(spreadStart)).toEqual([0, 1, 1, 3, 3]);
+  });
+  it('turns a spread at a time, and says when a chapter ends', () => {
+    expect(turnSpread(0, 10, 'right')).toBe(1);
+    expect(turnSpread(1, 10, 'right')).toBe(3);
+    expect(turnSpread(4, 10, 'left')).toBe(1);
+    expect(turnSpread(1, 10, 'left')).toBe(0);
+    expect(turnSpread(9, 10, 'right')).toBe(-1);
+    expect(turnSpread(0, 10, 'left')).toBe(-1);
+    expect(turnSpread(1, 10, 'left', true)).toBe(3); // manga: left goes forward
+  });
+});
+
+describe('asking the AI about a page', () => {
+  it('stays spoiler-safe and says where the reader is', () => {
+    const p = pagePrompt('translate', { title: 'One Piece', where: 'Chapter 1075, page 4' });
+    expect(p).toMatch(/Translate every speech bubble/);
+    expect(p).toMatch(/Chapter 1075, page 4/);
+    expect(p).toMatch(/never mention events, reveals or characters from later/);
+    expect(pagePrompt('x', { question: 'Why is he crying?' })).toMatch(/Why is he crying\?/);
+  });
+  it('recaps only up to the chapter, with what the reader noted', () => {
+    const p = recapPrompt({ title: 'Solo Leveling', upTo: 'Chapter 42', notes: ['Jinwoo levels up'] });
+    expect(p).toMatch(/up to and including Chapter 42/);
+    expect(p).toMatch(/nothing later/);
+    expect(p).toMatch(/Jinwoo levels up/);
   });
 });

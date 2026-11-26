@@ -20,7 +20,9 @@ import { readLater, readElsewhere, removeReadLater } from '../lib/readlists.js';
 import { myRatings, alreadyRead } from '../lib/taste.js';
 import { LibraryHome, LibMenu } from '../components/library-home.jsx';
 import { foundShelves } from '../lib/findbooks.js';
-import { isComicBook } from '../lib/comics.js';
+import { isComicBook, shelfStatus } from '../lib/comics.js';
+import { comicStatus } from '../lib/comicstatus.js';
+import { memories, removeMemory } from '../lib/memories.js';
 
 const TABS = [
   ['progress', 'Continue'],
@@ -30,6 +32,16 @@ const TABS = [
   ['comics', 'Comics'],
   ['podcasts', 'Podcasts'],
   ['finished', 'Finished'],
+];
+// Inside Comics: where you are with each one (from your progress, Read later, ♡ and On hold).
+const COMIC_WHERE = [
+  ['all', 'All'],
+  ['reading', 'Reading'],
+  ['plan', 'Plan to read'],
+  ['hold', 'On hold'],
+  ['completed', 'Completed'],
+  ['fav', '♡ Favourites'],
+  ['phone', 'On this phone'],
 ];
 // Inside Audiobooks / Ebooks: where the books are.
 const WHERE = [
@@ -68,6 +80,39 @@ function splitComics(sub, kept) {
     comics[k] = list.filter((b) => isComicBook(b, kept));
   }
   return { text, comics };
+}
+
+/** The Comics shelf's statuses: Reading, Plan to read (Read later), On hold, Completed, ♡ Favourites. */
+function withStatuses({ text, comics }, { prog, later, rated, cstatus, ok }) {
+  const planned = Object.values(later || {}).map((x) => x?.book).filter((b) => ok(b) && isComicBook(b));
+  const all = [...comics.all, ...planned.filter((b) => !comics.all.some((x) => x.uid === b.uid))];
+  const st = (b) => shelfStatus({ mark: prog?.[b.uid], later: !!later?.[b.uid], status: cstatus?.[b.uid] });
+  const by = (s) => all.filter((b) => st(b) === s);
+  return { text, comics: { ...comics, reading: by('reading'), plan: by('plan'), hold: by('hold'), completed: by('completed'), fav: all.filter((b) => rated?.[b.uid]?.verdict === 'love') } };
+}
+
+/** Pages and panels you saved while reading (newest first): tap to open the comic there. */
+function ComicMemories() {
+  const all = Object.values(useStore(memories) || {}).sort((a, b) => b.at - a.at);
+  if (!all.length) return null;
+  return (
+    <section class="pad">
+      <h3 class="section-label">Panel memories</h3>
+      <div class="comic-memories">
+        {all.map((m) => (
+          <button
+            key={m.id}
+            class="comic-memory"
+            onClick={() => nav.push('reader', { book: m.book, startChapter: m.chapter || '', startPage: m.page })}
+            {...longPress(() => confirm('Remove this panel memory?') && removeMemory(m.id))}
+          >
+            <img src={m.pic} alt="" loading="lazy" />
+            <small>{m.note || [m.book?.title, m.chapterTitle ? String(m.chapterTitle).split(' · ').pop() : `page ${m.page + 1}`].filter(Boolean).join(' · ')}</small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function CoverGrid({ items }) {
@@ -220,6 +265,7 @@ export function Library() {
   const kept = useStore(savedEbooks);
   const later = useStore(readLater);
   const rated = useStore(myRatings);
+  const cstatus = useStore(comicStatus);
   const readList = useStore(alreadyRead);
   const shelves = useStore(foundShelves) || [];
   const tab = TABS.some(([k]) => k === view.tab) || (view.tab === 'found' && shelves.length) ? view.tab : 'progress';
@@ -284,9 +330,9 @@ export function Library() {
       podcasts: started.filter((p) => !p.finished && p.book.source === 'pod').map((p) => p.book),
       audio: byKind('audio'),
       // Comics have their own shelf: the same lists as Ebooks, split in two.
-      ...splitComics(byKind('text'), kept),
+      ...withStatuses(splitComics(byKind('text'), kept), { prog, later, rated, cstatus, ok }),
     };
-  }, [lib, prog, dls, local, kept, later, rated, readList]);
+  }, [lib, prog, dls, local, kept, later, rated, readList, cstatus]);
   const subs = tab === 'audio' || tab === 'text' || tab === 'comics' ? groups[tab] : null;
   // Your tags: one more filter row under Audiobooks / Ebooks ("tag:Psychology").
   const tagMap = useStore(bookTags);
@@ -405,7 +451,7 @@ export function Library() {
       </div>
       {subs && (
         <div class="lib-where">
-          {WHERE.filter(([k]) => k === 'all' || (subs[k].length && !(k === 'saved' && subs.saved.length === subs.all.length)) || (k === 'phone' && localSrc.available)).map(([k, label]) => (
+          {(tab === 'comics' ? COMIC_WHERE : WHERE).filter(([k]) => k === 'all' || (subs[k]?.length && !(k === 'saved' && subs.saved.length === subs.all.length)) || (k === 'phone' && localSrc.available)).map(([k, label]) => (
             <button class={'pill small' + (where === k ? ' active' : '')} onClick={() => setWhere(k)}>
               {label} <span class="lib-count">{subs[k].length}</span>
             </button>
@@ -418,6 +464,7 @@ export function Library() {
         </div>
       )}
       {tab === 'text' && <EbookSearchBox q={ebookQ} setQ={setEbookQ} />}
+      {tab === 'comics' && <ComicMemories />}
       {findingEbook ? (
         <EbookSearchResults q={ebookQ} />
       ) : (
