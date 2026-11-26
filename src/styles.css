@@ -12923,3 +12923,6 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .comic-memory { flex: none; width: 110px; border: 0; padding: 0; background: none; text-align: left; color: inherit; font: inherit; }
 .comic-memory img { width: 110px; height: 150px; object-fit: cover; border-radius: 10px; display: block; box-shadow: 0 3px 10px #0002; }
 .comic-memory small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The reader's sheets are dark whatever the app theme: their buttons need light text. */
+.comic-sheet .btn.secondary { background: #2e2e33; color: #f1ece4; border-color: #3a3a40; }
+.comic-sheet .pill { color: #f1ece4; }

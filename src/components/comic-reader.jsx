@@ -410,7 +410,12 @@ function ComicView({ book, startChapter = '', startPage = null, onReplace }) {
       skipClick.current = true;
       swipe.current = null;
       setPageSheet(true);
-    }, 550);
+    }, 700);
+  };
+  // The phone took the touch over (a scroll) or the page moved: not a long-press.
+  const cancelPress = () => {
+    clearTimeout(press.current);
+    swipe.current = null;
   };
   const onMove = (e) => {
     const s = swipe.current;
@@ -530,7 +535,17 @@ function ComicView({ book, startChapter = '', startPage = null, onReplace }) {
       </header>
 
       {mode === 'page' ? (
-        <div class={'comic-stage' + (zoom > 1 ? ' zoomed' : '')} ref={stage} onClick={onTap} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onContextMenu={(e) => e.preventDefault()}>
+        <div
+          class={'comic-stage' + (zoom > 1 ? ' zoomed' : '')}
+          ref={stage}
+          onClick={onTap}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={cancelPress}
+          onScroll={cancelPress}
+          onContextMenu={(e) => e.preventDefault()}
+        >
           {/* Keyed by the page: each turn plays the chosen page-turn animation. */}
           <div key={`${ch}:${start}`} class={`comic-page turn-${lk.turn} ${turnDir.current}`} style={zoom > 1 ? { width: `${zoom * 100}%` } : null}>
             {spread ? (
@@ -558,7 +573,9 @@ function ComicView({ book, startChapter = '', startPage = null, onReplace }) {
           onClick={() => setChrome((c) => !c)}
           onPointerDown={onDown}
           onPointerMove={onMove}
-          onPointerUp={() => (clearTimeout(press.current), (swipe.current = null))}
+          onPointerUp={cancelPress}
+          onPointerCancel={cancelPress}
+          onScroll={cancelPress}
           onContextMenu={(e) => e.preventDefault()}
         >
           {doc.pages.map((_, i) => (
