@@ -13,7 +13,7 @@ name: AudioYam iPhone app
 #    and the app created once in App Store Connect with the bundle ID app.audiohub.player.
 # Same screens as the Android app; the iOS project is generated
 # here by Capacitor (`cap add ios`), so nothing iOS-specific lives in the repo. The Android-only
-# plugins (InkwellPlayer, InkwellTts, …) are absent on iOS and the app uses its web paths for those.
+# plugins (InkwellReadAloud, InkwellVoices, …) are absent on iOS and the app uses its web paths for those.
 on:
   # Started by hand only (Actions → AudioYam iPhone app → Run workflow): every run publishes an
   # iPhone build (AltStore or TestFlight), so a push must never start one by itself.
@@ -59,7 +59,9 @@ jobs:
           npm pkg set "dependencies.inkwell-mail-ios=file:ios-plugins/mail"
           # iPhone-only: offline downloads, kept inside the app (the same calls as the Android plugin).
           npm pkg set "dependencies.inkwell-downloads-ios=file:ios-plugins/downloads"
-          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player ./ios-plugins/mail ./ios-plugins/downloads
+          # iPhone-only: Apple's own voices (Enhanced / Premium too) for reading aloud and Listen.
+          npm pkg set "dependencies.inkwell-tts-ios=file:ios-plugins/tts"
+          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player ./ios-plugins/mail ./ios-plugins/downloads ./ios-plugins/tts
 
       - name: Build the screens
         env:

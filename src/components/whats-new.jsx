@@ -12,6 +12,12 @@ const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
   {
+    icon: 'headphones',
+    title: 'Better voices on iPhone',
+    bold: 'Settings → Voices.',
+    text: 'Every voice on your iPhone can read your ebooks, including the Enhanced and Premium ones (iPhone Settings → Accessibility → Spoken Content → Voices — they sound far more natural). Listen on a book now makes it an audiobook on iPhone too, so it keeps playing with the screen off and on the lock screen.',
+  },
+  {
     icon: 'book',
     title: 'Comics, with their own reader',
     bold: 'Add a comics source in Settings → Addons, then search.',
