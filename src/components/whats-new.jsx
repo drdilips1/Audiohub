@@ -21,7 +21,7 @@ const STEPS = [
     icon: 'download',
     title: 'No TorBox? Your torrent app plays here',
     bold: 'Settings → Torrent app (Android).',
-    text: 'Choose your torrent app (LibreTorrent, Flud…) and the folder it downloads to. Then Play on AudiobookBay and other torrent results sends the book to that app, and it starts playing here as soon as it is completely downloaded. AudioYam only looks while it is open, so no battery is used in the background. Also: with "Show music too" off, songs in your cloud now leave the Home banner straight away.',
+    text: 'Choose your torrent app (LibreTorrent, Flud…) and the folder it downloads to. Then Play (or Read, for ebooks) on torrent results sends the book to that app, and it plays — or opens in the reader — as soon as it is completely downloaded. AudioYam only looks while it is open, so no battery is used in the background. Also: with "Show music too" off, songs in your cloud now leave the Home banner straight away.',
   },
   {
     icon: 'comic',

@@ -45,8 +45,8 @@ export const offerTorrentApp = ({ hasMagnet = false, providers = [], home = fals
 /**
  * The book your torrent app finished, among the books in your phone folders: the same book
  * (title and author fit, as for phone copies — "Project Hail Mary" finds "Andy Weir - Project
- * Hail Mary (2021) [m4b]"), or the folder named like the torrent ("rawName"). Audiobooks only
- * when waiting to play one. null until it's there.
+ * Hail Mary (2021) [m4b]"), or the folder named like the torrent ("rawName"). An audiobook when
+ * waiting to play one, an ebook (EPUB / PDF / comic) when waiting to read one. null until it's there.
  */
 export function findDownloaded(entry, books, samePhoneBook) {
   const norm = (s) =>
@@ -59,8 +59,8 @@ export function findDownloaded(entry, books, samePhoneBook) {
   const want = { title: entry.bookTitle || entry.title, author: entry.author || '' };
   return (
     (books || []).find((b) => {
-      if (!b || (entry.kind !== 'text' && b.kind === 'text')) return false;
-      if (raw && raw.length > 5 && [b.rawName, b.folderName, b.title].some((n) => norm(n) === raw)) return true;
+      if (!b || (entry.kind === 'text') !== (b.kind === 'text')) return false;
+      if (raw && raw.length > 5 && [b.rawName, b.folderName, b.title, b.ebookName].some((n) => norm(n) === raw)) return true;
       return samePhoneBook(want, b);
     }) || null
   );

@@ -38,7 +38,7 @@ let timer = null;
  */
 async function complete(b, w) {
   if (w.size > 0 && b.size > 0 && b.size < w.size * 0.95) return false;
-  const uris = (b.files || []).map((f) => f.uri).filter(Boolean);
+  const uris = (b.files?.length ? b.files.map((f) => f.uri) : [b.ebookUri]).filter(Boolean);
   if (!uris.length) return true;
   try {
     const r = await localSrc.Native.filled({ uris });
@@ -62,6 +62,8 @@ async function finished(w) {
 }
 
 const playLocal = (b) => {
+  // An ebook opens in the reader, an audiobook in the player.
+  if (b.kind === 'text') return Promise.resolve(nav.push('reader', { book: b }));
   nav.openOverlay('player');
   return player.openAndPlay(b, () => getDetails(b));
 };
@@ -70,8 +72,9 @@ const playLocal = (b) => {
  * Play through your torrent app: if it already finished this book, play it now; otherwise
  * hand it the magnet link and play it the moment it's in your folder.
  */
-export async function playViaApp(r, book) {
+export async function playViaApp(r, book, kind = 'audio') {
   const entry = {
+    kind,
     hash: String(r.hash || /btih:([a-z0-9]+)/i.exec(r.magnet || '')?.[1] || r.title).toLowerCase(),
     title: r.title,
     rawName: r.title,
@@ -92,7 +95,7 @@ export async function playViaApp(r, book) {
     throw new Error(`Couldn't open ${app.name || 'your torrent app'} — is it still installed? (Settings → Torrent app)`);
   }
   appWaits.set((list) => [{ ...entry, app: app.name || 'your torrent app', addedAt: Date.now() }, ...list.filter((w) => w.hash !== entry.hash)]);
-  toast(`Sent to ${app.name || 'your torrent app'} — it plays here as soon as it's in your folder`);
+  toast(`Sent to ${app.name || 'your torrent app'} — it ${kind === 'text' ? 'opens' : 'plays'} here as soon as it's downloaded`);
   schedule(EVERY);
 }
 
@@ -107,7 +110,10 @@ async function check() {
     const b = await finished(w);
     if (!b) continue;
     cancelAppWait(w.hash);
-    if (!player.getState().playing) {
+    if (w.kind === 'text') {
+      toast(`“${w.bookTitle || w.title}” is downloaded — opening it`);
+      playLocal(b);
+    } else if (!player.getState().playing) {
       toast(`“${w.bookTitle || w.title}” is downloaded — starting playback`);
       playLocal(b).catch((e) => toast(e.message));
     } else toast(`“${w.bookTitle || w.title}” is downloaded — it's in Library → On this phone`);

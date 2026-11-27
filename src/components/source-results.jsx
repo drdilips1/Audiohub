@@ -664,6 +664,18 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   // An ebook torrent: fetch it through TorBox / Real-Debrid and open it in the reader
   // (or keep it on the phone with Save).
   const readTorrent = async (via, keep = false) => {
+    // No cloud service, your torrent app set up: it downloads the ebook, which opens here when done.
+    if (viaApp) {
+      setBusy('play');
+      try {
+        await playViaApp(r, book, 'text');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     if (!need()) return;
     setBusy(keep === 'kindle' ? 'kindle' : keep ? 'save' : via === playVia ? 'play' : 'play:' + via);
     setStatus({ text: readyOn(via) ? `Getting it from your ${LABEL[via]}…` : 'Contacting ' + LABEL[via] + '…', pct: null });
@@ -1034,7 +1046,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
       )}
       {appWait && (
         <div class="src-waiting">
-          <Progress text={`Downloading in ${appWait.app} — plays here when it's in your folder`} pct={null} />
+          <Progress text={`Downloading in ${appWait.app} — ${appWait.kind === 'text' ? 'opens' : 'plays'} here when it's complete`} pct={null} />
           <button class="link-btn" onClick={() => cancelAppWait(appWait.hash)}>
             Cancel
           </button>
@@ -1168,7 +1180,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           <>
             <button class="btn primary" disabled={!!busy} onClick={() => (ebookTorrent ? readTorrent(playVia) : play(playVia))}>
               {busy === 'play' ? <span class="spinner" /> : <Icon name={ebookTorrent ? 'book' : 'play'} size={16} />} {ebookTorrent ? 'Read' : 'Play'}
-              {providers.length > 1 && playVia ? ` · ${LABEL[playVia]}` : viaApp && !ebookTorrent ? ` · ${appName}` : ''}
+              {providers.length > 1 && playVia ? ` · ${LABEL[playVia]}` : viaApp ? ` · ${appName}` : ''}
             </button>
             {extra && providers
               .filter((p) => p !== playVia)
@@ -1177,12 +1189,13 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
                   {busy === 'play:' + p ? <span class="spinner" /> : <Icon name={ebookTorrent ? 'book' : 'play'} size={14} />} {SHORT[p]}
                 </button>
               ))}
-            {(canDownload || ebookTorrent) && (
+            {/* Through your torrent app the book lands on the phone anyway: no separate Save / Kindle. */}
+            {(canDownload || ebookTorrent) && !viaApp && (
               <button class="btn secondary play-alt" disabled={!!busy} onClick={() => (ebookTorrent ? readTorrent(playVia, true) : save())} aria-label="Save to this phone">
                 {busy === 'save' ? <span class="spinner" /> : <Icon name="download" size={14} />} Save
               </button>
             )}
-            {ebookTorrent && (
+            {ebookTorrent && !viaApp && (
               <button class="btn secondary play-alt" disabled={!!busy} onClick={() => readTorrent(playVia, 'kindle')} aria-label="Send to Kindle or open in another app">
                 {busy === 'kindle' ? <span class="spinner" /> : <Icon name="upload" size={14} />} Kindle
               </button>

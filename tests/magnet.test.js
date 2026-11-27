@@ -36,6 +36,9 @@ describe('finding what your torrent app downloaded', () => {
   it('finds the same audiobook, not the ebook of it', () => {
     expect(findDownloaded({ bookTitle: 'Project Hail Mary', author: 'Andy Weir' }, books, samePhoneBook)?.uid).toBe('loc:3');
   });
+  it('finds the ebook when you asked to read it', () => {
+    expect(findDownloaded({ bookTitle: 'Project Hail Mary', author: 'Andy Weir', kind: 'text' }, books, samePhoneBook)?.uid).toBe('loc:2');
+  });
   it('finds a folder named like the torrent', () => {
     expect(findDownloaded({ title: 'HP1 Stephen Fry Full', rawName: 'HP1 Stephen Fry Full' }, books, samePhoneBook)?.uid).toBe('loc:4');
   });
