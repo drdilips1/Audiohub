@@ -536,7 +536,9 @@ public class InkwellWebPlugin extends Plugin {
             req.setTitle(name);
             req.setMimeType(call.getString("mime", "application/octet-stream"));
             req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+            // Comics go to Downloads/Audiohub/Comics (one copy, read from there by the app).
+            String folder = call.getString("folder", "").replaceAll("[^A-Za-z0-9 /_-]", "").replaceAll("^/+|/+$", "");
+            req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, folder.isEmpty() ? name : folder + "/" + name);
             long id = dm.enqueue(req);
             JSObject r = new JSObject();
             r.put("id", id);

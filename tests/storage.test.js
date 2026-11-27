@@ -31,4 +31,10 @@ describe('Settings → Storage', () => {
     expect(fmtBytes(240e6)).toBe('240 MB');
     expect(fmtBytes(12e3)).toBe('12 KB');
   });
+  it("keeps what's in Downloads/Audiohub apart (the phone's storage, not the app's)", () => {
+    const g = storageGroups({ ebooks: [{ uid: 'x', title: 'Batman #2', format: 'CBZ', bytes: 150e6, shared: true }], imported: [{ uid: 'y', title: 'Dune', name: '', shared: true, bytes: 3e6 }] });
+    expect(g.map((x) => x.key)).toEqual(['shared']);
+    expect(g[0].outside).toBe(true);
+    expect(g[0].items.map((i) => i.kind)).toEqual(['kept', 'added']);
+  });
 });

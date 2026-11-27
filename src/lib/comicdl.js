@@ -19,7 +19,8 @@ let timer = null;
 /** Start a download. Resolves its id; `onChange` gets progress, then { status: 'done', book } or an error. */
 export async function startComicDownload({ url, name, title, size = 0 }, onChange) {
   const fmt = (/\.([a-z0-9]+)$/i.exec(name)?.[1] || '').toUpperCase();
-  const { id } = await Web.saveToDownloads({ url, name, mime: MIMES[fmt] || 'application/octet-stream' });
+  // Into Downloads/Audiohub/Comics: the app reads it there (one copy).
+  const { id } = await Web.saveToDownloads({ url, name, mime: MIMES[fmt] || 'application/octet-stream', folder: 'Audiohub/Comics' });
   pending.set((all) => ({ ...all, [id]: { url, name, title, size, at: Date.now() } }));
   if (onChange) follow(id, onChange);
   watch();

@@ -22,10 +22,14 @@ export function voiceLabel(id = '') {
 export function storageGroups({ native = {}, ebooks = [], chapters = [], imported = [] } = {}) {
   const byName = new Map((native.books || []).map((b) => [b.name, Number(b.bytes) || 0]));
   const sum = (list) => list.reduce((a, x) => a + (Number(x.bytes) || 0), 0);
-  const kept = ebooks.map((e) => ({ id: e.uid, label: e.title || 'Ebook', sub: e.format || '', bytes: Number(e.bytes) || 0 }));
+  // In Downloads/Audiohub (the phone's own storage, not the app's): a group of their own.
+  const all = ebooks.map((e) => ({ id: e.uid, label: e.title || 'Ebook', sub: e.format || '', bytes: Number(e.bytes) || 0, shared: !!e.shared, kind: 'kept' }));
+  const kept = all.filter((e) => !e.shared);
   const comics = kept.filter((e) => /^CB[ZR]$/.test(e.sub));
   const books = kept.filter((e) => !/^CB[ZR]$/.test(e.sub));
-  const added = imported.map((b) => ({ id: b.uid, label: b.title || b.name, sub: b.format || '', bytes: byName.get(b.name) || 0 }));
+  const allAdded = imported.map((b) => ({ id: b.uid, label: b.title || b.name, sub: b.format || '', bytes: b.shared ? Number(b.bytes) || 0 : byName.get(b.name) || 0, shared: !!b.shared, kind: 'added' }));
+  const added = allAdded.filter((b) => !b.shared);
+  const shared = [...all.filter((e) => e.shared), ...allAdded.filter((b) => b.shared)];
   const voices = (native.voices || []).map((v) => ({ id: v.id, label: voiceLabel(v.id), bytes: Number(v.bytes) || 0 }));
   const chap = chapters.map((c) => ({ id: c.id, label: c.title || 'Chapter', bytes: Number(c.bytes) || 0 }));
   const groups = [
@@ -36,6 +40,7 @@ export function storageGroups({ native = {}, ebooks = [], chapters = [], importe
     { key: 'voices', label: 'Voices and Live Text models', note: 'Downloaded for read-aloud and Live Text. Removing one: download it again in Settings when you want it.', items: voices },
     { key: 'temp', label: 'Temporary files', note: 'Read-aloud audio, pictures for sharing, download cache — made again when needed.', bytes: Number(native.temp) || 0, clear: 'temp' },
     { key: 'update', label: 'Old app updates', note: 'Downloaded updates, already installed (now removed by themselves at start).', bytes: Number(native.update) || 0, clear: 'update' },
+    { key: 'shared', label: 'Comics & ebooks in Downloads/Audiohub', note: "In your phone's own storage (Files app → Downloads → Audiohub), not the app's — one copy, opened by other apps too. Remove deletes the file.", items: shared, outside: true },
     { key: 'downloads', label: 'Audiobooks downloaded (older phones)', note: 'On Android 9 and older, downloads are kept inside the app: remove them on each book page.', bytes: Number(native.downloads) || 0 },
   ]
     .map((g) => ({ ...g, items: (g.items || []).sort((a, b) => b.bytes - a.bytes), bytes: g.items ? sum(g.items) : g.bytes }))

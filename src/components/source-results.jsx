@@ -56,6 +56,7 @@ import { accessInfo, webSearches, issueList, seriesBook, comicPage } from '../li
 import { startComicDownload, canDownloadInBackground } from '../lib/comicdl.js';
 import { getJson } from '../lib/http.js';
 import { appMagnet, offerTorrentApp } from '../lib/magnet.js';
+import { sharedOk } from '../lib/sharedfiles.js';
 import { appWaits, playViaApp, cancelAppWait, torrentAppReady, torrentApp as torrentAppOf } from '../lib/appwait.js';
 
 /**
@@ -901,7 +902,8 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
     try {
       await loadCloudEbook(rb);
       const shelf = /^CB[ZR]$/.test(rb.ebookFormat || '') ? 'Comics' : 'Ebooks';
-      toast(`Saved on this phone — Library → ${shelf} → Downloaded`);
+      // Android: the one copy is in the phone's storage, Downloads/Audiohub/Comics or …/Ebooks.
+      toast(`Saved on this phone — Library → ${shelf} → Downloaded${sharedOk ? ` (and in Downloads/Audiohub/${shelf})` : ''}`);
       // iPhone / iPad: a copy in the Files app too, to open with other apps.
       if (iosFiles) saveToIosFiles(r.link, ebook?.name || `${r.title}.epub`, ebook?.format).catch(() => {});
     } catch (e) {

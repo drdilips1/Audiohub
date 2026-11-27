@@ -9,6 +9,7 @@ import { textBlocks, speakable } from './tts.js';
 import { comicPages, isComicArchive } from './comics.js';
 import { isFanfic } from './fanfic.js';
 import { isRar } from './cbr.js';
+import { sharedOk, writeToDownloads, folderFor, fileName, mimeOf, fileUrl, removeFile } from './sharedfiles.js';
 
 const IMG_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
 
@@ -393,6 +394,24 @@ function remember(uid, doc) {
 const CACHE = 'kathava-ebooks';
 const cacheKey = (uid) => `https://kathava.local/ebook/${encodeURIComponent(uid)}`;
 async function cachedBytes(uid) {
+  // Kept in Downloads/Audiohub (Android): read from there. Deleted there (Files app): forgotten,
+  // so it downloads again like any book not kept.
+  const kept = savedEbooks.get()[uid];
+  if (kept?.fileUri) {
+    try {
+      const r = await fetch(fileUrl(kept.fileUri));
+      if (r.ok) {
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        if (bytes.length) return bytes;
+      }
+    } catch {}
+    savedEbooks.set((all) => {
+      const next = { ...all };
+      delete next[uid];
+      return next;
+    });
+    return null;
+  }
   try {
     const hit = await (await caches.open(CACHE)).match(cacheKey(uid));
     return hit ? new Uint8Array(await hit.arrayBuffer()) : null;
@@ -422,7 +441,41 @@ setTimeout(async () => {
     savedEbooks.set((all) => ({ ...all, ...found, __checked: 1 }));
   } catch {}
 }, 6000);
+// Once (Android): comics and ebooks kept inside the app before this move out to
+// Downloads/Audiohub — a piece at a time, one book at a time, then the inside copy goes.
+setTimeout(async () => {
+  if (!sharedOk || savedEbooks.get().__moved) return;
+  try {
+    const cache = await caches.open(CACHE);
+    for (const [uid, v] of Object.entries(savedEbooks.get())) {
+      if (uid.startsWith('__') || !v || v.fileUri) continue;
+      const hit = await cache.match(cacheKey(uid));
+      if (!hit) continue;
+      const blob = await hit.blob();
+      const format = v.format || 'EPUB';
+      const folder = folderFor(format);
+      const fileUri = await writeToDownloads(blob, { name: fileName(v.book || {}, format), folder, mime: mimeOf(format) });
+      savedEbooks.set((all) => (all[uid] ? { ...all, [uid]: { ...all[uid], fileUri, folder, size: blob.size } } : all));
+      await cache.delete(cacheKey(uid));
+    }
+    savedEbooks.set((all) => ({ ...all, __moved: 1 }));
+  } catch {
+    // Try again next start (no room, or Android said no).
+  }
+}, 20000);
+
 async function keepBytes(book, bytes, format) {
+  // Android: one copy in the phone's storage (Downloads/Audiohub/Comics or …/Ebooks), not inside the app.
+  if (sharedOk) {
+    try {
+      const folder = folderFor(format);
+      const fileUri = await writeToDownloads(bytes, { name: fileName(book, format), folder, mime: mimeOf(format) });
+      savedEbooks.set((all) => ({ ...all, [book.uid]: { book: { ...summarize(book), kind: 'text' }, format, size: bytes.length, at: Date.now(), fileUri, folder } }));
+      return;
+    } catch {
+      // No room in Downloads, or no permission: kept inside the app as before.
+    }
+  }
   try {
     await (await caches.open(CACHE)).put(cacheKey(book.uid), new Response(bytes, { headers: { 'Content-Type': { PDF: 'application/pdf', CBZ: 'application/vnd.comicbook+zip', CBR: 'application/vnd.comicbook-rar' }[format] || 'application/epub+zip' } }));
     savedEbooks.set((all) => ({ ...all, [book.uid]: { book: { ...summarize(book), kind: 'text' }, format, size: bytes.length, at: Date.now() } }));
@@ -432,6 +485,7 @@ async function keepBytes(book, bytes, format) {
 }
 /** How much room a kept ebook or comic takes (Settings → Storage); the saved size when unknown. */
 export async function ebookBytes(uid) {
+  if (savedEbooks.get()[uid]?.fileUri) return Number(savedEbooks.get()[uid].size) || 0;
   try {
     const hit = await (await caches.open(CACHE)).match(cacheKey(uid));
     if (hit) return (await hit.blob()).size; // a handle to the stored file, not read into memory
@@ -440,6 +494,8 @@ export async function ebookBytes(uid) {
 }
 export async function forgetEbook(uid) {
   docs.delete(uid);
+  const fileUri = savedEbooks.get()[uid]?.fileUri;
+  if (fileUri) await removeFile(fileUri).catch(() => {});
   savedEbooks.set((all) => {
     if (!all[uid]) return all;
     const next = { ...all };

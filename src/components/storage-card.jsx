@@ -16,9 +16,9 @@ const native = Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvaila
 async function measure() {
   const usage = native ? await Web.storageUsage().catch(() => ({})) : {};
   const kept = Object.entries(savedEbooks.get()).filter(([k, v]) => !k.startsWith('__') && v);
-  const ebooks = await Promise.all(kept.map(async ([uid, v]) => ({ uid, title: v.book?.title, format: v.format, bytes: await ebookBytes(uid) })));
+  const ebooks = await Promise.all(kept.map(async ([uid, v]) => ({ uid, title: v.book?.title, format: v.format, bytes: await ebookBytes(uid), shared: !!v.fileUri })));
   const chapters = await Promise.all(Object.entries(keptChapters.get()).map(async ([id, v]) => ({ id, title: v?.title, bytes: await chapterBytes(id) })));
-  const imported = (localSrc.localCfg.get().imported || []).map((b) => ({ uid: b.uid, title: b.title, format: b.ebookFormat || b.format, name: String(b.path || '').split('/').pop() }));
+  const imported = (localSrc.localCfg.get().imported || []).map((b) => ({ uid: b.uid, title: b.title, format: b.ebookFormat || b.format, name: String(b.path || '').split('/').pop(), shared: !!b.shared, bytes: b.size }));
   const est = await navigator.storage?.estimate?.().catch(() => null);
   return { usage, groups: storageGroups({ native: usage, ebooks, chapters, imported }), web: est?.usage || 0 };
 }
@@ -32,11 +32,12 @@ export function StorageCard() {
     load();
   }, []);
   const remove = async (g, it) => {
-    if (g.key === 'added' && !confirm(`Remove “${it.label}” from AudioYam? The file you added it from isn't touched.`)) return;
+    if ((g.key === 'added' || g.key === 'shared') && !confirm(g.key === 'shared' ? `Delete “${it.label}” from Downloads/Audiohub? It downloads again when you open it from its source.` : `Remove “${it.label}” from AudioYam? The file you added it from isn't touched.`)) return;
     setBusy(it?.id || g.key);
     try {
       if (g.clear) await Web.storageClear({ what: g.clear });
-      else if (g.key === 'comics' || g.key === 'ebooks') await forgetEbook(it.id);
+      else if (g.key === 'comics' || g.key === 'ebooks' || (g.key === 'shared' && it.kind === 'kept')) await forgetEbook(it.id);
+      else if (g.key === 'shared' && it.kind === 'added') await localSrc.removeImported(it.id);
       else if (g.key === 'chapters') await forgetChapter(it.id);
       else if (g.key === 'added') await localSrc.removeImported(it.id);
       else if (g.key === 'voices') await (await import('../lib/voices.js')).remove(it.id);
@@ -49,13 +50,14 @@ export function StorageCard() {
     }
   };
   if (!data) return <p class="muted"><span class="spinner small" /> Measuring…</p>;
-  const total = data.usage.total || data.groups.reduce((a, g) => a + g.bytes, 0);
+  // The total is the app's own storage; files in Downloads/Audiohub are the phone's, shown apart.
+  const total = data.usage.total || data.groups.filter((g) => !g.outside).reduce((a, g) => a + g.bytes, 0);
   return (
     <div class="storage-card">
       <p class="storage-total">
         <b>{fmtBytes(total)}</b> used by AudioYam on this {Capacitor.getPlatform() === 'ios' ? 'device' : 'phone'}
       </p>
-      <p class="muted small">Your library, progress and settings take very little. Below is what takes the room, biggest first. Audiobooks you downloaded are in the phone's Downloads → Audiohub folder, not counted here.</p>
+      <p class="muted small">Your library, progress and settings take very little. Below is what takes the room, biggest first. Comics, ebooks and audiobooks in your phone's Downloads → Audiohub folder are the phone's storage, not counted in this total.</p>
       {!data.groups.length && <p class="muted">Nothing big kept here.</p>}
       {data.groups.map((g) => (
         <div class="storage-group" key={g.key}>

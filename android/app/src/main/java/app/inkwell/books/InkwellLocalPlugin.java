@@ -186,6 +186,27 @@ public class InkwellLocalPlugin extends Plugin {
                     call.reject("The download isn't there any more");
                     return;
                 }
+                // link: read it where Android saved it (Downloads/Audiohub/Comics), no copy in the app.
+                if (Boolean.TRUE.equals(call.getBoolean("link", false))) {
+                    String lower = name.toLowerCase();
+                    String fmt = lower.endsWith(".pdf") ? "PDF" : lower.endsWith(".epub") ? "EPUB" : lower.endsWith(".cbz") ? "CBZ" : lower.endsWith(".cbr") ? "CBR" : "";
+                    if (fmt.isEmpty()) {
+                        call.reject(name + " isn't an EPUB, PDF or comic");
+                        return;
+                    }
+                    long size = 0;
+                    try (Cursor c = getContext().getContentResolver().query(u, new String[] { android.provider.OpenableColumns.SIZE }, null, null, null)) {
+                        if (c != null && c.moveToFirst()) size = c.getLong(0);
+                    } catch (Exception ignored) {
+                    }
+                    JSObject o = new JSObject();
+                    o.put("uri", u.toString());
+                    o.put("name", name);
+                    o.put("format", fmt);
+                    o.put("size", size);
+                    call.resolve(o);
+                    return;
+                }
                 Intent v = new Intent(Intent.ACTION_VIEW);
                 v.setData(u);
                 v.putExtra("inkwell_name", name);

@@ -224,8 +224,17 @@ export async function search(q) {
 /** Playable details: the files, in order, played straight from the phone. */
 export async function details(book) {
   const b = localCfg.get().books.find((x) => x.uid === book.uid) || book;
-  // An ebook: nothing to play, the book page offers Read.
-  if (b.kind === 'text') return { ...book, ...b, offline: true };
+  // An ebook: nothing to play, the book page offers Read. One in Downloads/Audiohub that was
+  // deleted there (Files app): the page offers other places to get it.
+  if (b.kind === 'text') {
+    if (b.shared) {
+      const there = await fetch(b.ebookUrl, { headers: { Range: 'bytes=0-0' } })
+        .then((r) => r.ok || r.status === 206)
+        .catch(() => false);
+      if (!there) throw Object.assign(new Error('This file is no longer in Downloads/Audiohub'), { gone: true });
+    }
+    return { ...book, ...b, offline: true };
+  }
   // Deleted from the folder (e.g. removed in your torrent app): the book page offers other places to get it.
   if (!b.files?.length) throw Object.assign(new Error('This book is no longer in your folder — rescan in Library → On this phone → Folders & files'), { gone: true });
   return {
@@ -252,10 +261,12 @@ export const onIncoming = (fn) => (openHandler = fn);
 function receive(f) {
   // A link, a list or a picture shared to the app: Find books in it.
   if (f?.text || f?.image) return void window.dispatchEvent(new CustomEvent('inkwell-find', { detail: f }));
-  if (!f?.path) return f?.error && openHandler?.(null, f.error);
+  // f.path: a copy inside the app; f.uri: a file in Downloads/Audiohub read where it is (one copy).
+  if (!f?.path && !f?.uri) return f?.error && openHandler?.(null, f.error);
   const { author, title } = nameParts(String(f.name || 'Book').replace(EBOOK, ''), f.name);
+  const at = f.path ? 'file://' + f.path : f.uri;
   const book = {
-    uid: `loc:f-${hash(f.path)}#ebook`,
+    uid: `loc:f-${hash(f.path || f.uri)}#ebook`,
     source: 'loc',
     kind: 'text',
     title,
@@ -266,8 +277,10 @@ function receive(f) {
     ebookName: f.name,
     ebookFormat: f.format,
     ...(/^CB[ZR]$/.test(f.format || '') ? { comic: true } : {}),
-    ebookUrl: localUrl('file://' + f.path),
-    path: f.path,
+    ebookUrl: localUrl(at),
+    ebookUri: at,
+    path: f.path || '',
+    ...(f.uri ? { shared: true } : {}),
     imported: true,
     addedAt: Date.now(),
   };
@@ -313,7 +326,9 @@ export async function pickBooks(opts = {}) {
  * files to a downloader): copied into the app and added like Add files. The book, not opened.
  */
 export async function importDownload(id, name) {
-  const f = await Native.importDownload({ id, name });
+  // Android 10+: read it where Android saved it (Downloads/Audiohub/Comics) — no second copy in the app.
+  const { sharedOk } = await import('../lib/sharedfiles.js');
+  const f = await Native.importDownload({ id, name, link: sharedOk });
   const keep = openHandler;
   openHandler = null;
   try {
@@ -338,7 +353,27 @@ export function unhideAll() {
 export async function removeImported(uid) {
   const b = (localCfg.get().imported || []).find((x) => x.uid === uid);
   if (!b) return false;
-  await Native.removeIncoming({ path: b.path }).catch(() => {});
+  if (b.shared) await (await import('../lib/sharedfiles.js')).removeFile(b.ebookUri).catch(() => {});
+  else await Native.removeIncoming({ path: b.path }).catch(() => {});
   localCfg.set((c) => ({ ...c, imported: (c.imported || []).filter((x) => x.uid !== uid), books: (c.books || []).filter((x) => x.uid !== uid) }));
   return true;
 }
+
+// Once (Android): files you added that the app kept a copy of inside itself move out to
+// Downloads/Audiohub/Comics or …/Ebooks — one copy, in the phone's own storage.
+setTimeout(async () => {
+  try {
+    const { sharedOk, adoptFile, folderFor, mimeOf } = await import('../lib/sharedfiles.js');
+    if (!sharedOk || localCfg.get().movedOut) return;
+    for (const b of localCfg.get().imported || []) {
+      if (b.shared || !b.path) continue;
+      const uri = await adoptFile(b.path, { name: b.ebookName || b.path.split('/').pop(), folder: folderFor(b.ebookFormat), mime: mimeOf(b.ebookFormat) });
+      const moved = { ...b, path: '', shared: true, ebookUri: uri, ebookUrl: localUrl(uri) };
+      const put = (list) => (list || []).map((x) => (x.uid === b.uid ? moved : x));
+      localCfg.set((c) => ({ ...c, imported: put(c.imported), books: put(c.books) }));
+    }
+    localCfg.set((c) => ({ ...c, movedOut: 1 }));
+  } catch {
+    // Try again next start.
+  }
+}, 25000);
