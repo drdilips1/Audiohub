@@ -10,6 +10,7 @@ import { ttsCfg, engines as listEngines, voices as listVoices, speak, stopSpeaki
 import { CATALOG, builtinAvailable, installedIds, download as downloadVoice, remove as removeVoice, activeDownload, follow as followDownload } from '../lib/voices.js';
 import { downloads, canDownload, iosDownloads, removeDownload, publicAvailable, fmtBytes, unsorted, sortDownloads } from '../lib/downloads.js';
 import { settings } from '../lib/store.js';
+import { STORE } from '../lib/edition.js';
 
 const ago = (t) => {
   if (!t) return 'never';
@@ -174,7 +175,8 @@ export function AccountCard() {
       <button class="btn primary" disabled={!email || pass.length < 6 || !!busy}>
         {busy === 'in' ? <span class="spinner" /> : null} Continue
       </button>
-      {google && (
+      {/* Store edition: email only (Apple asks for Sign in with Apple wherever Google sign-in is offered). */}
+      {google && !STORE && (
         <button type="button" class="btn google" disabled={!!busy} onClick={run('g', () => sync.signInWith('google'))}>
           <span class="g-logo">G</span> Continue with Google
         </button>
