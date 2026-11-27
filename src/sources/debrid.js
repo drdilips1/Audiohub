@@ -198,7 +198,8 @@ async function tbDetails(book) {
   tbSeen.delete(`${code}:${id}`);
   if (!it && kind === 'torrents') it = await tbOne(id);
   if (!it) it = (await tbList(kind, true)).find((x) => String(x.id) === id);
-  if (!it) throw new Error('This item is no longer in your TorBox account');
+  // Removed from TorBox, or TorBox dropped it (inactive / expired): the book page offers other places to get it.
+  if (!it || /inactive|expired/i.test(it.download_state || '')) throw Object.assign(new Error('This item is no longer in your TorBox account'), { gone: true });
   const done = code !== 't' || !!(it.download_finished || it.download_present);
   const pending = done ? null : { provider: 'torbox', hash: String(it.hash || '').toLowerCase(), progress: Number(it.progress) || 0, state: it.download_state || '' };
   const files = audioOf(it.files, it.name)
@@ -370,7 +371,7 @@ async function rdTorrents() {
 
 function sentDetails(book) {
   const x = rdSent.get().find((s) => `rd:l:${s.id}` === book.uid) || rdDownloaded.get(book.uid);
-  if (!x) throw new Error('This one is no longer in your Real-Debrid list — send it again from its topic');
+  if (!x) throw Object.assign(new Error('This one is no longer in your Real-Debrid list — send it again from its topic'), { gone: true });
   const fresh = async (f) => (await unrestrict(f.link)).url;
   const files = x.files.filter((f) => SENT_AUDIO.test(f.name)).sort(naturalSort);
   const ebooks = x.files.filter((f) => EBOOK.test(f.name)).map((f) => ({ name: f.name, format: fmtOf(f.name), size: f.size, resolve: () => fresh(f) }));
@@ -411,7 +412,15 @@ async function rdDetails(book) {
     return sentDetails(book);
   }
   const id = book.uid.slice(3);
-  const info = await getJson(`${RD}/torrents/info/${id}`, { headers: rdHeaders(), fresh: true });
+  let info;
+  try {
+    info = await getJson(`${RD}/torrents/info/${id}`, { headers: rdHeaders(), fresh: true });
+  } catch (e) {
+    // Deleted from Real-Debrid (it answers 404 "unknown_ressource").
+    if (e.status === 404 || /404|unknown_ressource/i.test(e.message || '')) throw Object.assign(new Error('This one is no longer in your Real-Debrid list'), { gone: true });
+    throw e;
+  }
+  if (/dead|error|virus/i.test(info?.status || '')) throw Object.assign(new Error('Real-Debrid dropped this one'), { gone: true });
   // Links map 1:1 onto the selected files, in file order.
   const selected = (info.files || []).filter((f) => f.selected).sort((a, b) => a.id - b.id);
   // Fewer links than files means Real-Debrid packed them into one archive: nothing to stream.

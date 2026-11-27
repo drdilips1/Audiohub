@@ -116,10 +116,11 @@ export function Book({ book: initial }) {
       })
       .catch((e) => {
         if (!alive) return;
-        // The copy on this phone was deleted: not an error to show — the page becomes a normal book
-        // page with the places you can get it again (sources, your cloud, free copies).
+        // The copy is gone (deleted from the phone's folder, removed from or dropped by TorBox /
+        // Real-Debrid): not an error to show — the page becomes a normal book page with the places
+        // you can get it again (sources, your cloud, free copies).
         if (e.gone) {
-          setBook({ ...initial, kind: "discover", goneFromPhone: true });
+          setBook({ ...initial, kind: "discover", goneFrom: initial.source });
           findEditions(initial).then((x) => alive && setEditions(x));
         } else setError(e.message);
       })
@@ -504,7 +505,11 @@ export function Book({ book: initial }) {
         </div>
       )}
       {book.partsCheck && <BookCheck check={book.partsCheck} />}
-      {book.goneFromPhone && <p class="muted pad">The copy that was on this phone is gone (deleted from its folder). Get it again from the places below.</p>}
+      {book.goneFrom && (
+        <p class="muted pad">
+          {book.goneFrom === "loc" ? "The copy that was on this phone is gone (deleted from its folder)." : book.goneFrom === "tb" ? "This copy is no longer in your TorBox (removed, or TorBox let it expire)." : book.goneFrom === "rd" ? "This copy is no longer in your Real-Debrid." : "This copy is no longer there."} Get it again from the places below.
+        </p>
+      )}
       {canListen && <CopiesCheck book={book} />}
       <AbsSending uid={initial.uid} />
       {pct > 0 && !prog.finished && !canRead && finishLine(initial.uid) && <p class="book-finish">{finishLine(initial.uid)}</p>}
