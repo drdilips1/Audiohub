@@ -13140,3 +13140,99 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 
 /* Usenet results: one button per service that takes NZBs (TorBox, Premiumize) */
 .usenet-to { display: flex; flex-direction: column; gap: 6px; flex: none; }
+/* Text view on the player's dark background: the book's sentences already read and the one being
+   read follow the transcript's own ink, not the theme's text colour — in Light mode that was dark
+   ink on the dark player (27 Nov: unreadable). The light Paper & Ink / Ivory text view keeps its
+   own dark ink on paper (it sets --tl-on to the theme's text). */
+.transcript { --tl-on: #fff; }
+:root[data-palette='paperink'] .transcript { --tl-on: var(--text); }
+.transcript .tb-s.past { color: inherit; opacity: 0.6; }
+.transcript .tb-s.on { color: var(--tl-on); }
+/* The skip buttons and the bookmark / search buttons there: light on the dark player (they took
+   the theme's dark accent / text in Light mode). The light paper text view sets its own above. */
+.full-player .text-strip .icon-btn,
+.full-player .tl-top .icon-btn { color: rgba(255, 255, 255, 0.9); }
+:root[data-mode='light'][data-palette='paperink'] .full-player.text-mode :is(.text-strip .icon-btn, .tl-top .icon-btn) { color: var(--text); }
+/* Text: the bar for the words you selected (as in AudioYam), and the selection colour. */
+.tl-sel-bar { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 132px); transform: translateX(-50%); z-index: 70; display: flex; gap: 8px; padding: 8px; border-radius: 999px; background: rgba(18, 16, 24, 0.94); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.tl-sel-bar .pill { display: inline-flex; align-items: center; gap: 6px; }
+.transcript .tb-s.hl { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.transcript ::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+/* Book page: every block on one width — the same 16 px from the screen's edges as Your copies.
+   The source cards sat inside two paddings (the section's and the results' own), so source cards,
+   "Show … loose matches", "… with no seeders" and the library cards were each a different width. */
+.book .book-body .pad { padding-left: 16px; padding-right: 16px; }
+.book .source-results { padding: 0 16px; }
+.book .pad > .source-results, .book .pad .source-results { padding: 0; }
+.book .source-results .src-group { margin-left: 0; margin-right: 0; }
+.book .source-results .src-fold { width: 100%; margin-left: 0; margin-right: 0; }
+.book .source-results .btn.ghost-wide { width: 100%; }
+
+/* Your copies: small tiles, two to a row (one copy per full-width card took a whole screen). */
+.cc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cc-grid:has(> .cc-copy:only-child) { grid-template-columns: 1fr; }
+.cc-grid .cc-copy { padding: 10px 11px; border-radius: 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cc-grid .cc-top { gap: 6px; }
+.cc-grid .cc-top b { font-size: 13.5px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-grid .cc-radio { width: 20px; height: 20px; flex: none; }
+.cc-grid .cc-meta { font-size: 11.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-grid .cc-bar { margin-top: 2px; gap: 6px; }
+.cc-grid .cc-bar small { font-size: 10.5px; }
+.cc-grid .cc-tags { gap: 4px; margin-top: 2px; }
+.cc-grid .cc-tag { font-size: 9.5px; padding: 2px 6px; }
+.cc-grid .cc-note { font-size: 11px; }
+/* Book page: Bookmarks fold away (tap the heading). */
+.bm-fold { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.bm-fold-icon { display: inline-flex; transform: rotate(90deg); transition: transform 0.2s; }
+.bm-fold-icon.open { transform: rotate(-90deg); }
+
+/* Your copies under Available: the same size and look as the Available tiles — two lines (where,
+   then length · narrator · how complete), the play-first button at the right, swiped sideways. */
+.copies-check { margin: 10px 16px 0; gap: 6px; }
+.copies-check h4 { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.copies-check h4 small { text-transform: none; letter-spacing: 0; }
+.cc-grid { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.cc-grid::-webkit-scrollbar { display: none; }
+.cc-grid .cc-copy { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 1px; width: auto; max-width: 220px; height: auto; padding: 8px 12px 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--dyn, var(--accent)) 35%, transparent); }
+.cc-grid .cc-copy.on { border-color: color-mix(in srgb, var(--dyn, var(--accent)) 85%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dyn, var(--accent)) 40%, transparent); }
+.cc-grid .cc-top { display: flex; align-items: center; gap: 10px; }
+.cc-grid .cc-top b { font-size: 14px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-grid .cc-radio { width: 18px; height: 18px; flex: none; margin-left: auto; }
+.cc-grid .cc-meta { font-size: 12px; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.cc-grid .cc-word.ok { color: #3fb36b; } .cc-grid .cc-word.warn { color: #e0a33a; } .cc-grid .cc-word.bad { color: #e5484d; }
+.cc-grid .cc-bar, .cc-grid .cc-tags, .cc-grid .cc-note { display: none; }
+.book .bm-fold .icon { display: inline-block; }
+/* Book page: the description and Goodreads in one box (what it's about, then what readers think). */
+.book .about-card { margin: 18px 16px 0; padding: 16px; border-radius: var(--card-r, 18px); background: var(--surface); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.book .about-card .description { margin: 0; }
+.book .about-card .link-btn { margin-top: 6px; }
+.about-gr { margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
+.about-card > .about-gr:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.about-gr .gr-genres { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 44px; }
+.about-gr .gr-genre { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface-2); border: 0; }
+/* ---- Settings: the groups (first screen) and a group's page ---- */
+.sh { padding-bottom: 8px; }
+.sh-band { margin: 20px 22px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.sh-card { margin: 0 16px; border-radius: 22px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+.sh-card + .sh-card { margin-top: 14px; }
+.sh > .sh-card:first-child { margin-top: 4px; }
+.sh-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 16px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sh-row + .sh-row { border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); }
+.sh-row:active { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.sh-row > .icon { flex: none; color: var(--faint); }
+.sh-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--accent) 88%, #fff 8%), color-mix(in oklab, var(--accent-2, var(--accent)) 80%, #000 18%));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 10px -4px color-mix(in srgb, var(--accent) 60%, transparent); }
+.sh-ic .icon { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
+.sh-t { flex: 1; min-width: 0; }
+.sh-t b { display: block; font-size: 16px; font-weight: 600; }
+.sh-t small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-about { margin: 22px 0 6px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.sh-about .link-btn { font-size: 12.5px; }
+/* A group's page: a back arrow by the title; the old group headings aren't needed there. */
+.settings.in-group .set-group { display: none; }
+.settings .screen-head:has(.set-back) { display: flex; align-items: center; gap: 6px; }
+.settings .set-back { flex: none; margin-left: -6px; }
+/* A one-section page (Playback, Appearance…): the page title says it, no second heading inside. */
+.settings.in-group.solo .set-section > .set-head { display: none; }
+.settings.in-group.solo .set-section { border: 0; background: transparent; box-shadow: none; }
