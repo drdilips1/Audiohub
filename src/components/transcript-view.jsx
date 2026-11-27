@@ -319,12 +319,21 @@ function PickSheet({ close, children }) {
 }
 
 export function TranscriptView({ s }) {
-  // Long-press a line to highlight it (a bookmark with its words, in Notes); again to remove.
+  // Highlight whatever you like: long-press a word, drag the handles over exactly the words you
+  // want, then Highlight (a bookmark with those words, in Notes) or Copy. Before, a long-press took
+  // the whole line, and the ebook's paragraphs couldn't be highlighted at all.
   const marks = useStore(bookmarks);
-  const press = useRef({ timer: 0, fired: false });
+  const [sel, setSel] = useState(null); // { text, time } while some words are selected
+  const segsRef = useRef([]);
   // A highlighted line: its moment falls within the line, or its words are the line's (lines
   // are recognised afresh each time you play, so their exact start can shift a little).
   const squash = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // An ebook sentence inside one of your highlights (or holding one), for this book.
+  const quotes = (marks[s.book?.uid] || []).filter((b) => b.quote).map((b) => squash(b.label)).filter((q) => q.length > 3);
+  const marked = (text) => {
+    const x = squash(text);
+    return x.length > 3 && quotes.some((q) => q.includes(x.slice(0, 80)) || (q.length > 12 && x.includes(q.slice(0, 80))));
+  };
   const quoted = (i) => {
     const g = segs[i];
     const next = segs.slice(i + 1).find((x) => x.start != null)?.start ?? g.start + 15;
@@ -333,16 +342,42 @@ export function TranscriptView({ s }) {
       (b) => b.quote && b.track === s.index && ((b.time >= g.start - 1 && b.time < next) || (text.length > 20 && (text.includes(squash(b.label).slice(0, 60)) || squash(b.label).includes(text.slice(0, 60)))))
     );
   };
-  const hold = (start, text) => {
-    clearTimeout(press.current.timer);
-    press.current.timer = setTimeout(() => {
-      press.current.fired = true;
-      const added = player.toggleQuote(start, typeof text === 'string' ? text : String(text || ''));
-      navigator.vibrate?.(15);
-      toast(added ? 'Highlighted — find it in Notes' : 'Highlight removed');
-    }, 550);
+  useEffect(() => {
+    const onSel = () => {
+      const s = window.getSelection();
+      if (!s || s.isCollapsed || !s.rangeCount) return setSel(null);
+      const range = s.getRangeAt(0);
+      const start = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      if (!start?.closest?.('.transcript')) return setSel(null);
+      const text = s.toString().replace(/\s+/g, ' ').trim();
+      if (text.length < 2) return setSel(null);
+      // The moment it's from: the sentence (ebook words) or line where the selection starts.
+      const w = start.closest('[data-w]');
+      const li = start.closest('[data-i]');
+      let time = w ? timeAtWord(Number(w.dataset.w)) : li ? segsRef.current[Number(li.dataset.i)]?.start : null;
+      setSel({ text, time: time ?? player.getState().time ?? 0 });
+    };
+    document.addEventListener('selectionchange', onSel);
+    return () => document.removeEventListener('selectionchange', onSel);
+  }, []);
+  const clearSel = () => {
+    window.getSelection()?.removeAllRanges();
+    setSel(null);
   };
-  const release = () => clearTimeout(press.current.timer);
+  const highlightSel = () => {
+    if (!sel) return;
+    const added = player.toggleQuote(Math.max(0, sel.time), sel.text);
+    navigator.vibrate?.(15);
+    toast(added ? 'Highlighted — find it in Notes' : 'Highlight removed');
+    clearSel();
+  };
+  const copySel = () => {
+    if (!sel) return;
+    navigator.clipboard?.writeText(sel.text).then(() => toast('Copied'), () => toast('Couldn’t copy'));
+    clearSel();
+  };
+  // A tap while words are selected only ends the selection (it doesn't jump in the book).
+  const selecting = () => !(window.getSelection()?.isCollapsed ?? true);
   const [t, setT] = useState(null);
   const chars = useStore(knownCharacters);
   const [card, setCard] = useState(null);
@@ -382,6 +417,7 @@ export function TranscriptView({ s }) {
   }, [s.book?.uid, s.index]);
 
   const segs = t?.segments || [];
+  segsRef.current = segs;
   let active = -1;
   for (let i = segs.length - 1; i >= 0; i--) {
     if (segs[i].start != null && segs[i].start <= s.time + 0.2) {
@@ -502,8 +538,9 @@ export function TranscriptView({ s }) {
               {pg.sentences.map((se) => (
                 <span
                   data-w={se.from}
-                  class={'tb-s' + (se.from === litFrom ? ' on' : se.to <= word ? ' past' : '')}
+                  class={'tb-s' + (se.from === litFrom ? ' on' : se.to <= word ? ' past' : '') + (marked(se.text) ? ' hl' : '')}
                   onClick={() => {
+                    if (selecting()) return;
                     const tt = timeAtWord(se.from);
                     if (tt != null) player.seek(Math.max(0, tt));
                   }}
@@ -517,18 +554,23 @@ export function TranscriptView({ s }) {
           <p
             data-i={i}
             class={'tl' + (i === active ? ' on' : i < active ? ' past' : '') + (t?.bookText?.state === 'on' && !g.book && !t?.published ? ' heard' : '') + (g.start != null && quoted(i) ? ' hl' : '')}
-            onClick={() => (press.current.fired ? (press.current.fired = false) : g.start != null && player.seek(g.start))}
-            onContextMenu={(e) => e.preventDefault()}
-            onPointerDown={() => g.start != null && hold(g.start, !t?.published && t?.bookText?.state === 'on' && g.book ? g.book : heard(g.text, i))}
-            onPointerUp={release}
-            onPointerLeave={release}
-            onPointerCancel={release}
+            onClick={() => !selecting() && g.start != null && player.seek(g.start)}
           >
             {withNames(!t?.published && t?.bookText?.state === 'on' && g.book ? g.book : heard(g.text, i), names, (n) => setCard(lookup.get(n)))}
           </p>
         ))}
         {segs.length > 0 && t?.status === 'error' && <p class="err small">{t.error}</p>}
         {card && <CharacterCard c={card} close={() => setCard(null)} />}
+        {sel && (
+          <div class="tl-sel-bar" role="toolbar" aria-label="Selected words">
+            <button class="pill small active" onPointerDown={(e) => e.preventDefault()} onClick={highlightSel}>
+              <Icon name="bookmark" size={14} /> Highlight
+            </button>
+            <button class="pill small" onPointerDown={(e) => e.preventDefault()} onClick={copySel}>
+              Copy
+            </button>
+          </div>
+        )}
         <div class="transcript-pad" />
       </div>
     </div>

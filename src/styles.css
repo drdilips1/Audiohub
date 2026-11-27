@@ -9972,11 +9972,10 @@ button.notes-book-head {
   white-space: nowrap;
 }
 
-/* Transcript highlights: long-pressed lines, and their quotes in Notes */
+/* Transcript highlights: select any words (long-press, then drag the handles) → Highlight */
 .tl {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+  -webkit-user-select: text;
+  user-select: text;
 }
 .tl.hl {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -13096,3 +13095,9 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .storage-items li > span { min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .storage-items li > span { white-space: nowrap; text-overflow: ellipsis; }
 .storage-items small { color: var(--muted); font-size: 12px; }
+
+/* Text: the bar for the words you selected, and your highlights in the ebook's paragraphs */
+.tl-sel-bar { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 132px); transform: translateX(-50%); z-index: 70; display: flex; gap: 8px; padding: 8px; border-radius: 999px; background: rgba(18, 16, 24, 0.94); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.tl-sel-bar .pill { display: inline-flex; align-items: center; gap: 6px; }
+.transcript .tb-s.hl { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.transcript ::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
