@@ -21,8 +21,9 @@ function toBook(b) {
 }
 
 /** Audiobooks only (Gutendex: books with audio files), with the usual filters. */
-export async function list(params = {}) {
-  const data = await getJson(API + qs({ mime_type: 'audio', ...params }));
+export async function list(params = {}, { timeout = 12000 } = {}) {
+  // Gutendex is often slow (sometimes 20 s and more): the Free tab doesn't wait past 12 s.
+  const data = await getJson(API + qs({ mime_type: 'audio', ...params }), { timeout });
   return (data.results || []).filter((b) => Object.keys(b.formats || {}).some((k) => k.startsWith('audio/'))).map(toBook);
 }
 export const search = (term) => (term.trim() ? list({ search: term.trim() }) : Promise.resolve([]));

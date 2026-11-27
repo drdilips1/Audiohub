@@ -490,6 +490,10 @@ function Lists() {
 /** Tabs and the chosen tab's content. */
 // ---- Free classics -----------------------------------------------------------------
 const freeLook = persisted('freeClassics', { lang: 'en', genre: '', sort: 'popular' });
+// The last list for each choice of language / genre / order: shown at once next time while it's
+// fetched again (a day at most), so the tab doesn't open on empty boxes.
+const freeSeen = persisted('freeClassicsSeen', {}, { delay: 2000 });
+const FREE_KEEP = 864e5;
 /**
  * Public-domain audiobooks to browse, free to stream: LibriVox's catalogue (on the Internet
  * Archive) and Project Gutenberg's human-read audiobooks — one list, each book once, with
@@ -497,24 +501,46 @@ const freeLook = persisted('freeClassics', { lang: 'en', genre: '', sort: 'popul
  */
 function FreeClassics() {
   const f = useStore(freeLook);
-  const [items, setItems] = useState(null);
+  const key = `${f.lang}|${f.genre}|${f.sort}`;
+  const seen = () => {
+    const s = freeSeen.get()[key];
+    return s && Date.now() - s.at < FREE_KEEP ? s.items : null;
+  };
+  const [items, setItems] = useState(seen);
   const [err, setErr] = useState('');
   useEffect(() => {
     let live = true;
-    setItems(null);
+    setItems(seen());
     setErr('');
     Promise.all([import('../sources/archive.js'), import('../sources/gutenbergaudio.js'), import('../lib/freeclassics.js')]).then(async ([ia, gba, fc]) => {
       const code = fc.LANGS.find((x) => x[0] === f.lang)?.[3] || '';
-      const [lv, gb] = await Promise.all([
-        ia.query(fc.iaQuery(f.lang, f.genre), { sort: f.sort === 'new' ? 'addeddate desc' : 'downloads desc', rows: 48 }).catch(() => null),
-        gba.list({ ...(code ? { languages: code } : {}), ...(f.genre ? { topic: f.genre } : {}), ...(f.sort === 'new' ? { sort: 'descending' } : {}) }).catch(() => null),
-      ]);
-      if (!live) return;
-      if (!lv && !gb) return setErr("LibriVox and Gutenberg aren't answering right now — try again in a minute");
-      setItems(fc.mergeFree([['LibriVox', (lv || []).map((b) => ({ ...b, via: 'lv' }))], ['Gutenberg', gb || []]]));
+      // Each list shows as soon as it arrives (LibriVox is quick; Gutenberg's catalogue is often slow).
+      let lv, gb;
+      let left = 2;
+      const show = () => {
+        if (!live) return;
+        const merged = fc.mergeFree([['LibriVox', (lv || []).map((b) => ({ ...b, via: 'lv' }))], ['Gutenberg', gb || []]]);
+        left--;
+        if (merged.length) {
+          setItems(merged);
+          // The 8 choices used last are kept (a few KB each), not every combination ever tried.
+          if (!left) freeSeen.set((m) => Object.fromEntries([...Object.entries({ ...m, [key]: { at: Date.now(), items: merged.slice(0, 60) } })].sort((x, y) => y[1].at - x[1].at).slice(0, 8)));
+        } else if (!left) {
+          if (lv === null && gb === null) {
+            if (!seen()) setErr("LibriVox and Gutenberg aren't answering right now — try again in a minute");
+          } else setItems((cur) => cur || []);
+        }
+      };
+      ia.query(fc.iaQuery(f.lang, f.genre), { sort: f.sort === 'new' ? 'addeddate desc' : 'downloads desc', rows: 48 })
+        .catch(() => null)
+        .then((r) => ((lv = r), show()));
+      gba
+        .list({ ...(code ? { languages: code } : {}), ...(f.genre ? { topic: f.genre } : {}), ...(f.sort === 'new' ? { sort: 'descending' } : {}) })
+        .catch(() => null)
+        .then((r) => ((gb = r), show()));
     });
     return () => (live = false);
-  }, [f.lang, f.genre, f.sort]);
+  }, [key]);
   const [LANGS, GENRES_FREE] = useFreeLists();
   const set = (patch) => freeLook.set({ ...f, ...patch });
   return (
