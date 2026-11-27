@@ -379,3 +379,14 @@
     0 0 0 1px rgba(0, 0, 0, 0.4),
     0 26px 44px -22px rgba(0, 0, 0, 0.95);
 }
+
+/* The heading block can shrink, so a long label above it ends in "…" instead of widening the page.
+   (It made Home 470 px wide on a 390 px phone: on iPhone the whole screen slid sideways when a book
+   row was swiped to its end.) And no screen can ever be wider than the phone. */
+:root[data-polish] .row-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.screen {
+  overflow-x: clip;
+}
