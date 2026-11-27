@@ -9,6 +9,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -98,6 +99,97 @@ public class InkwellWebPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("No app can open this link");
         }
+    }
+
+    // ---------------------------------------------------------------- storage (Settings → Storage)
+
+    private static long sizeOf(File f) {
+        if (f == null || !f.exists()) return 0;
+        if (f.isFile()) return f.length();
+        long n = 0;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) n += sizeOf(k);
+        return n;
+    }
+
+    private static void deleteTree(File f) {
+        if (f == null || !f.exists()) return;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteTree(k);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
+    /**
+     * What AudioYam keeps on the phone, by kind: { total, update, temp, covers, web, books: [{ name,
+     * bytes }], voices: [{ id, bytes }], downloads }. "web" is the web view's own storage (kept ebooks
+     * and comics, offline chapters, settings — the app splits it up itself).
+     */
+    @PluginMethod
+    public void storageUsage(PluginCall call) {
+        getBridge().execute(() -> {
+            try {
+                File files = getContext().getFilesDir();
+                File cache = getContext().getCacheDir();
+                File data = files.getParentFile();
+                JSObject o = new JSObject();
+                long update = sizeOf(new File(cache, "update"));
+                long covers = sizeOf(new File(cache, "local-covers"));
+                long cacheAll = sizeOf(cache);
+                o.put("update", update);
+                o.put("covers", covers);
+                o.put("temp", Math.max(0, cacheAll - update - covers));
+                o.put("web", data != null ? sizeOf(new File(data, "app_webview")) : 0);
+                JSArray books = new JSArray();
+                File[] bk = new File(files, "books").listFiles();
+                if (bk != null) for (File f : bk) { JSObject b = new JSObject(); b.put("name", f.getName()); b.put("bytes", sizeOf(f)); books.put(b); }
+                o.put("books", books);
+                JSArray voices = new JSArray();
+                File[] vs = new File(files, "voices").listFiles();
+                if (vs != null) for (File f : vs) if (f.isDirectory()) { JSObject v = new JSObject(); v.put("id", f.getName()); v.put("bytes", sizeOf(f)); voices.put(v); }
+                o.put("voices", voices);
+                File ext = getContext().getExternalFilesDir(null);
+                o.put("downloads", ext != null ? sizeOf(new File(ext, "downloads")) : 0);
+                o.put("total", (data != null ? sizeOf(data) : sizeOf(files) + cacheAll) + (ext != null ? sizeOf(ext) : 0));
+                call.resolve(o);
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+        });
+    }
+
+    /**
+     * Clear what can go without losing anything: "update" (old update files) or "temp" (read-aloud
+     * audio, shared pictures, the web view's download cache — made again when needed). Covers made
+     * for phone books stay (they'd show as broken).
+     */
+    @PluginMethod
+    public void storageClear(PluginCall call) {
+        String what = call.getString("what", "");
+        if (!"update".equals(what) && !"temp".equals(what)) {
+            call.reject("Unknown kind");
+            return;
+        }
+        getBridge().execute(() -> {
+            File cache = getContext().getCacheDir();
+            if ("update".equals(what)) deleteTree(new File(cache, "update"));
+            else {
+                File[] kids = cache.listFiles();
+                if (kids != null) for (File k : kids) {
+                    String n = k.getName();
+                    // The web view's own cache is cleared through the web view (below), not underneath it.
+                    if (n.equals("local-covers") || n.equals("update") || n.equalsIgnoreCase("WebView") || n.startsWith("org.chromium")) continue;
+                    deleteTree(k);
+                }
+                getActivity().runOnUiThread(() -> {
+                    try {
+                        getBridge().getWebView().clearCache(true);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+            call.resolve();
+        });
     }
 
     /** The apps on this phone that open magnet links (torrent apps): [{ package, name }]. */

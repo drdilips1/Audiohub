@@ -55,6 +55,23 @@ export async function keepChapter(pagesUrl, title, onProgress = () => {}) {
   navigator.storage?.persist?.().catch(() => {});
 }
 
+/** How much room a downloaded chapter's pictures take (Settings → Storage). */
+export async function chapterBytes(pagesUrl) {
+  try {
+    const cache = await caches.open(CACHE);
+    const list = await cache.match(key(pagesUrl));
+    if (!list) return 0;
+    let n = 0;
+    for (const p of await list.json()) {
+      const hit = await cache.match(key(p));
+      if (hit) n += (await hit.blob()).size;
+    }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
 /** Take a chapter off the phone. */
 export async function forgetChapter(pagesUrl) {
   try {

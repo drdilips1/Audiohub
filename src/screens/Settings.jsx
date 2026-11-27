@@ -15,6 +15,7 @@ import { toast, AskButton, clearRowCache } from '../components/common.jsx';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
 import { magnetApps } from '../lib/appwait.js';
+import { StorageCard } from '../components/storage-card.jsx';
 import { GENRES } from './genres.js';
 import { learnedTopics, forgetHero } from './Home.jsx';
 import { notInterested, alreadyRead, myRatings } from '../lib/taste.js';
@@ -1736,6 +1737,9 @@ export function Settings() {
       </Section>
 
       <p class="set-group">App</p>
+      <Section icon="download" title="Storage" keys="storage space size room clear cache gb mb full phone">
+        <StorageCard />
+      </Section>
       <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain">
         <div class="set-row column">
           <div>

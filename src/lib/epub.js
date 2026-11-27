@@ -430,6 +430,14 @@ async function keepBytes(book, bytes, format) {
     navigator.storage?.persist?.().catch(() => {});
   } catch {}
 }
+/** How much room a kept ebook or comic takes (Settings → Storage); the saved size when unknown. */
+export async function ebookBytes(uid) {
+  try {
+    const hit = await (await caches.open(CACHE)).match(cacheKey(uid));
+    if (hit) return (await hit.blob()).size; // a handle to the stored file, not read into memory
+  } catch {}
+  return Number(savedEbooks.get()[uid]?.size) || 0;
+}
 export async function forgetEbook(uid) {
   docs.delete(uid);
   savedEbooks.set((all) => {

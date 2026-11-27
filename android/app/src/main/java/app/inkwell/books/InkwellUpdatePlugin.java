@@ -21,6 +21,20 @@ public class InkwellUpdatePlugin extends Plugin {
 
     private volatile boolean busy = false;
 
+    /**
+     * At start: the downloaded update has done its job (it's installed, or was turned down), so its
+     * APK (30–60 MB) doesn't stay in the app's storage. It used to be kept for ever.
+     */
+    @Override
+    public void load() {
+        try {
+            File f = new File(new File(getContext().getCacheDir(), "update"), "kathava-update.apk");
+            //noinspection ResultOfMethodCallIgnored
+            if (f.exists()) f.delete();
+        } catch (Exception ignored) {
+        }
+    }
+
     private File apkFile() {
         File dir = new File(getContext().getCacheDir(), "update");
         dir.mkdirs();

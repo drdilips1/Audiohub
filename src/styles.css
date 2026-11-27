@@ -13082,3 +13082,17 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .xr-key.ally { color: #3fb36b; } .xr-key.enemy { color: #e5484d; }
 .xr-legend-note { margin: 0 0 8px; font-size: 11.5px; color: var(--muted); }
 :root[data-mode='light'] .xr-map { --fam: #9a7434; --ally: #23894c; --enemy: #c9353a; }
+
+/* Settings → Storage */
+.storage-total { margin: 0 0 4px; font-size: 15px; }
+.storage-total b { font-size: 22px; font-weight: 800; margin-right: 4px; }
+.storage-group { border-top: 1px solid var(--border); padding: 10px 0; }
+.storage-row { display: flex; align-items: center; gap: 10px; }
+.storage-head { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+.storage-head span { display: flex; flex-direction: column; min-width: 0; }
+.storage-head small { color: var(--muted); font-size: 12.5px; }
+.storage-items { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.storage-items li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.storage-items li > span { min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.storage-items li > span { white-space: nowrap; text-overflow: ellipsis; }
+.storage-items small { color: var(--muted); font-size: 12px; }
