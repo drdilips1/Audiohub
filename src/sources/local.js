@@ -188,6 +188,8 @@ function group(folder, files, covers = []) {
       kind: 'audio',
       title,
       author,
+      // The folder's own name ("Andy Weir - Project Hail Mary (2021) [m4b]"): finds what your torrent app downloaded.
+      rawName: name,
       cover: '',
       parts: list.length,
       format: audioFormat(list),

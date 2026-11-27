@@ -48,6 +48,7 @@ import { BookActionsSheet } from './components/book-actions.jsx';
 import { parseQuoteLink, openSharedQuote } from './lib/quoteshare.js';
 // Comic downloads still going when the app closed: watched again, added to Comics when done.
 import './lib/comicdl.js';
+import './lib/appwait.js'; // books waiting in your torrent app play when they arrive
 
 const TABS = [
   ['home', 'Home', 'home'],

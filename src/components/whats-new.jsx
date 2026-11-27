@@ -7,7 +7,7 @@ import { persisted, useStore } from '../lib/store.js';
 import { useBackClose } from '../lib/nav.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026j';
+const EDITION = 'nov-2026k';
 const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
@@ -19,9 +19,9 @@ const STEPS = [
   },
   {
     icon: 'download',
-    title: 'No TorBox? Use your torrent app',
-    bold: 'On a result: the Torrent app button.',
-    text: 'With no TorBox, Real-Debrid or home server set up, AudiobookBay and other torrent results can go to a torrent app on your phone (LibreTorrent, Flud…). On iPhone the magnet link is copied for you to paste. Also: with "Show music too" off, songs in your cloud now leave the Home banner straight away, lossless (FLAC) songs included.',
+    title: 'No TorBox? Your torrent app plays here',
+    bold: 'Settings → Torrent app (Android).',
+    text: 'Choose your torrent app (LibreTorrent, Flud…) and the folder it puts finished downloads in. Then Play on AudiobookBay and other torrent results sends the book to that app, and it starts playing here as soon as it is in your folder. AudioYam only looks while it is open, so no battery is used in the background. Also: with "Show music too" off, songs in your cloud now leave the Home banner straight away.',
   },
   {
     icon: 'comic',

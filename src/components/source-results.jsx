@@ -56,6 +56,7 @@ import { accessInfo, webSearches, issueList, seriesBook, comicPage } from '../li
 import { startComicDownload, canDownloadInBackground } from '../lib/comicdl.js';
 import { getJson } from '../lib/http.js';
 import { appMagnet, offerTorrentApp } from '../lib/magnet.js';
+import { appWaits, playViaApp, cancelAppWait, torrentAppReady, torrentApp as torrentAppOf } from '../lib/appwait.js';
 
 /**
  * A series' issues (from the addon's own server), newest first. Each opens in the site's own
@@ -547,7 +548,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
         </button>
       )}
       {/* Only when there's something a debrid service could fetch (torrents) — not for link-only results like comics. */}
-      {!provider && visible.some((r) => r.magnet || r.hash) && (
+      {!provider && !torrentAppReady() && visible.some((r) => r.magnet || r.hash) && (
         <button class="btn ghost-wide" onClick={() => nav.tab('settings')}>
           <Icon name="link" size={16} /> Connect TorBox or Real-Debrid to play these
         </button>
@@ -699,6 +700,18 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   };
 
   const play = async (chosen) => {
+    // No cloud service, your torrent app set up: it downloads, the book plays when it's in your folder.
+    if (viaApp && !ebookTorrent) {
+      setBusy('play');
+      try {
+        await playViaApp(r, book);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     if (!need()) return;
     const via = typeof chosen === 'string' ? chosen : playVia;
     setBusy(via === playVia ? 'play' : 'play:' + via);
@@ -910,6 +923,10 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   // No TorBox / Real-Debrid and no home server: hand the torrent to a torrent app on the phone
   // (LibreTorrent, Flud…). Android shows its "Open with" list; iPhone can't, so the link is copied.
   const torrentApp = offerTorrentApp({ hasMagnet, providers, home });
+  // Your torrent app is chosen (Settings → Torrent app): the normal Play button uses it.
+  const viaApp = torrentApp && torrentAppReady();
+  const appName = torrentAppOf().name || 'your torrent app';
+  const appWait = useStore(appWaits).find((w) => w.hash === String(r.hash || /btih:([a-z0-9]+)/i.exec(r.magnet || '')?.[1] || r.title).toLowerCase());
   const openTorrentApp = async () => {
     const link = appMagnet({ magnet: r.magnet, hash: r.hash, name: r.title });
     if (!link) return toast('This result has no magnet link to open');
@@ -1015,7 +1032,15 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           )}
         </div>
       )}
-      {torrentApp && (
+      {appWait && (
+        <div class="src-waiting">
+          <Progress text={`Downloading in ${appWait.app} — plays here when it's in your folder`} pct={null} />
+          <button class="link-btn" onClick={() => cancelAppWait(appWait.hash)}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {torrentApp && !viaApp && (
         <div class="src-services svc-row">
           <button class="svc-chip" onClick={openTorrentApp} aria-label="Open in your torrent app">
             <i class="svc-dot" />
@@ -1143,7 +1168,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           <>
             <button class="btn primary" disabled={!!busy} onClick={() => (ebookTorrent ? readTorrent(playVia) : play(playVia))}>
               {busy === 'play' ? <span class="spinner" /> : <Icon name={ebookTorrent ? 'book' : 'play'} size={16} />} {ebookTorrent ? 'Read' : 'Play'}
-              {providers.length > 1 && playVia ? ` · ${LABEL[playVia]}` : ''}
+              {providers.length > 1 && playVia ? ` · ${LABEL[playVia]}` : viaApp && !ebookTorrent ? ` · ${appName}` : ''}
             </button>
             {extra && providers
               .filter((p) => p !== playVia)

@@ -22,3 +22,24 @@ describe('Open in your torrent app (issue #13)', () => {
     expect(withTrackers(once)).toBe(once);
   });
 });
+
+import { findDownloaded } from '../src/lib/magnet.js';
+import { samePhoneBook } from '../src/lib/match.js';
+
+describe('finding what your torrent app downloaded', () => {
+  const books = [
+    { uid: 'loc:1', kind: 'audio', title: 'Beyond Order', author: 'Jordan B. Peterson', rawName: 'Jordan Peterson - Beyond Order 12 More Rules for Life' },
+    { uid: 'loc:2', kind: 'text', title: 'Project Hail Mary', author: 'Andy Weir' },
+    { uid: 'loc:3', kind: 'audio', title: 'Project Hail Mary', author: 'Andy Weir', rawName: 'Andy Weir - Project Hail Mary (2021) [m4b]' },
+    { uid: 'loc:4', kind: 'audio', title: 'Harry Potter 1', author: '', rawName: 'HP1 Stephen Fry Full' },
+  ];
+  it('finds the same audiobook, not the ebook of it', () => {
+    expect(findDownloaded({ bookTitle: 'Project Hail Mary', author: 'Andy Weir' }, books, samePhoneBook)?.uid).toBe('loc:3');
+  });
+  it('finds a folder named like the torrent', () => {
+    expect(findDownloaded({ title: 'HP1 Stephen Fry Full', rawName: 'HP1 Stephen Fry Full' }, books, samePhoneBook)?.uid).toBe('loc:4');
+  });
+  it("doesn't take a different book with a similar title", () => {
+    expect(findDownloaded({ bookTitle: '12 Rules for Life', author: 'Jordan B. Peterson' }, books, samePhoneBook)).toBe(null);
+  });
+});

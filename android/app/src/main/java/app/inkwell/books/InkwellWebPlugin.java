@@ -90,11 +90,38 @@ public class InkwellWebPlugin extends Plugin {
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // A chosen app (e.g. your torrent app for magnet links) instead of the "Open with" list.
+            String pkg = call.getString("package", "");
+            if (pkg != null && !pkg.isEmpty()) i.setPackage(pkg);
             getActivity().startActivity(i);
             call.resolve();
         } catch (Exception e) {
             call.reject("No app can open this link");
         }
+    }
+
+    /** The apps on this phone that open magnet links (torrent apps): [{ package, name }]. */
+    @PluginMethod
+    public void magnetApps(PluginCall call) {
+        JSObject ret = new JSObject();
+        com.getcapacitor.JSArray apps = new com.getcapacitor.JSArray();
+        try {
+            android.content.pm.PackageManager pm = getContext().getPackageManager();
+            Intent probe = new Intent(Intent.ACTION_VIEW, Uri.parse("magnet:?xt=urn:btih:0000000000000000000000000000000000000000"));
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(probe, 0)) {
+                String pkg = ri.activityInfo.packageName;
+                if (pkg.equals(getContext().getPackageName()) || !seen.add(pkg)) continue;
+                JSObject a = new JSObject();
+                a.put("package", pkg);
+                CharSequence label = ri.loadLabel(pm);
+                a.put("name", label != null ? label.toString() : pkg);
+                apps.put(a);
+            }
+        } catch (Exception ignored) {
+        }
+        ret.put("apps", apps);
+        call.resolve(ret);
     }
 
     /** Open another app by its package name; its Play Store page if it isn't installed. */

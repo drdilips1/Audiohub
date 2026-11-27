@@ -41,3 +41,27 @@ export function appMagnet({ magnet = '', hash = '', name = '' } = {}) {
  * set up, they're the better way (no torrenting from the phone itself).
  */
 export const offerTorrentApp = ({ hasMagnet = false, providers = [], home = false } = {}) => hasMagnet && !providers.length && !home;
+
+/**
+ * The book your torrent app finished, among the books in your phone folders: the same book
+ * (title and author fit, as for phone copies — "Project Hail Mary" finds "Andy Weir - Project
+ * Hail Mary (2021) [m4b]"), or the folder named like the torrent ("rawName"). Audiobooks only
+ * when waiting to play one. null until it's there.
+ */
+export function findDownloaded(entry, books, samePhoneBook) {
+  const norm = (s) =>
+    String(s || '')
+      .toLowerCase()
+      .replace(/\.[a-z0-9]{2,4}$/, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const raw = norm(entry.rawName);
+  const want = { title: entry.bookTitle || entry.title, author: entry.author || '' };
+  return (
+    (books || []).find((b) => {
+      if (!b || (entry.kind !== 'text' && b.kind === 'text')) return false;
+      if (raw && raw.length > 5 && [b.rawName, b.folderName, b.title].some((n) => norm(n) === raw)) return true;
+      return samePhoneBook(want, b);
+    }) || null
+  );
+}

@@ -158,6 +158,11 @@
         </intent>
         <!-- The StoryShots app, opened from a book's "S" (found by id, else by name) -->
         <package android:name="com.storyshots.android" />
+        <!-- Torrent apps (LibreTorrent, Flud…): listed in Settings → Torrent app, and handed magnet links -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="magnet" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

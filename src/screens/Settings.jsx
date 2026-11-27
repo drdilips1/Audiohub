@@ -14,6 +14,7 @@ import { Icon } from '../components/icons.jsx';
 import { toast, AskButton, clearRowCache } from '../components/common.jsx';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
+import { magnetApps } from '../lib/appwait.js';
 import { GENRES } from './genres.js';
 import { learnedTopics, forgetHero } from './Home.jsx';
 import { notInterested, alreadyRead, myRatings } from '../lib/taste.js';
@@ -257,6 +258,76 @@ function PhoneFilesCard() {
         </button>
       )}
     </>
+  );
+}
+
+/**
+ * Your own torrent app (LibreTorrent, Flud…) for when there's no TorBox / Real-Debrid: Play sends
+ * it the book and it plays here when it's in the folder you choose. AudioYam only looks in that
+ * folder while it's open and a book is waiting — no battery used in the background.
+ */
+function TorrentAppCard() {
+  const st = useStore(settings);
+  const cur = st.torrentApp || {};
+  const [apps, setApps] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    magnetApps()
+      .then(setApps)
+      .catch(() => setApps([]));
+  }, []);
+  const set = (patch) => settings.patch({ torrentApp: { ...cur, ...patch } });
+  const pickFolder = async () => {
+    setBusy(true);
+    try {
+      const before = new Set(localSrc.localCfg.get().folders.map((f) => f.uri));
+      await localSrc.addFolder();
+      const added = localSrc.localCfg.get().folders.find((f) => !before.has(f.uri)) || localSrc.localCfg.get().folders.slice(-1)[0];
+      if (added) set({ folder: added.uri, folderName: added.name });
+      toast('Folder chosen — its books also show in Library → On this phone');
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div class="set-form">
+      <p class="muted small">
+        No TorBox or Real-Debrid? Your own torrent app can download books instead. Play on a result sends it there (confirm once in that app), and the book starts playing here as soon as it is in your folder. AudioYam only looks in the folder while it's open — no battery used in the background.
+      </p>
+      <div class="set-row column">
+        <b>1. Your torrent app</b>
+        {apps === null ? (
+          <span class="spinner small" />
+        ) : apps.length ? (
+          <div class="chips">
+            {apps.map((a) => (
+              <button class={'pill small' + (cur.package === a.package ? ' active' : '')} onClick={() => set({ package: a.package, name: a.name })}>
+                {a.name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <small class="muted">No torrent app on this phone. Install one (e.g. LibreTorrent, free from the Play Store or F-Droid) and come back.</small>
+        )}
+      </div>
+      <div class="set-row column">
+        <b>2. The folder it puts finished books in</b>
+        <small class="muted">
+          In your torrent app, set finished downloads to go to one folder (LibreTorrent: Settings → Storage → “Move after download”), then choose that same folder here. A book only appears there once it's complete, so it plays straight through.
+        </small>
+        <button class="btn secondary" disabled={busy} onClick={pickFolder}>
+          {busy ? <span class="spinner small" /> : <Icon name="folder" size={15} />} {cur.folder ? `Folder: ${cur.folderName || 'chosen'} — change` : 'Choose the folder'}
+        </button>
+      </div>
+      {cur.package && cur.folder ? <p class="muted small">Ready: Play on torrent results goes through {cur.name}.</p> : null}
+      {(cur.package || cur.folder) && (
+        <button class="link-btn" onClick={() => settings.patch({ torrentApp: null })}>
+          Stop using a torrent app
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -1616,6 +1687,11 @@ export function Settings() {
       <Section icon="external" title="Tracker">
         <TrackerCard />
       </Section>
+      {localSrc.available && !localSrc.isIos && (
+        <Section icon="download" title="Torrent app" keys="torrent app libretorrent flud magnet download without torbox">
+          <TorrentAppCard />
+        </Section>
+      )}
       <Section icon="cloud" title="TorBox" keys="cloud debrid music files key">
         <DebridCard provider="torbox" label="TorBox" keyHint="torbox.app/settings" keyUrl="https://torbox.app/settings" />
         <MusicToggle />
