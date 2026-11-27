@@ -97,6 +97,10 @@ export function ReportCard() {
 }
 
 /** Settings → Issues & support: known issues, ideas, and a detailed log for hard-to-catch problems. */
+// Tips, never required: the app stays free. A link shows only once its address is filled in.
+const KOFI_URL = ''; // e.g. https://ko-fi.com/<name>
+const SPONSORS_URL = ''; // e.g. https://github.com/sponsors/<name>
+
 export function SupportLinks() {
   const [detail, setDetail] = useState(detailedLog());
   return (
@@ -111,6 +115,23 @@ export function SupportLinks() {
       <a class="set-link" href="https://www.reddit.com/r/audiohubapp/" target="_blank" rel="noopener">
         <Icon name="user" size={18} /> Community on Reddit (r/audiohubapp)
       </a>
+      {(KOFI_URL || SPONSORS_URL) && (
+        <p class="support-tip muted small">
+          AudioYam is free and stays free. If it's made your listening better, you can{' '}
+          {KOFI_URL && (
+            <a href={KOFI_URL} target="_blank" rel="noopener">
+              buy the developer a coffee
+            </a>
+          )}
+          {KOFI_URL && SPONSORS_URL ? ' or ' : ''}
+          {SPONSORS_URL && (
+            <a href={SPONSORS_URL} target="_blank" rel="noopener">
+              sponsor it on GitHub
+            </a>
+          )}
+          .
+        </p>
+      )}
       <label class="set-row">
         <div>
           <b>Detailed logging</b>
