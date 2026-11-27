@@ -13119,3 +13119,21 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 }
 .xr .story-search::placeholder { color: var(--muted); }
 .xr .story-search:focus { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+
+/* Ebook pages (Text settings → Layout: Pages): the text in columns one screen wide, turned by a
+   tap at the edges or a swipe. Chapters are all laid out (the off-screen skip breaks columns). */
+.reader.paged .reader-scroll { overflow: hidden; overscroll-behavior: contain; }
+.reader.paged .reader-text { max-width: none; width: var(--aw); margin: 0 calc(var(--gap) / 2); padding: 0; height: 100%; column-width: var(--colw); column-gap: var(--gap); column-fill: auto; }
+.reader.paged .reader-text > .chapter { content-visibility: visible; }
+.reader.paged .reader-text img { max-height: 92%; object-fit: contain; break-inside: avoid; }
+.reader.paged .reader-text h1, .reader.paged .reader-text h2 { break-after: avoid; }
+/* "Previously, in …" */
+.recap-panel .recap-text { white-space: pre-line; line-height: 1.6; font-size: 15.5px; }
+.recap-panel .btn { width: 100%; margin-top: 8px; }
+.recap-btn { margin: 4px 0 10px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* Discover's five tabs (For you, Moods, Genres, Lists, Free) on one line, as in Audiohub+ (the
+   fifth used to drop to a line of its own); they scroll sideways on a very narrow screen. */
+.d-tabs { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.d-tabs::-webkit-scrollbar { display: none; }
+.d-tabs > * { flex: 1 0 auto; padding-left: 14px; padding-right: 14px; }

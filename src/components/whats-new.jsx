@@ -8,10 +8,16 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026-release';
+const EDITION = 'nov-2026-ebooks';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
+  {
+    icon: 'book',
+    title: 'Ebooks: pages like a book, and the story so far',
+    bold: 'In an ebook: the T button → Layout: Pages. Contents → Recap.',
+    text: 'Turn pages like a real book — tap the edges or swipe — with page numbers, and two pages side by side on a tablet (Scroll is still there). Coming back to a book after a week or more? It offers “Previously, in …”: a short recap made only from the part you’ve read, with your own AI key (Gemini, Groq, OpenRouter or Claude). Any time from Contents → Recap the story so far.',
+  },
   {
     icon: 'comic',
     title: 'Comics & manga, with their own reader',
