@@ -1,0 +1,351 @@
+/* ---------------------------------------------------------------------------------------------
+   Premium finish (Settings → Appearance → Finish: Premium, on unless turned off).
+   A layer on top of every colour theme: the palette's colours stay, only the finish changes —
+   bookish serif headings, spaced labels, covers with a spine, a fine top highlight on cards,
+   glossy main buttons, a floating glass tab bar and a barely-there paper grain.
+   Everything here sits under :root[data-polish], so "Plain" turns it all off at once.
+   Loaded after styles.css, so equal-strength rules here win.
+   --------------------------------------------------------------------------------------------- */
+
+:root[data-polish] {
+  /* Its own serif: some themes set --display to their plain font. */
+  --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --sheen-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 70%);
+  --glow: color-mix(in srgb, var(--accent) 75%, transparent);
+  /* Times and percentages keep their width ("1:09:59" → "1:10:00" doesn't jiggle). */
+  font-variant-numeric: tabular-nums;
+}
+:root[data-polish][data-mode='light'] {
+  --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --sheen-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
+}
+
+/* ---- Paper grain: big dark areas feel like printed paper, not plastic. Not on true black
+   (AMOLED stays pure black) and not with Motion off (the plainest look). ---- */
+:root[data-polish]:not([data-mode='amoled']):not([data-motion='off']) body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+:root[data-polish][data-mode='light']:not([data-motion='off']) body::after {
+  opacity: 0.035;
+}
+
+/* ---- Type: the greeting, section heads and book titles in the bookish serif ---- */
+:root[data-polish] .home-greet {
+  padding: 18px 20px 2px;
+}
+/* "Good evening, Sam" stays on one line: the size shrinks on narrow phones, a very long name
+   ends in "…" rather than wrapping. */
+:root[data-polish] .home-greet h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(22px, 7.2vw, 30px);
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variation-settings: 'opsz' 72;
+}
+:root[data-polish] .home-greet h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+:root[data-polish] .home-greet small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--faint);
+}
+:root[data-polish] .home-hello b {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+/* Section heads: serif title; the line under it becomes a small spaced label above it. */
+:root[data-polish] .row-head > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+:root[data-polish] .row-head h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.3px;
+}
+:root[data-polish] .row-head h2 .icon {
+  display: none;
+}
+:root[data-polish] .row-head p {
+  margin: 0 0 3px;
+  font-size: 10.5px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-polish] .row-count {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-polish] .home .row {
+  padding-top: 18px;
+}
+:root[data-polish] .home .continue-section {
+  padding-top: 26px;
+}
+
+/* Book page: serif title, small spaced label lines. */
+:root[data-polish] .book .book-hero h1,
+:root[data-polish] .book-hero-content h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  font-variation-settings: 'opsz' 96;
+}
+:root[data-polish] .section-label {
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+}
+/* A big serif first letter once the description is open (a clamped one can't take it). */
+:root[data-polish] .description.open::first-letter {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 2.9em;
+  float: left;
+  line-height: 0.85;
+  padding: 5px 7px 0 0;
+  color: var(--text);
+}
+
+/* ---- Covers that look like books: a spine down the left edge (dark crease, light ridge). ---- */
+:root[data-polish] .cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0, rgba(255, 255, 255, 0.16) 2.2%, rgba(0, 0, 0, 0.1) 4.5%, rgba(0, 0, 0, 0) 9%);
+}
+:root[data-polish][data-mode='light'] .cover::before {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0, rgba(255, 255, 255, 0.22) 2.2%, rgba(0, 0, 0, 0.06) 4.5%, rgba(0, 0, 0, 0) 9%);
+}
+/* Square fallback jackets (no picture yet) and podcast art aren't books: no spine there. */
+:root[data-polish] .podcast .cover::before,
+:root[data-polish] .pod-card .cover::before {
+  display: none;
+}
+
+/* ---- Sheen and depth: cards get a fine top highlight and a soft light falling from above,
+   over the palette's own colour. ---- */
+:root[data-polish] :is(.continue-big, .continue-card, .yours-tile, .gr-card, .book-facts, .menu-block, .src-row, .card, .podcast-card, .cc-copy) {
+  background-image: var(--sheen-fill);
+  box-shadow:
+    var(--sheen),
+    0 14px 28px -20px rgba(0, 0, 0, 0.75);
+}
+:root[data-polish][data-mode='light'] :is(.continue-big, .continue-card, .yours-tile, .gr-card, .book-facts, .menu-block, .src-row, .card, .podcast-card, .cc-copy) {
+  box-shadow:
+    var(--sheen),
+    0 12px 26px -20px rgba(60, 40, 90, 0.4);
+}
+:root[data-polish] .home .continue-big {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+}
+:root[data-polish] .sheet {
+  box-shadow:
+    var(--sheen),
+    0 -20px 40px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* The banner: a slow diagonal light sweep across it, and a deeper shadow. */
+:root[data-polish] .home .feature {
+  box-shadow:
+    var(--sheen),
+    0 26px 44px -26px rgba(0, 0, 0, 0.95);
+  isolation: isolate;
+}
+:root[data-polish] .home .feature::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.07) 46%, transparent 60%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+}
+:root[data-polish]:not([data-motion='off']) .home .feature::after {
+  animation: polish-sweep 9s ease-in-out infinite;
+}
+@keyframes polish-sweep {
+  0%,
+  55% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+
+/* ---- Glossy main buttons: a light top edge, a soft shine and a glow in your accent colour. ---- */
+:root[data-polish] :is(.btn.primary, .continue-big-play, .continue-play, .pill.active, .feature .btn, .feature-play, .fp-play, .play-big) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 60%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 8px 18px -9px var(--glow);
+}
+:root[data-polish] .pill.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 12px -6px var(--glow);
+}
+:root[data-polish] :is(.btn.secondary, .icon-btn.glass, .pill:not(.active)) {
+  box-shadow: var(--sheen);
+}
+/* Pressed things sink a little. */
+:root[data-polish]:not([data-motion='off']) :is(.btn, .pill, .icon-btn, .book-card, .continue-big, .yours-tile, .svc-chip, .tabbar button) {
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+:root[data-polish]:not([data-motion='off']) :is(.btn, .pill, .icon-btn, .book-card, .continue-big, .yours-tile, .svc-chip):active {
+  transform: scale(0.97);
+}
+
+/* Progress bars: the filled part in the accent gradient with a faint glow. */
+:root[data-polish] .progress-bar > i,
+:root[data-polish] .progress-bar > span,
+:root[data-polish] .mini-progress > i,
+:root[data-polish] .mini-progress > span {
+  box-shadow: 0 0 8px var(--glow);
+}
+
+/* ---- Floating glass tab bar: a frosted pill above the bottom edge, a glowing dot under the
+   current tab. Content and the mini player sit above it (--tabbar-h covers the gap). ---- */
+:root[data-polish] {
+  --tabbar-h: 76px;
+}
+:root[data-polish] .tabbar {
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--safe-bottom) + 10px);
+  padding: 6px 6px;
+  border-radius: 26px;
+  border: 1px solid var(--border);
+  /* Nearly solid, no blur: a blur behind the bar makes Android repaint the whole screen on
+     every scroll frame (it flickered — see "Performance" in styles.css). */
+  background: color-mix(in srgb, var(--bg-2, var(--bg)) 96%, var(--text) 4%);
+  box-shadow:
+    var(--sheen),
+    0 18px 34px -14px rgba(0, 0, 0, 0.85);
+}
+:root[data-polish][data-mode='light'] .tabbar {
+  background: color-mix(in srgb, var(--bg-2, #fff) 97%, transparent);
+  box-shadow:
+    var(--sheen),
+    0 16px 30px -14px rgba(60, 40, 90, 0.35);
+}
+/* Lists fade out under the bar, the full width of the screen, and nothing shows through
+   below it (under Android's own buttons). */
+:root[data-polish] .tabbar::after {
+  left: -13px;
+  right: -13px;
+  top: auto;
+  bottom: calc(-1px - var(--safe-bottom) - 10px);
+  height: calc(100% + var(--safe-bottom) + 40px);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 45%);
+}
+:root[data-polish] .tabbar button {
+  padding: 5px 0 8px;
+}
+:root[data-polish] .tabbar button::before,
+:root[data-polish] .tabbar button.on::before {
+  display: none;
+}
+:root[data-polish] .tabbar button .icon,
+:root[data-polish] .tabbar button.on .icon {
+  padding: 0;
+  background: none;
+  filter: none;
+}
+:root[data-polish] .tabbar button.on .icon {
+  color: var(--accent);
+}
+:root[data-polish] .tabbar button.on::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+/* The mini player floats the same way, just above the tab bar. */
+:root[data-polish] .mini-player {
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 6px);
+  border-radius: 20px;
+  box-shadow:
+    var(--sheen),
+    0 14px 28px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* The banner's title and the big Continue card's title in the serif too. */
+:root[data-polish] .feature-title,
+:root[data-polish] .home .continue-big-text b {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+:root[data-polish] .feature-from {
+  letter-spacing: 1.8px;
+}
+
+/* Every screen's big title (Library, Discover, Podcasts, Settings) in the serif. */
+:root[data-polish] .screen-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  font-variation-settings: 'opsz' 72;
+}
+
+/* Discover's section heads match Home's. */
+:root[data-polish] .d-head h3,
+:root[data-polish] .disc2 .row-head h2,
+:root[data-polish] .d-pick-m b {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+:root[data-polish] .d-head h3 {
+  font-size: 20px;
+}

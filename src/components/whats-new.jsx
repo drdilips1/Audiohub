@@ -7,10 +7,16 @@ import { persisted, useStore } from '../lib/store.js';
 import { useBackClose } from '../lib/nav.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026i';
+const EDITION = 'nov-2026j';
 const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
+  {
+    icon: 'palette',
+    title: 'A more polished look',
+    bold: 'Settings → Appearance → Finish.',
+    text: 'Titles and headings in a bookish serif, a small label above each section, covers with a spine like a real book, a soft shine on cards and buttons, a floating tab bar that lists fade under, and a fine paper grain. Your colours stay the same. Prefer the flat look? Choose Plain.',
+  },
   {
     icon: 'download',
     title: 'No TorBox? Use your torrent app',
