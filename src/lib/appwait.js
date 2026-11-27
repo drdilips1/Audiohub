@@ -30,6 +30,37 @@ const GIVE_UP = 3 * 864e5; // a book not there after 3 days isn't coming
 const EVERY = 20000;
 let timer = null;
 
+/**
+ * Is this book completely downloaded? The folder may be where your torrent app downloads to
+ * (not only where finished books go): a file being downloaded is already there at its full
+ * size, with gaps. So: all of its size (when the result said how big it is), and no gaps in a
+ * few places through every file (read on the phone, a few KB each).
+ */
+async function complete(b, w) {
+  if (w.size > 0 && b.size > 0 && b.size < w.size * 0.95) return false;
+  const uris = (b.files || []).map((f) => f.uri).filter(Boolean);
+  if (!uris.length) return true;
+  try {
+    const r = await localSrc.Native.filled({ uris });
+    return !!r.complete;
+  } catch {
+    // An older app without the check: never play a book that may still be downloading.
+    return false;
+  }
+}
+
+/** The finished copy of a waited-for book in your folders now (read again — files come and go). */
+async function finished(w) {
+  let books;
+  try {
+    books = await localSrc.rescan();
+  } catch {
+    return null;
+  }
+  const b = findDownloaded(w, books, samePhoneBook);
+  return b && (await complete(b, w)) ? b : null;
+}
+
 const playLocal = (b) => {
   nav.openOverlay('player');
   return player.openAndPlay(b, () => getDetails(b));
@@ -47,8 +78,10 @@ export async function playViaApp(r, book) {
     bookTitle: book?.title || '',
     author: book?.author || r.author || '',
     cover: book?.cover || '',
+    size: Number(r.size) || 0,
   };
-  const have = findDownloaded(entry, localSrc.localCfg.get().books, samePhoneBook);
+  // Already finished in your folder (looked at again now: a deleted download isn't "there").
+  const have = await finished(entry);
   if (have) return playLocal(have);
   const link = appMagnet({ magnet: r.magnet, hash: r.hash, name: r.title });
   if (!link) throw new Error('This result has no magnet link');
@@ -70,14 +103,8 @@ async function check() {
   const list = appWaits.get().filter((w) => now - w.addedAt < GIVE_UP);
   if (list.length !== appWaits.get().length) appWaits.set(list);
   if (!list.length || !localSrc.available) return;
-  let books;
-  try {
-    books = await localSrc.rescan();
-  } catch {
-    return;
-  }
   for (const w of list) {
-    const b = findDownloaded(w, books, samePhoneBook);
+    const b = await finished(w);
     if (!b) continue;
     cancelAppWait(w.hash);
     if (!player.getState().playing) {

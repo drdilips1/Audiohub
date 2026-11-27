@@ -313,9 +313,9 @@ function TorrentAppCard() {
         )}
       </div>
       <div class="set-row column">
-        <b>2. The folder it puts finished books in</b>
+        <b>2. The folder it downloads to</b>
         <small class="muted">
-          In your torrent app, set finished downloads to go to one folder (LibreTorrent: Settings → Storage → “Move after download”), then choose that same folder here. A book only appears there once it's complete, so it plays straight through.
+          Choose the folder your torrent app saves books in (the same one you set in that app). AudioYam waits until a book is completely downloaded — it checks the files themselves — and then plays it straight through.
         </small>
         <button class="btn secondary" disabled={busy} onClick={pickFolder}>
           {busy ? <span class="spinner small" /> : <Icon name="folder" size={15} />} {cur.folder ? `Folder: ${cur.folderName || 'chosen'} — change` : 'Choose the folder'}

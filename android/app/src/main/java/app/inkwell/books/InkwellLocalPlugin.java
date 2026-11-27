@@ -354,6 +354,64 @@ public class InkwellLocalPlugin extends Plugin {
     }
 
     /**
+     * Whether files are completely downloaded. Torrent apps reserve a file's full size at the
+     * start and fill it in as pieces arrive, so the size says nothing; instead a few small
+     * blocks spread through each file (start, middle, the very end) are read — a block that is
+     * nothing but zero bytes hasn't arrived yet. Real audio never has 16 KB of zeros (every
+     * MP3 / AAC / FLAC frame has a header). Resolves { complete, missing } (missing: files not there).
+     */
+    @PluginMethod
+    public void filled(PluginCall call) {
+        JSArray uris = call.getArray("uris");
+        if (uris == null) {
+            call.reject("Missing files");
+            return;
+        }
+        getBridge().execute(() -> {
+            boolean complete = true;
+            int missing = 0;
+            final int BLOCK = 16384, SAMPLES = 7;
+            byte[] buf = new byte[BLOCK];
+            try {
+                ContentResolver cr = getContext().getContentResolver();
+                for (int i = 0; i < uris.length() && complete; i++) {
+                    Uri u = Uri.parse(uris.getString(i));
+                    try (android.os.ParcelFileDescriptor pfd = cr.openFileDescriptor(u, "r")) {
+                        if (pfd == null) { missing++; complete = false; break; }
+                        try (java.io.FileInputStream in = new java.io.FileInputStream(pfd.getFileDescriptor())) {
+                            java.nio.channels.FileChannel ch = in.getChannel();
+                            long size = ch.size();
+                            if (size < BLOCK * 2L) { complete = size > 0; continue; }
+                            for (int k = 0; k < SAMPLES && complete; k++) {
+                                long at = k == SAMPLES - 1 ? size - BLOCK : (size - BLOCK) * k / (SAMPLES - 1);
+                                java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(buf);
+                                int got = 0;
+                                while (bb.hasRemaining()) {
+                                    int n = ch.read(bb, at + got);
+                                    if (n <= 0) break;
+                                    got += n;
+                                }
+                                boolean zeros = true;
+                                for (int j = 0; j < got; j++) if (buf[j] != 0) { zeros = false; break; }
+                                if (got == 0 || zeros) complete = false;
+                            }
+                        }
+                    } catch (java.io.FileNotFoundException e) {
+                        missing++;
+                        complete = false;
+                    }
+                }
+                JSObject o = new JSObject();
+                o.put("complete", complete);
+                o.put("missing", missing);
+                call.resolve(o);
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+        });
+    }
+
+    /**
      * A book's cover as a small JPEG in the app's cache: the folder's cover image if
      * given, else the art built into the audio file. Resolves { path } ("" = none).
      */
