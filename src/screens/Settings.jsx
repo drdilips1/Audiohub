@@ -11,7 +11,7 @@ import * as localSrc from '../sources/local.js';
 import { PhoneButtons, usePhoneRun } from './Library.jsx';
 import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
-import { toast, AskButton, clearRowCache } from '../components/common.jsx';
+import { toast, clearRowCache } from '../components/common.jsx';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
 import { magnetApps } from '../lib/appwait.js';
@@ -1650,7 +1650,6 @@ export function Settings() {
     <div class="screen settings" ref={root}>
       <div class="screen-head">
         <h1 class="screen-title">Settings</h1>
-        <AskButton />
       </div>
       <div class="set-search">
         <Icon name="search" size={17} />
@@ -1663,7 +1662,6 @@ export function Settings() {
         </button>
       ))}
 
-      <UpdateCard />
       {isWeb && (
         <Section icon="link" title="Web app">
           <WebRelayCard />
@@ -1904,6 +1902,8 @@ export function Settings() {
         <ReportCard />
       </Section>
 
+      {/* The version and Check for updates, at the end (it used to sit above everything). */}
+      <UpdateCard />
       <p class="about">
         AudioYam {APP_VERSION}
         <br />
