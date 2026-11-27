@@ -114,7 +114,15 @@ export function Book({ book: initial }) {
         // Fetch the audio link now, so Play starts at once.
         if (d.kind === "audio" && player.getState().book?.uid !== d.uid) player.prepare(d);
       })
-      .catch((e) => alive && setError(e.message))
+      .catch((e) => {
+        if (!alive) return;
+        // The copy on this phone was deleted: not an error to show — the page becomes a normal book
+        // page with the places you can get it again (sources, your cloud, free copies).
+        if (e.gone) {
+          setBook({ ...initial, kind: "discover", goneFromPhone: true });
+          findEditions(initial).then((x) => alive && setEditions(x));
+        } else setError(e.message);
+      })
       .finally(() => alive && setLoading(false));
     // A comic: its sources below are the editions (no audiobook servers or cloud for comics).
     if (initial.kind === "discover" && initial.comic) setEditions({ server: [], cloud: [], addons: [], audio: [], text: [], searched: [] });
@@ -496,6 +504,7 @@ export function Book({ book: initial }) {
         </div>
       )}
       {book.partsCheck && <BookCheck check={book.partsCheck} />}
+      {book.goneFromPhone && <p class="muted pad">The copy that was on this phone is gone (deleted from its folder). Get it again from the places below.</p>}
       {canListen && <CopiesCheck book={book} />}
       <AbsSending uid={initial.uid} />
       {pct > 0 && !prog.finished && !canRead && finishLine(initial.uid) && <p class="book-finish">{finishLine(initial.uid)}</p>}

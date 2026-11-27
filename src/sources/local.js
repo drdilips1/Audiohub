@@ -226,7 +226,8 @@ export async function details(book) {
   const b = localCfg.get().books.find((x) => x.uid === book.uid) || book;
   // An ebook: nothing to play, the book page offers Read.
   if (b.kind === 'text') return { ...book, ...b, offline: true };
-  if (!b.files?.length) throw new Error('This book is no longer in your folder — rescan in Library → On this phone → Folders & files');
+  // Deleted from the folder (e.g. removed in your torrent app): the book page offers other places to get it.
+  if (!b.files?.length) throw Object.assign(new Error('This book is no longer in your folder — rescan in Library → On this phone → Folders & files'), { gone: true });
   return {
     ...book,
     ...b,
