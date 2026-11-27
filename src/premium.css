@@ -11,10 +11,8 @@
   /* Its own serif: some themes set --display to their plain font. */
   --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.075);
-  --sheen-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 70%);
+  --sheen-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 70%);
   --glow: color-mix(in srgb, var(--accent) 75%, transparent);
-  /* Times and percentages keep their width ("1:09:59" → "1:10:00" doesn't jiggle). */
-  font-variant-numeric: tabular-nums;
 }
 :root[data-polish][data-mode='light'] {
   --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.8);
@@ -27,9 +25,10 @@
   content: '';
   position: fixed;
   inset: 0;
-  z-index: 9000;
+  /* Behind the content (over the page background only), so it never greys the text. */
+  z-index: -1;
   pointer-events: none;
-  opacity: 0.045;
+  opacity: 0.05;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 :root[data-polish][data-mode='light']:not([data-motion='off']) body::after {
@@ -64,7 +63,7 @@
   letter-spacing: 1.8px;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--faint);
+  color: var(--muted);
 }
 :root[data-polish] .home-hello b {
   font-family: var(--serif);
@@ -92,7 +91,7 @@
   letter-spacing: 1.6px;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--faint);
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -121,7 +120,7 @@
   text-transform: uppercase;
   font-size: 11px;
   font-weight: 700;
-  color: var(--faint);
+  color: var(--muted);
 }
 /* A big serif first letter once the description is open (a clamped one can't take it). */
 :root[data-polish] .description.open::first-letter {
@@ -207,9 +206,10 @@
   }
 }
 
-/* ---- Glossy main buttons: a light top edge, a soft shine and a glow in your accent colour. ---- */
-:root[data-polish] :is(.btn.primary, .continue-big-play, .continue-play, .pill.active, .feature .btn, .feature-play, .fp-play, .play-big) {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 60%);
+/* ---- Glossy main buttons: a light top edge, a darker bottom edge and a glow in your accent
+   colour. Only shadows: many themes paint these buttons with a gradient, and replacing it left
+   dark text on a dark button (the chosen length chip and Play · TorBox vanished in dark themes). ---- */
+:root[data-polish] :is(.btn.primary, .continue-big-play, .continue-play, .feature .btn, .feature-play, .fp-play, .play-big) {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
     inset 0 -1px 0 rgba(0, 0, 0, 0.14),
@@ -348,4 +348,34 @@
 }
 :root[data-polish] .d-head h3 {
   font-size: 20px;
+}
+
+/* Times that tick keep their width ("1:09:59" → "1:10:00" doesn't jiggle). Only there: wider
+   digits everywhere cut short lines like "4.1 (2.3k)" on book cards. */
+:root[data-polish] :is(.full-player, .mini-player, .continue-big-text small, .book-prog, .fp-time) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Clearer text in dark themes: the quieter text colours sit a little closer to the main
+   text colour (they were too faded to read comfortably). ---- */
+:root[data-polish]:is([data-mode='dark'], [data-mode='amoled']) {
+  --muted: color-mix(in srgb, var(--text) 74%, var(--bg));
+  --faint: color-mix(in srgb, var(--text) 56%, var(--bg));
+}
+
+/* ---- The banner in dark themes: a lighter edge and fill so it stands apart from the page,
+   and a little taller. ---- */
+:root[data-polish] .home .feature {
+  height: 236px;
+}
+:root[data-polish] .home .feature.shimmer {
+  height: 236px;
+}
+:root[data-polish]:is([data-mode='dark'], [data-mode='amoled']) .home .feature {
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  background-color: color-mix(in srgb, var(--bg) 82%, var(--text) 8%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 26px 44px -22px rgba(0, 0, 0, 0.95);
 }
