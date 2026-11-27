@@ -24,6 +24,11 @@ on:
         type: choice
         options: [altstore, testflight]
         default: altstore
+      edition:
+        description: 'full (AudioYam as it is) or store (for public TestFlight / App Store: no book sites named, no home server, tracker, Usenet or torrent app — add-ons and cloud accounts are your own)'
+        type: choice
+        options: [full, store]
+        default: full
 
 permissions:
   contents: write
@@ -68,6 +73,7 @@ jobs:
           VITE_APP_VERSION: ios-${{ github.run_number }}
           # Where new builds come from, for the Settings card (TestFlight or AltStore).
           VITE_IOS_CHANNEL: ${{ inputs.destination || 'altstore' }}
+          VITE_EDITION: ${{ inputs.edition || 'full' }}
         run: npx vite build
 
       - name: Generate the iOS project

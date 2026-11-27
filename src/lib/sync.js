@@ -301,6 +301,25 @@ export async function signOut() {
   account.patch({ userId: '', accessToken: '', refreshToken: '', expiresAt: 0, lastSync: 0, status: '' });
 }
 
+/**
+ * Delete my account: the account itself (and with it everything synced), then sign out. Your
+ * books and progress on this device stay. Needs the setup SQL's audiohub_delete_me (an older setup
+ * without it: the synced data is deleted and you're signed out; the empty sign-in stays).
+ */
+export async function deleteAccount() {
+  const tok = await token(true);
+  const uid = cfg().userId;
+  let whole = true;
+  try {
+    await api('/rest/v1/rpc/audiohub_delete_me', { method: 'POST', body: {}, token: tok });
+  } catch {
+    whole = false;
+    await api(`/rest/v1/user_data?user_id=eq.${uid}`, { method: 'DELETE', token: tok });
+  }
+  account.patch({ userId: '', accessToken: '', refreshToken: '', expiresAt: 0, lastSync: 0, status: '' });
+  return whole;
+}
+
 async function token(force = false) {
   if (!signedIn()) throw new Error('Not signed in');
   if (!force && Date.now() < cfg().expiresAt - 60e3) return cfg().accessToken;
@@ -419,4 +438,11 @@ create or replace function public.audiohub_confirm(p_email text) returns void
   update auth.users set email_confirmed_at = now()
   where lower(email) = lower(p_email) and email_confirmed_at is null;
 $$;
-grant execute on function public.audiohub_confirm(text) to anon;`;
+grant execute on function public.audiohub_confirm(text) to anon;
+-- Settings → Account & sync → Delete my account: removes the sign-in (and its synced data).
+create or replace function public.audiohub_delete_me() returns void
+  language sql security definer set search_path = auth, public as $$
+  delete from auth.users where id = auth.uid();
+$$;
+revoke all on function public.audiohub_delete_me() from public, anon;
+grant execute on function public.audiohub_delete_me() to authenticated;`;

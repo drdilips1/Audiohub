@@ -16,6 +16,7 @@ import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBa
 import { canMailHere } from '../lib/kindle.js';
 import { magnetApps } from '../lib/appwait.js';
 import { StorageCard } from '../components/storage-card.jsx';
+import { STORE } from '../lib/edition.js';
 import { GENRES } from './genres.js';
 import { learnedTopics, forgetHero } from './Home.jsx';
 import { notInterested, alreadyRead, myRatings } from '../lib/taste.js';
@@ -1573,7 +1574,7 @@ function PreferredDebrid() {
   if (list.length < 2) return null;
   const current = cloud.preferredProvider(st.debridPreferred);
   return (
-    <Section icon="cloud" title="Default debrid">
+    <Section icon="cloud" title={STORE ? 'Default cloud service' : 'Default debrid'}>
       <div class="set-row">
         <div>
           <b>Use for Add / Play</b>
@@ -1680,13 +1681,19 @@ export function Settings() {
       <Section icon="server" title="Audiobookshelf" keys="server files library abs sign in">
         <AbsCard />
       </Section>
-      <Section icon="server" title="Home server (qBittorrent)">
-        <QbitCard />
-      </Section>
-      <Section icon="external" title="Tracker">
-        <TrackerCard />
-      </Section>
-      {localSrc.available && !localSrc.isIos && (
+      {/* Not in the store edition (edition.js): home server, tracker, torrent app, Usenet. */}
+      {!STORE && (
+        <Section icon="server" title="Home server (qBittorrent)">
+          <QbitCard />
+        </Section>
+      )}
+      {!STORE && (
+        <Section icon="external" title="Tracker">
+          <TrackerCard />
+        </Section>
+      )}
+      {STORE && <p class="set-group">Your cloud services — your own account, connected by you</p>}
+      {!STORE && localSrc.available && !localSrc.isIos && (
         <Section icon="download" title="Torrent app" keys="torrent app libretorrent flud magnet download without torbox">
           <TorrentAppCard />
         </Section>
@@ -1705,9 +1712,11 @@ export function Settings() {
         </Section>
       ))}
       <PreferredDebrid />
-      <Section icon="cloud" title="Usenet (Easynews, indexers)" keys="usenet easynews newznab nzb nzbgeek ninja ninjacentral treasure maps indexer german">
-        <UsenetCard />
-      </Section>
+      {!STORE && (
+        <Section icon="cloud" title="Usenet (Easynews, indexers)" keys="usenet easynews newznab nzb nzbgeek ninja ninjacentral treasure maps indexer german">
+          <UsenetCard />
+        </Section>
+      )}
       <Section icon="search" title="Finding your books" keys="order phone cloud server first copy">
         <FindOrderCard />
       </Section>

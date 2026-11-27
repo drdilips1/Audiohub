@@ -57,6 +57,7 @@ import { startComicDownload, canDownloadInBackground } from '../lib/comicdl.js';
 import { getJson } from '../lib/http.js';
 import { appMagnet, offerTorrentApp } from '../lib/magnet.js';
 import { sharedOk } from '../lib/sharedfiles.js';
+import { STORE } from '../lib/edition.js';
 import { appWaits, playViaApp, cancelAppWait, torrentAppReady, torrentApp as torrentAppOf } from '../lib/appwait.js';
 
 /**
@@ -551,7 +552,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       {/* Only when there's something a debrid service could fetch (torrents) — not for link-only results like comics. */}
       {!provider && !torrentAppReady() && visible.some((r) => r.magnet || r.hash) && (
         <button class="btn ghost-wide" onClick={() => nav.tab('settings')}>
-          <Icon name="link" size={16} /> Connect TorBox or Real-Debrid to play these
+          <Icon name="link" size={16} /> {STORE ? 'Connect your cloud service (Settings) to play these' : 'Connect TorBox or Real-Debrid to play these'}
         </button>
       )}
       {pending && !total && !looseCount && (
@@ -936,7 +937,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
 
   // No TorBox / Real-Debrid and no home server: hand the torrent to a torrent app on the phone
   // (LibreTorrent, Flud…). Android shows its "Open with" list; iPhone can't, so the link is copied.
-  const torrentApp = offerTorrentApp({ hasMagnet, providers, home });
+  const torrentApp = !STORE && offerTorrentApp({ hasMagnet, providers, home });
   // Your torrent app is chosen (Settings → Torrent app): the normal Play button uses it.
   const viaApp = torrentApp && torrentAppReady();
   const appName = torrentAppOf().name || 'your torrent app';
@@ -999,7 +1000,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           <div class="src-meta">
             {r.size > 0 && <span>{fmtSize(r.size)}</span>}
             {/* Unknown seeds (AudiobookBay doesn't list them; TorBox fills them in when it can): nothing shown, not a '?'. */}
-            {hasMagnet && r.seeders != null && <span class={'seeds ' + seedClass(r.seeders)}>{r.seeders} seed{r.seeders === 1 ? '' : 's'}</span>}
+            {hasMagnet && r.seeders != null && !STORE && <span class={'seeds ' + seedClass(r.seeders)}>{r.seeders} seed{r.seeders === 1 ? '' : 's'}</span>}
             {r.language && <span>{r.language}</span>}
             {/* The site a result came from when one addon searches several (GetComics, …). */}
             {r.provider && <span class="src-provider">{r.provider}</span>}
@@ -1082,7 +1083,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           </button>
         </div>
       )}
-      {dead && <div class="src-warn">No seeders — your debrid service may never finish downloading this one.</div>}
+      {dead && <div class="src-warn">{STORE ? 'This one may not be available from your cloud service.' : 'No seeders — your debrid service may never finish downloading this one.'}</div>}
       {status && <Progress text={status.text} pct={status.pct} />}
       {options && r.downloadsUrl && <DownloadOptions url={r.downloadsUrl} page={r.link} title={r.title} comic={r.contentType === 'comic'} />}
       {issues && r.issuesUrl && (

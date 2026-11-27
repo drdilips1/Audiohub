@@ -9,7 +9,7 @@ export const PLUS = ['liveText', 'highlights', 'quoteCards', 'aiOwnKey', 'transl
 /** AI pass (subscription): AI the app pays for, when you have no AI key of your own. */
 export const AI_PASS = ['aiNoKey', 'cloudVoices'];
 
-const STORE = import.meta.env?.VITE_EDITION === 'store';
+import { STORE } from './edition.js';
 let bought = { plus: false, aiPass: false };
 
 /** The store build reports what was bought (from Apple / Google), e.g. { plus: true }. */

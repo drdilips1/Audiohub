@@ -34,6 +34,7 @@ import { mainTitle, searchTitle, matches, surname } from "../lib/match.js";
 import { STARTERS } from "../lib/askbook.js";
 import { SourceResults } from "../components/source-results.jsx";
 import { UsenetResults } from "../components/usenet-results.jsx";
+import { STORE } from "../lib/edition.js";
 import { FixDetails } from "../components/fix-details.jsx";
 import { Available, useWhere } from "../components/available.jsx";
 import { SeriesCard } from "../components/series-card.jsx";
@@ -601,7 +602,7 @@ export function Book({ book: initial }) {
           </section>
         )}
       {/* Usenet: Easynews and your indexers (Settings → Usenet). */}
-      {(book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && OTHER_SOURCES.has(book.source))) && !loading && !book.comic && (
+      {!STORE && (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && OTHER_SOURCES.has(book.source))) && !loading && !book.comic && (
         <section class="pad">
           <UsenetResults title={srcTitle} author={srcAuthor} book={book} />
         </section>

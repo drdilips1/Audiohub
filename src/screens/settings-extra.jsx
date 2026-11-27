@@ -102,6 +102,20 @@ export function AccountCard() {
             Sign out
           </button>
         </div>
+        {/* Apple and Google ask for this: an account you made in the app can be deleted in the app. */}
+        <div class="set-row">
+          <small>Delete your account and everything synced to it. Books and progress on this device stay.</small>
+          <button
+            class="link-btn danger"
+            onClick={run('delete', async () => {
+              if (!confirm('Delete your AudioYam account and everything synced to it? This can’t be undone. Your books and progress on this device stay.')) return '';
+              const whole = await sync.deleteAccount();
+              return whole ? 'Account deleted' : 'Synced data deleted and signed out';
+            })}
+          >
+            Delete my account
+          </button>
+        </div>
       </>
     );
   }

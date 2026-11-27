@@ -5,20 +5,24 @@ import { createPortal } from 'preact/compat';
 import { Icon } from './icons.jsx';
 import { persisted, useStore } from '../lib/store.js';
 import { useBackClose } from '../lib/nav.js';
+import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
 const EDITION = 'nov-2026-release';
 const seen = persisted('whatsNewSeen', '');
 
-const STEPS = [
+const ALL_STEPS = [
   {
     icon: 'comic',
     title: 'Comics & manga, with their own reader',
     bold: 'Add the Audiohub Comics addon in Settings → Addons, then search.',
+    storeBold: 'Open a comic from your files, or add a comics add-on of your own in Settings → Addons.',
+    storeText: 'The reader does CBZ, CBR, PDF and online chapters: page by page or one long scroll, right to left for manga, two pages side by side on a tablet, themes and volume-key page turns. A series is one book that reads on chapter after chapter, with chapters to download for offline. Long-press a page to translate it, have it explained or ask who’s who (your AI key, no spoilers). Library has a Comics shelf: Reading, Plan to read, On hold, Completed, Favourites.',
     text: 'GetComics, Weeb Central, the Internet Archive and your library’s Comics Plus. Each comic has its own page with cover, publisher, year and size. The reader does CBZ, CBR, PDF and online chapters: page by page or one long scroll, right to left for manga, two pages side by side on a tablet, themes and volume-key page turns. A manga series is one book that reads on chapter after chapter, with chapters to download for offline. Long-press a page to translate it, have it explained or ask who’s who (your AI key, no spoilers). Library has a Comics shelf: Reading, Plan to read, On hold, Completed, Favourites.',
   },
   {
     icon: 'download',
+    full: true, // not in the store edition (edition.js)
     title: 'No TorBox? Your own torrent app',
     bold: 'Settings → Torrent app (Android).',
     text: 'Choose your torrent app (Flud, LibreTorrent…) and the folder it downloads to. Then Play — or Read, for ebooks — on AudiobookBay and other torrent results sends the book there in one tap. The result shows the download’s progress and %, and the book plays (or opens in the reader) by itself the moment it’s complete. AudioYam only looks while it’s open, so it uses no battery in the background.',
@@ -64,8 +68,11 @@ const STEPS = [
     title: 'Better',
     bold: 'All over the app.',
     text: 'Your whole Audiobookshelf library with its real count (it stopped at 500). The right author on author pages. Deleted bookmarks and highlights stay deleted on every device. Music in your cloud stays out of the Home banner. AudiobookBay and LibGen no longer show as “down” when they just have nothing for a book.',
+    storeText: 'Your whole Audiobookshelf library with its real count (it stopped at 500). The right author on author pages. Deleted bookmarks and highlights stay deleted on every device. Music in your cloud stays out of the Home banner.',
   },
 ];
+// The store edition: no torrent card, and no book sites named.
+const STEPS = ALL_STEPS.filter((x) => !(STORE && x.full)).map((x) => (STORE ? { ...x, text: x.storeText || x.text, bold: x.storeBold || x.bold } : x));
 
 let openNow = null;
 /** Show the walk-through again (Settings). */
