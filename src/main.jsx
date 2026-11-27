@@ -65,3 +65,12 @@ render(<App />, document.getElementById('app'));
 
 // iPhone: lighter drawing (no blurred glows on every card — slow in its web view).
 import('@capacitor/core').then(({ Capacitor }) => Capacitor.getPlatform() === 'ios' && document.documentElement.classList.add('ios')).catch(() => {});
+
+// iPhone / iPad: no "⌃ ⌄ Done" bar above the keyboard (Safari's form bar — a gap between the app
+// and the keyboard that apps don't have). Android is left as it is.
+import('@capacitor/core').then(({ Capacitor }) => {
+  if (Capacitor.getPlatform() !== 'ios') return;
+  import('@capacitor/keyboard')
+    .then(({ Keyboard }) => Keyboard.setAccessoryBarVisible({ isVisible: false }))
+    .catch(() => {});
+});
