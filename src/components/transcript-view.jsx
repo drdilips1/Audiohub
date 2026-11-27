@@ -11,6 +11,7 @@ import { bookAt, bookAround, timeAtWord } from '../lib/transcript.js';
 import { fixCredit } from '../lib/booksync.js';
 import { MODELS, transcriptAvailable, subscribeTranscript, follow, installedModels, downloadModel, restartTranscript, findEbook, takeEbook, ebooksOnPhone, takeOnPhone, heardLines, fixHeard, stopLooking, transcriptCfg, autoPickEbook } from '../lib/transcript.js';
 import { ebookMode } from '../lib/findorder.js';
+import { onDownloadProgress } from '../lib/http.js';
 import { cachedXray } from '../lib/xray.js';
 import { fmtTime } from '../lib/format.js';
 
@@ -104,16 +105,31 @@ function EbookStatus({ b }) {
       if (e?.message !== 'cancelled') toast(e?.message || String(e));
     }
   };
+  const [prog, setProg] = useState(''); // "2.1 MB of 5.0 MB · 45%" while the tapped ebook downloads
   const take = async (h) => {
     setBusy(hitKey(h));
+    setProg('');
+    const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
+    // Only this file's download (the first one that starts after the tap), out of its size —
+    // from the server, else the size the source listed.
+    let mine = '';
+    const listed = Number(h.file?.size || h.r?.size) || 0;
+    const stop = onDownloadProgress((p) => {
+      if (!mine) mine = p.url;
+      if (p.url !== mine) return;
+      const total = p.total || listed;
+      setProg(p.done ? 'Reading the book…' : total ? `${mb(Math.min(p.got, total))} of ${mb(total)} · ${Math.min(99, Math.round((p.got / total) * 100))}%` : `${mb(p.got)} so far`);
+    });
     try {
-      await takeEbook(h);
+      await takeEbook(h, (text) => setProg(text));
       chose.current = true;
       askedFor.add(uid);
       close();
     } catch (e) {
-      toast(e?.message || String(e));
+      toast(e?.pending ? `${e.message} — tap it again in a minute` : e?.message || String(e));
     }
+    stop();
+    setProg('');
     setBusy('');
   };
   const [allPhone, setAllPhone] = useState(false);
@@ -161,7 +177,13 @@ function EbookStatus({ b }) {
                 {h.r.size ? ` · ${(h.r.size / 1048576).toFixed(1)} MB` : ''} · {h.source}
               </small>
             </span>
-            {busy === hitKey(h) ? <span class="spinner small" /> : <em>Download</em>}
+            {busy === hitKey(h) ? (
+              <>
+                <span class="spinner small" /> {prog && <small>{prog}</small>}
+              </>
+            ) : (
+              <em>Download</em>
+            )}
           </button>
         ))}
         {hits.length > listed.length && (

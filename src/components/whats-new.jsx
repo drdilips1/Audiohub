@@ -7,10 +7,28 @@ import { persisted, useStore } from '../lib/store.js';
 import { useBackClose } from '../lib/nav.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026k';
+const EDITION = 'nov-2026l';
 const seen = persisted('whatsNewSeen', '');
 
 const STEPS = [
+  {
+    icon: 'sparkle',
+    title: 'X-Ray: who’s who, as far as you’ve heard',
+    bold: 'In the player: X-Ray.',
+    text: 'Characters by house or group, with their status at your point in the book, what changed since you last listened and the open questions — nothing from later. Everyone gets a page with a relationship map and a picture (from Wikipedia or the book’s fan wiki) when there is one. Tap a name in Text for the full card.',
+  },
+  {
+    icon: 'headphones',
+    title: 'Talk, Whisper Notes and Time Machine',
+    bold: 'In the player, and Library → Time Machine.',
+    text: 'Talk: ask the book out loud and hear a spoiler-safe answer, then it carries on. Whisper Notes: record your own voice at a moment of a book and hear it again when you get back there. Time Machine: search everything you’ve heard and kept across all your books, and jump back to that moment.',
+  },
+  {
+    icon: 'book',
+    title: 'Free classics, challenges and more',
+    bold: 'Discover → Free, Stats, Home.',
+    text: 'A Free tab of public-domain audiobooks (LibriVox, Project Gutenberg) by language and genre. Monthly Listener Challenges in Stats. "Come back to…" on Home for a book you left a few weeks ago, with the story so far. Quote cards now show the chapter and your note. Text lets you pick the ebook (or chooses one after 15 seconds) and shows how far its download has got. Fixes: your whole Audiobookshelf library (not just 500 books), the right author on author pages, another book by the same author no longer counts as "on your Audiobookshelf", tidier source cards, a tappable Downloading-for-you card, and .mp4 audiobooks import on iPhone.',
+  },
   {
     icon: 'palette',
     title: 'A more polished look',

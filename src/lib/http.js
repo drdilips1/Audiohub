@@ -283,6 +283,12 @@ export async function getText(url, opts = {}) {
  * (the CapacitorHttp plugin would hand it over as one huge base64 string,
  * which froze the app on big ebooks).
  */
+// Downloads in progress, for screens that show them ("2.1 MB of 5.0 MB · 45%") without
+// starting the download themselves (Text → Get the ebook).
+const byteSubs = new Set();
+export const onDownloadProgress = (f) => (byteSubs.add(f), () => byteSubs.delete(f));
+const tell = (p) => byteSubs.forEach((f) => f(p));
+
 /**
  * A file's bytes. `onProgress(received, total)` follows the download when the answer can be read
  * as it arrives (total is 0 when the server doesn't say the size); `signal` cancels it.
@@ -295,8 +301,9 @@ export async function getBytes(url, { timeout = 180000, onProgress, signal } = {
   try {
     const res = await fetch(url, { signal: ctrl.signal });
     if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
-    if (!onProgress || !res.body?.getReader) return new Uint8Array(await res.arrayBuffer());
+    if ((!onProgress && !byteSubs.size) || !res.body?.getReader) return new Uint8Array(await res.arrayBuffer());
     const total = Number(res.headers.get('content-length')) || 0;
+    tell({ url, got: 0, total });
     const reader = res.body.getReader();
     const chunks = [];
     let got = 0;
@@ -305,8 +312,10 @@ export async function getBytes(url, { timeout = 180000, onProgress, signal } = {
       if (done) break;
       chunks.push(value);
       got += value.length;
-      onProgress(got, total);
+      onProgress?.(got, total);
+      tell({ url, got, total });
     }
+    tell({ url, got, total, done: true });
     const out = new Uint8Array(got);
     let at = 0;
     for (const c of chunks) {
