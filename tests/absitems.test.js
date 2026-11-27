@@ -17,4 +17,16 @@ describe('allPages', () => {
     const got = await allPages(async () => ({ results: [1, 2, 3] }));
     expect(got).toEqual([1, 2, 3]);
   });
+  it('a later page failing keeps the books already in (tried once more first)', async () => {
+    const { allPages } = await import('../src/sources/audiobookshelf.js');
+    let calls = 0;
+    const got = await allPages(async (page) => {
+      calls++;
+      if (page === 1) throw new Error('Timed out');
+      return { results: Array.from({ length: 500 }, (_, i) => i), total: 900 };
+    });
+    expect(got.length).toBe(500);
+    expect(got.partial).toBe(true);
+    expect(calls).toBe(3);
+  });
 });

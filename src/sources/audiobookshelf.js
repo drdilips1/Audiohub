@@ -89,9 +89,9 @@ function normalizeServer(server) {
 
 // Authenticated GET/POST that transparently refreshes short-lived access
 // tokens (Audiobookshelf 2.26+) once before giving up.
-async function call(path, { method = 'GET', body, fresh } = {}) {
+async function call(path, { method = 'GET', body, fresh, timeout } = {}) {
   const run = () =>
-    method === 'GET' ? getJson(base() + path, { headers: auth(), fresh }) : sendJson(base() + path, method, body, auth());
+    method === 'GET' ? getJson(base() + path, { headers: auth(), fresh, ...(timeout ? { timeout } : {}) }) : sendJson(base() + path, method, body, auth());
   await resolveServer();
   if (!usable(base()))
     throw new Error("The web app can't use an http:// Audiobookshelf address — add your https (Tailscale) address in Settings → Audiobookshelf (as the main or the second address)");
@@ -266,7 +266,19 @@ export async function recent() {
 export async function allPages(fetchPage, size = 500, maxPages = 20) {
   const out = [];
   for (let page = 0; page < maxPages; page++) {
-    const d = await fetchPage(page);
+    let d;
+    try {
+      d = await fetchPage(page);
+    } catch (e) {
+      // A later page failing (a slow home server): keep the books already in, once more first.
+      if (!page) throw e;
+      try {
+        d = await fetchPage(page);
+      } catch {
+        out.partial = true;
+        break;
+      }
+    }
     const got = d?.results || [];
     out.push(...got);
     const total = Number(d?.total) || 0;
@@ -279,11 +291,23 @@ export async function allPages(fetchPage, size = 500, maxPages = 20) {
 export async function all({ strict = false } = {}) {
   if (!connected() || !(await ensureLibrary())) return [];
   const res = await Promise.allSettled(
-    libIds().map((id) => allPages((page) => call(`/api/libraries/${id}/items?` + qs({ limit: 500, page, sort: 'addedAt', desc: 1, minified: 1 }))))
+    // Up to 60 s a page: 500 books is a big answer for a small home server.
+    libIds().map((id) => allPages((page) => call(`/api/libraries/${id}/items?` + qs({ limit: 500, page, sort: 'addedAt', desc: 1, minified: 1 }), { timeout: 60000 })))
   );
   const bad = res.filter((r) => r.status === 'rejected');
   if (bad.length && (strict || bad.length === res.length)) throw bad[0].reason;
   return res.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).map(toBook);
+}
+
+/**
+ * How many books your libraries hold, as the server counts them (one tiny request each — the
+ * Home tile shows this, so it's right even before the whole library has loaded). null if unknown.
+ */
+export async function count() {
+  if (!connected() || !(await ensureLibrary())) return null;
+  const res = await Promise.allSettled(libIds().map((id) => call(`/api/libraries/${id}/items?` + qs({ limit: 1, page: 0, minified: 1 }), { fresh: true })));
+  const totals = res.map((r) => (r.status === 'fulfilled' ? Number(r.value?.total) : NaN));
+  return totals.some((n) => Number.isFinite(n)) ? totals.filter(Number.isFinite).reduce((a, b) => a + b, 0) : null;
 }
 
 export async function inProgress() {

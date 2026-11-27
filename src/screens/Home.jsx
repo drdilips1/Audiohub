@@ -901,7 +901,7 @@ function yourSources() {
   if (cloud.tbConnected() && enabled('tb')) out.push({ k: 'tb', icon: 'cloud', name: 'TorBox', sub: 'Audiobooks in your TorBox cloud', load: audioOnly(cloud.torboxLibrary) });
   if (cloud.rdConnected() && enabled('rd')) out.push({ k: 'rd', icon: 'cloud', name: 'Real-Debrid', sub: 'Audiobooks in your Real-Debrid cloud', load: audioOnly(cloud.realdebridLibrary) });
   for (const [p, m] of moreServices()) out.push({ k: m.source, icon: 'cloud', name: m.name, sub: `Audiobooks in your ${m.name} cloud`, load: audioOnly(() => moreLibrary(p)) });
-  if (absSrc.connected() && enabled('abs')) out.push({ k: 'abs', icon: 'server', name: 'Your server', sub: 'Audiobookshelf · your whole library', load: absSrc.all });
+  if (absSrc.connected() && enabled('abs')) out.push({ k: 'abs', icon: 'server', name: 'Your server', sub: 'Audiobookshelf · your whole library', load: absSrc.all, count: absSrc.count });
   return out;
 }
 const yourCounts = persisted('yourBookCounts', {});
@@ -910,9 +910,11 @@ function YourBooks() {
   const list = yourSources();
   useEffect(() => {
     let alive = true;
+    // The server's own count when it has one (Audiobookshelf: exact, one tiny request), else how
+    // many books came back.
     for (const s of list)
-      s.load()
-        .then((r) => alive && Array.isArray(r) && yourCounts.set((c) => ({ ...c, [s.k]: r.length })))
+      (s.count ? s.count().then((n) => (n == null ? s.load().then((r) => r?.length) : n)) : s.load().then((r) => (Array.isArray(r) ? r.length : null)))
+        .then((n) => alive && n != null && yourCounts.set((c) => ({ ...c, [s.k]: n })))
         .catch(() => {});
     return () => (alive = false);
   }, [list.map((s) => s.k).join()]);
