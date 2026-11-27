@@ -13236,3 +13236,26 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 /* A one-section page (Playback, Appearance…): the page title says it, no second heading inside. */
 .settings.in-group.solo .set-section > .set-head { display: none; }
 .settings.in-group.solo .set-section { border: 0; background: transparent; box-shadow: none; }
+/* ---- Player: Book / Chapter / File switch, and the shine (Premium finish only) ---- */
+.fp-barmode { display: flex; width: max-content; margin: 2px auto 6px; padding: 3px; gap: 2px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); }
+.fp-barmode button { padding: 4px 14px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, 0.65); background: none; border: 0; }
+.fp-barmode button.on { color: #fff; background: color-mix(in srgb, var(--accent) 32%, transparent); }
+:root[data-mode='light'][data-palette='paperink'] .full-player.text-mode .fp-barmode button { color: var(--muted); }
+/* The progress line in the theme's two colours, with a faint glow. */
+:root[data-polish] .full-player:not(.night) .fp-scrub input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2, var(--accent))) 0 0 / var(--pct) 100% no-repeat, rgba(255, 255, 255, 0.2);
+}
+:root[data-polish] .full-player:not(.night) .fp-scrub input[type='range']::-moz-range-track {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2, var(--accent))) 0 0 / var(--pct) 100% no-repeat, rgba(255, 255, 255, 0.2);
+}
+/* A soft colour halo around play / pause. */
+:root[data-polish] .full-player:not(.night) .play-btn.big {
+  box-shadow: -12px -5px 30px -6px color-mix(in srgb, var(--accent) 70%, transparent), 12px 7px 30px -6px color-mix(in srgb, var(--accent-2, var(--accent)) 70%, transparent), 0 0 50px -10px color-mix(in oklab, var(--accent) 50%, #a86bff);
+}
+/* The everyday buttons (Speed, Sleep, Text, Bookmark, More) in a pill with a gradient edge. */
+:root[data-polish] .full-player:not(.night) .fp-actions.one-row { position: relative; border-top: 0; margin-top: 12px; padding: 8px 6px; border-radius: 22px; background: rgba(0, 0, 0, 0.18); }
+:root[data-polish] .full-player:not(.night) .fp-actions.one-row::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(100deg, var(--accent), var(--accent-2, var(--accent)));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
