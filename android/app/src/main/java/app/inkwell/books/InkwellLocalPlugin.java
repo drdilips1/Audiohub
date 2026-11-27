@@ -354,11 +354,12 @@ public class InkwellLocalPlugin extends Plugin {
     }
 
     /**
-     * Whether files are completely downloaded. Torrent apps reserve a file's full size at the
-     * start and fill it in as pieces arrive, so the size says nothing; instead a few small
-     * blocks spread through each file (start, middle, the very end) are read — a block that is
-     * nothing but zero bytes hasn't arrived yet. Real audio never has 16 KB of zeros (every
-     * MP3 / AAC / FLAC frame has a header). Resolves { complete, missing } (missing: files not there).
+     * How much of some files has arrived, and whether they are complete. Torrent apps reserve a
+     * file's full size at the start and fill it in as pieces arrive, so the size says nothing;
+     * instead small blocks spread evenly through each file are read (always including the very
+     * end) — a block that is nothing but zero bytes hasn't arrived yet. Real audio and ebooks never
+     * have 16 KB of zeros (every MP3 / AAC / FLAC frame has a header). About 120 blocks in all,
+     * shared out by file size (under 2 MB read). Resolves { complete, fraction (0–1), missing }.
      */
     @PluginMethod
     public void filled(PluginCall call) {
@@ -367,42 +368,59 @@ public class InkwellLocalPlugin extends Plugin {
             call.reject("Missing files");
             return;
         }
+        final int budget = Math.max(7, Math.min(400, call.getInt("samples", 120)));
         getBridge().execute(() -> {
+            final int BLOCK = 16384;
+            byte[] buf = new byte[BLOCK];
             boolean complete = true;
             int missing = 0;
-            final int BLOCK = 16384, SAMPLES = 7;
-            byte[] buf = new byte[BLOCK];
             try {
                 ContentResolver cr = getContext().getContentResolver();
-                for (int i = 0; i < uris.length() && complete; i++) {
-                    Uri u = Uri.parse(uris.getString(i));
-                    try (android.os.ParcelFileDescriptor pfd = cr.openFileDescriptor(u, "r")) {
-                        if (pfd == null) { missing++; complete = false; break; }
-                        try (java.io.FileInputStream in = new java.io.FileInputStream(pfd.getFileDescriptor())) {
-                            java.nio.channels.FileChannel ch = in.getChannel();
-                            long size = ch.size();
-                            if (size < BLOCK * 2L) { complete = size > 0; continue; }
-                            for (int k = 0; k < SAMPLES && complete; k++) {
-                                long at = k == SAMPLES - 1 ? size - BLOCK : (size - BLOCK) * k / (SAMPLES - 1);
-                                java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(buf);
-                                int got = 0;
-                                while (bb.hasRemaining()) {
-                                    int n = ch.read(bb, at + got);
-                                    if (n <= 0) break;
-                                    got += n;
-                                }
-                                boolean zeros = true;
-                                for (int j = 0; j < got; j++) if (buf[j] != 0) { zeros = false; break; }
-                                if (got == 0 || zeros) complete = false;
-                            }
-                        }
+                int n = uris.length();
+                long[] sizes = new long[n];
+                long total = 0;
+                // Sizes first, to share the blocks out.
+                for (int i = 0; i < n; i++) {
+                    try (android.os.ParcelFileDescriptor pfd = cr.openFileDescriptor(Uri.parse(uris.getString(i)), "r")) {
+                        sizes[i] = pfd != null ? pfd.getStatSize() : -1;
                     } catch (java.io.FileNotFoundException e) {
-                        missing++;
-                        complete = false;
+                        sizes[i] = -1;
                     }
+                    if (sizes[i] < 0) missing++;
+                    else total += sizes[i];
+                }
+                double got = 0;
+                for (int i = 0; i < n; i++) {
+                    long size = sizes[i];
+                    if (size < 0) { complete = false; continue; }
+                    if (size < BLOCK * 2L) { if (size == 0) complete = false; else got += size; continue; }
+                    int samples = (int) Math.max(3, Math.min(60, Math.round(budget * (double) size / Math.max(1, total))));
+                    int filledBlocks = 0;
+                    try (android.os.ParcelFileDescriptor pfd = cr.openFileDescriptor(Uri.parse(uris.getString(i)), "r");
+                         java.io.FileInputStream in = new java.io.FileInputStream(pfd.getFileDescriptor())) {
+                        java.nio.channels.FileChannel ch = in.getChannel();
+                        for (int k = 0; k < samples; k++) {
+                            long at = k == samples - 1 ? size - BLOCK : (size - BLOCK) * k / (samples - 1);
+                            java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(buf);
+                            int read = 0;
+                            while (bb.hasRemaining()) {
+                                int r = ch.read(bb, at + read);
+                                if (r <= 0) break;
+                                read += r;
+                            }
+                            boolean zeros = true;
+                            for (int j = 0; j < read; j++) if (buf[j] != 0) { zeros = false; break; }
+                            if (read > 0 && !zeros) filledBlocks++;
+                        }
+                    } catch (Exception e) {
+                        filledBlocks = 0;
+                    }
+                    if (filledBlocks < samples) complete = false;
+                    got += size * (double) filledBlocks / samples;
                 }
                 JSObject o = new JSObject();
-                o.put("complete", complete);
+                o.put("complete", complete && missing == 0);
+                o.put("fraction", total > 0 ? Math.min(1.0, got / total) : 0);
                 o.put("missing", missing);
                 call.resolve(o);
             } catch (Exception e) {

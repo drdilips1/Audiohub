@@ -1046,7 +1046,14 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
       )}
       {appWait && (
         <div class="src-waiting">
-          <Progress text={`Downloading in ${appWait.app} — ${appWait.kind === 'text' ? 'opens' : 'plays'} here when it's complete`} pct={null} />
+          <Progress
+            text={
+              appWait.found
+                ? `Downloading in ${appWait.app} — ${appWait.kind === 'text' ? 'opens' : 'plays'} here when it's complete`
+                : `Starting in ${appWait.app}… (add it there if it's asking)`
+            }
+            pct={appWait.found ? appWait.pct || 0 : null}
+          />
           <button class="link-btn" onClick={() => cancelAppWait(appWait.hash)}>
             Cancel
           </button>

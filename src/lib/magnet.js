@@ -65,3 +65,16 @@ export function findDownloaded(entry, books, samePhoneBook) {
     }) || null
   );
 }
+
+/**
+ * How far a download in your torrent app has got, from the phone's look at its files
+ * ({ complete, fraction } — the share of sampled blocks that have arrived), the files' size on the
+ * phone and the size the search result gave. Never 100% until it's really complete (a sample can
+ * miss a gap), and a copy smaller than the result said isn't complete.
+ */
+export function downloadProgress(look, haveSize = 0, wantSize = 0) {
+  const short = wantSize > 0 && haveSize > 0 && haveSize < wantSize * 0.95;
+  const pct = Math.max(0, Math.min(1, Number(look?.fraction) || 0)) * (short ? haveSize / wantSize : 1);
+  const complete = !!look?.complete && !short;
+  return { pct: complete ? 1 : Math.min(pct, 0.99), complete };
+}

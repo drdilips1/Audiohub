@@ -4,7 +4,7 @@
 // on screen and a book is waiting — never in the background.
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { persisted, settings } from './store.js';
-import { appMagnet, findDownloaded } from './magnet.js';
+import { appMagnet, findDownloaded, downloadProgress } from './magnet.js';
 import { samePhoneBook } from './match.js';
 import * as localSrc from '../sources/local.js';
 import { getDetails } from '../sources/index.js';
@@ -27,38 +27,40 @@ export const torrentAppReady = () => android && !!torrentApp().package && !!torr
 export const magnetApps = async () => (android ? (await Web.magnetApps()).apps || [] : []);
 
 const GIVE_UP = 3 * 864e5; // a book not there after 3 days isn't coming
-const EVERY = 20000;
+const EVERY = 15000;
 let timer = null;
 
 /**
- * Is this book completely downloaded? The folder may be where your torrent app downloads to
- * (not only where finished books go): a file being downloaded is already there at its full
- * size, with gaps. So: all of its size (when the result said how big it is), and no gaps in a
- * few places through every file (read on the phone, a few KB each).
+ * How far this book has downloaded: { pct (0–1), complete }. The folder may be where your
+ * torrent app downloads to: a file being downloaded is already there at its full size, with gaps.
+ * So: its full size (when the result said how big it is), and how many of ~120 small blocks
+ * spread through its files have arrived (read on the phone, under 2 MB).
  */
-async function complete(b, w) {
-  if (w.size > 0 && b.size > 0 && b.size < w.size * 0.95) return false;
+async function progressOf(b, w) {
   const uris = (b.files?.length ? b.files.map((f) => f.uri) : [b.ebookUri]).filter(Boolean);
-  if (!uris.length) return true;
+  if (!uris.length) return { pct: 1, complete: true };
+  let r;
   try {
-    const r = await localSrc.Native.filled({ uris });
-    return !!r.complete;
+    r = await localSrc.Native.filled({ uris, samples: 120 });
   } catch {
     // An older app without the check: never play a book that may still be downloading.
-    return false;
+    return { pct: 0, complete: false };
   }
+  return downloadProgress(r, b.size, w.size);
 }
 
-/** The finished copy of a waited-for book in your folders now (read again — files come and go). */
-async function finished(w) {
-  let books;
-  try {
-    books = await localSrc.rescan();
-  } catch {
-    return null;
+/** The waited-for book in your folders now, and how far it has got (read again — files come and go). */
+async function lookFor(w, rescan = true) {
+  let books = localSrc.localCfg.get().books;
+  if (rescan) {
+    try {
+      books = await localSrc.rescan();
+    } catch {
+      return null;
+    }
   }
   const b = findDownloaded(w, books, samePhoneBook);
-  return b && (await complete(b, w)) ? b : null;
+  return b ? { b, ...(await progressOf(b, w)) } : null;
 }
 
 const playLocal = (b) => {
@@ -84,8 +86,8 @@ export async function playViaApp(r, book, kind = 'audio') {
     size: Number(r.size) || 0,
   };
   // Already finished in your folder (looked at again now: a deleted download isn't "there").
-  const have = await finished(entry);
-  if (have) return playLocal(have);
+  const have = await lookFor(entry);
+  if (have?.complete) return playLocal(have.b);
   const link = appMagnet({ magnet: r.magnet, hash: r.hash, name: r.title });
   if (!link) throw new Error('This result has no magnet link');
   const app = torrentApp();
@@ -94,22 +96,38 @@ export async function playViaApp(r, book, kind = 'audio') {
   } catch {
     throw new Error(`Couldn't open ${app.name || 'your torrent app'} — is it still installed? (Settings → Torrent app)`);
   }
-  appWaits.set((list) => [{ ...entry, app: app.name || 'your torrent app', addedAt: Date.now() }, ...list.filter((w) => w.hash !== entry.hash)]);
+  appWaits.set((list) => [{ ...entry, app: app.name || 'your torrent app', addedAt: Date.now(), pct: 0, found: false }, ...list.filter((w) => w.hash !== entry.hash)]);
   toast(`Sent to ${app.name || 'your torrent app'} — it ${kind === 'text' ? 'opens' : 'plays'} here as soon as it's downloaded`);
   schedule(EVERY);
 }
 
 export const cancelAppWait = (hash) => appWaits.set((list) => list.filter((w) => w.hash !== hash));
 
+const update = (hash, patch) => appWaits.set((list) => list.map((w) => (w.hash === hash ? { ...w, ...patch } : w)));
+
 async function check() {
   const now = Date.now();
   const list = appWaits.get().filter((w) => now - w.addedAt < GIVE_UP);
   if (list.length !== appWaits.get().length) appWaits.set(list);
   if (!list.length || !localSrc.available) return;
+  try {
+    await localSrc.rescan(); // once for all the books waiting
+  } catch {
+    return;
+  }
   for (const w of list) {
-    const b = await finished(w);
-    if (!b) continue;
+    const got = await lookFor(w, false);
+    if (!got) {
+      if (w.found) update(w.hash, { found: false, pct: 0 }); // deleted in the torrent app
+      continue;
+    }
+    // Complete twice in a row (15 s apart) before it plays: the blocks are a sample.
+    if (!got.complete || !w.doneOnce) {
+      update(w.hash, { found: true, pct: got.pct, doneOnce: got.complete });
+      continue;
+    }
     cancelAppWait(w.hash);
+    const b = got.b;
     if (w.kind === 'text') {
       toast(`“${w.bookTitle || w.title}” is downloaded — opening it`);
       playLocal(b);

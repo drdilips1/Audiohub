@@ -46,3 +46,18 @@ describe('finding what your torrent app downloaded', () => {
     expect(findDownloaded({ bookTitle: '12 Rules for Life', author: 'Jordan B. Peterson' }, books, samePhoneBook)).toBe(null);
   });
 });
+
+import { downloadProgress } from '../src/lib/magnet.js';
+
+describe('the download progress shown for your torrent app', () => {
+  it('follows the share of the file that has arrived, 100% only when complete', () => {
+    expect(downloadProgress({ fraction: 0.42 }).pct).toBeCloseTo(0.42);
+    expect(downloadProgress({ fraction: 1, complete: false }).pct).toBe(0.99);
+    expect(downloadProgress({ fraction: 1, complete: true })).toEqual({ pct: 1, complete: true });
+  });
+  it("isn't complete when the copy is smaller than the result said", () => {
+    const p = downloadProgress({ fraction: 1, complete: true }, 100e6, 200e6);
+    expect(p.complete).toBe(false);
+    expect(p.pct).toBeCloseTo(0.5);
+  });
+});
