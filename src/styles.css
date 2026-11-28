@@ -13137,3 +13137,6 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .d-tabs { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .d-tabs::-webkit-scrollbar { display: none; }
 .d-tabs > * { flex: 1 0 auto; padding-left: 14px; padding-right: 14px; }
+
+/* Usenet results: one button per service that takes NZBs (TorBox, Premiumize) */
+.usenet-to { display: flex; flex-direction: column; gap: 6px; flex: none; }
