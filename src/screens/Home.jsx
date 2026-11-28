@@ -526,7 +526,8 @@ function ContinueRow() {
         {/* Your other unfinished books: Library → Continue (no row of them here). */}
         {rest.length > 0 && (
           <button
-            class="d-more"
+            class="d-more cont-stack"
+            aria-label={`All ${items.length} books you're in the middle of`}
             onClick={() =>
               import('./Library.jsx').then((m) => {
                 m.libView.set((v) => ({ ...v, tab: 'progress', where: 'all', open: true }));
@@ -534,7 +535,11 @@ function ContinueRow() {
               })
             }
           >
-            All {items.length} <Icon name="arrow" size={15} />
+            {/* Your other books as little overlapping covers (+ the rest), not "All 12 →". */}
+            {rest.slice(0, 3).map(([u, p]) => (
+              <Cover key={u} book={p.book} class="cont-mini" />
+            ))}
+            {rest.length > 3 && <b>+{rest.length - 3}</b>}
           </button>
         )}
       </div>

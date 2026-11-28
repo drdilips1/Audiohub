@@ -13641,3 +13641,13 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .cb-line .pill { flex: none; height: 32px; }
 .cb-line .cb-play { width: 32px; padding: 0; justify-content: center; }
 .cb-line .cb-x { flex: none; width: 28px; height: 28px; color: var(--muted); }
+/* Home: less room between sections (user, 28 Nov: "too spread out") — about 20 px, was ~38. */
+:root .home .row, :root[data-polish] .home .row { margin-top: 14px; padding-top: 6px; }
+:root .home .continue-section, :root[data-polish] .home .continue-section { margin: 10px 0 4px; padding-top: 12px; }
+.home .row-head { padding-bottom: 10px; }
+/* Continue's "the rest": the next books' covers, small and overlapping, in a soft pill (+ N). */
+.home .cont-stack { display: flex; align-items: center; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); gap: 0; }
+.home .cont-stack .cont-mini { width: 28px !important; height: 28px !important; border-radius: 8px; border: 2px solid var(--bg); margin-left: -9px; flex: none; overflow: hidden; }
+.home .cont-stack .cont-mini:first-child { margin-left: 0; }
+.home .cont-stack .cont-mini .cover-title, .home .cont-stack .cont-mini .cover-author { display: none; }
+.home .cont-stack b { font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 0 8px 0 6px; }
