@@ -13548,11 +13548,11 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 /* Home's big carousel a little see-through (user, 28 Nov: "less opaque — a bit transparent, text
    still clearly readable"): the same colours, but the card and its blurred cover let the page show
    through; the words stay solid with a soft shadow. */
-:root .home .feature { background-color: color-mix(in srgb, #15121c 55%, transparent) !important; }
-:root .home .feature-art { opacity: 0.8; }
-:root .home .feature-content { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+:root .home .feature { background-color: color-mix(in srgb, #15121c 42%, transparent) !important; }
+:root .home .feature-art { opacity: 0.68; }
+:root .home .feature-content { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
 :root[data-polish] .home .feature { box-shadow: var(--sheen), 0 18px 34px -24px rgba(0, 0, 0, 0.5) !important; }
-:root[data-polish]:is([data-mode='dark'], [data-mode='amoled']) .home .feature { background-color: color-mix(in srgb, var(--bg) 60%, transparent) !important; }
+:root[data-polish]:is([data-mode='dark'], [data-mode='amoled']) .home .feature { background-color: color-mix(in srgb, var(--bg) 48%, transparent) !important; }
 
 /* Usenet results: one button per service that takes NZBs (TorBox, Premiumize) — from AudioYam. */
 .usenet-to { display: flex; flex-direction: column; gap: 6px; flex: none; }
