@@ -13613,3 +13613,14 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
    play button and buttons showed through the list for a moment. Now only the tint fades in. */
 .sheet-backdrop { animation: backdropIn 0.2s ease-out !important; }
 @keyframes backdropIn { from { background-color: transparent; } }
+/* Your books: four small tiles in one row (count, place); more than four scroll sideways. */
+.yours-tiles.yours-row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 4); grid-template-columns: none; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.yours-row::-webkit-scrollbar { display: none; }
+.yours-row .yours-tile { align-items: center; text-align: center; gap: 4px; padding: 10px 4px; border-radius: 14px; min-width: 0; }
+.yours-row .yours-i { width: 28px; height: 28px; }
+.yours-row .yours-i .icon { width: 15px; height: 15px; }
+.yours-row .yours-tile b { font-size: 17px; }
+.yours-row .yours-tile small { font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The ✦ AI button: first in the row, a round button with the star only (no word, so not raised). */
+.fp-actions .fp-ai-btn { justify-content: center; }
+.fp-actions .fp-ai-btn .icon { margin: 0 !important; width: 40px !important; height: 40px !important; padding: 10px !important; }
