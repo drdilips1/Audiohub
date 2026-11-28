@@ -2,6 +2,7 @@ import { Native as Files, available as files, saveTextFile } from '../sources/lo
 import { webSearches } from '../lib/comics.js';
 import { openReaderScreen, openInApp } from '../sources/summaries.js';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import { OpdsCard } from '../components/opds-card.jsx';
 import { createContext } from 'preact';
 import { nav, useBackClose } from '../lib/nav.js';
 import { GROUPS, groupOf, soloGroup } from '../lib/settingsgroups.js';
@@ -1709,6 +1710,9 @@ export function Settings() {
       </Section>
       <Section icon="server" title="Audiobookshelf" keys="server files library abs sign in">
         <AbsCard />
+      </Section>
+      <Section icon="library" title="OPDS catalogs" keys="opds calibre calibre-web kavita komga cops ebook server catalog library">
+        <OpdsCard />
       </Section>
       {/* Not in the store edition (edition.js): home server, tracker, torrent app, Usenet. */}
       {!STORE && (

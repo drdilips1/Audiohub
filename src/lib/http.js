@@ -293,13 +293,13 @@ const tell = (p) => byteSubs.forEach((f) => f(p));
  * A file's bytes. `onProgress(received, total)` follows the download when the answer can be read
  * as it arrives (total is 0 when the server doesn't say the size); `signal` cancels it.
  */
-export async function getBytes(url, { timeout = 180000, onProgress, signal } = {}) {
+export async function getBytes(url, { timeout = 180000, onProgress, signal, headers } = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
   const stop = () => ctrl.abort();
   signal?.addEventListener('abort', stop);
   try {
-    const res = await fetch(url, { signal: ctrl.signal });
+    const res = await fetch(url, { signal: ctrl.signal, ...(headers ? { headers } : {}) });
     if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
     if ((!onProgress && !byteSubs.size) || !res.body?.getReader) return new Uint8Array(await res.arrayBuffer());
     const total = Number(res.headers.get('content-length')) || 0;

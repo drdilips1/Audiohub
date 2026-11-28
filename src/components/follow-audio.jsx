@@ -6,8 +6,21 @@ import { Icon } from './icons.jsx';
 import * as player from '../lib/player.js';
 import { sameWork } from '../lib/works.js';
 import { blockText } from '../lib/tts.js';
+import { toast } from './common.jsx';
+import { useStore, progress, library } from '../lib/store.js';
+import { paragraphFraction } from '../lib/readlisten.js';
 
-export function FollowAudio({ book, blocks, scroller, ready, reveal, paged }) {
+/** This ebook's audiobook: the one playing, else the copy you listened to last, else one you saved. */
+function audioCopy(book, ps) {
+  const isAudio = (b) => b && b.kind !== 'text' && b.uid !== book.uid && sameWork(b, book);
+  if (isAudio(ps.book)) return { book: ps.book, playing: true };
+  const p = Object.values(progress.get()).filter((x) => isAudio(x?.book)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (p) return { book: p.book, total: p.total || 0 };
+  const l = Object.values(library.get()).find(isAudio);
+  return l ? { book: l, total: l.duration || 0 } : null;
+}
+
+export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, here }) {
   const [ps, setPs] = useState(player.getState());
   useEffect(() => player.subscribe(setPs), []);
   const [on, setOn] = useState(false);
@@ -80,11 +93,48 @@ export function FollowAudio({ book, blocks, scroller, ready, reveal, paged }) {
     };
   }, [on, playing, ready]);
 
-  if (!playing) return null;
+  // Read → listen: the audiobook from the paragraph on screen (about the same point — the share
+  // of the text before it), then Follow the audio puts the text exactly where the narrator is.
+  useStore(progress);
+  const copy = audioCopy(book, ps);
+  const listenHere = async () => {
+    const list = blocks();
+    const i = Math.max(0, here ? here() : 0);
+    const frac = paragraphFraction(list.map((el) => blockText(el).length), i);
+    if (copy.playing) {
+      const total = player.totalDuration();
+      if (total > 0) player.seekGlobal(frac * total);
+      if (!ps.playing) player.toggle();
+      setOn(true);
+      return toast('The audiobook is at this paragraph — it follows along now');
+    }
+    try {
+      const { getDetails } = await import('../sources/index.js');
+      const d = await getDetails(copy.book);
+      const total = d.duration || copy.total || 0;
+      await player.playBook(d, { globalStart: frac * total, percent: frac, exact: true });
+      setOn(true);
+      toast('Playing from this paragraph — it follows along now');
+    } catch (e) {
+      toast(e.message || "Couldn't start the audiobook");
+    }
+  };
+  if (!copy) return null;
+  if (!playing)
+    return (
+      <div class="follow-audio">
+        <button class="pill small" onClick={listenHere}>
+          <Icon name="headphones" size={14} /> Listen from here
+        </button>
+      </div>
+    );
   return (
     <div class={'follow-audio' + (on ? ' on' : '')}>
       <button class="pill small" onClick={() => setOn(!on)}>
         <Icon name="headphones" size={14} /> {on ? 'Following the audio' : 'Follow the audio'}
+      </button>
+      <button class="pill small" onClick={listenHere} aria-label="Move the audiobook to this paragraph">
+        Audio to here
       </button>
       {on && status && <small>{status}</small>}
     </div>

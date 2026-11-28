@@ -779,7 +779,7 @@ function TextReader({ book, readAloud: autoAloud, at = null }) {
           </button>
         </div>
       )}
-      {doc && !error && <FollowAudio book={book} blocks={blocks} scroller={scroller} ready={!!doc} reveal={reveal} paged={paged} />}
+      {doc && !error && <FollowAudio book={book} blocks={blocks} scroller={scroller} ready={!!doc} reveal={reveal} paged={paged} here={topBlock} />}
       {sel && !sheet && <SelectionBar sel={sel} onAction={onSelAction} onGrow={(kind) => growSelection(kind, blocks(), sel.range) || toast('Nothing more to add')} />}
       {sheet?.type === 'ai' && (
         <AiSheet

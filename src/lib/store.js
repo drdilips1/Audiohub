@@ -142,7 +142,7 @@ export const abs = persisted('abs', { server: '', altServer: '', token: '', refr
 export function summarize(book) {
   const { uid, source, kind, title, author, cover, year, duration, ebookUrl, ebookName, ebookFormat } = book;
   // Direct-link ebooks keep their link so Continue can reopen them.
-  const direct = ebookUrl ? { ebookUrl, ebookName, ebookFormat } : {};
+  const direct = ebookUrl ? { ebookUrl, ebookName, ebookFormat, ...(book.opdsCat ? { opdsCat: book.opdsCat } : {}) } : {};
   // A comic stays on the Comics shelf (a PDF comic can't be told from an ebook otherwise).
   if (book.comic === true) {
     direct.comic = true;

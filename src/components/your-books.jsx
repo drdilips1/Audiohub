@@ -7,6 +7,7 @@ import { nav } from '../lib/nav.js';
 import { persisted, useStore } from '../lib/store.js';
 import { absSrc, cloud, localSrc, enabled } from '../sources/index.js';
 import { MORE, moreConnected, moreLibrary } from '../sources/moredebrid.js';
+import { opdsCatalogs } from '../screens/Opds.jsx';
 
 const moreServices = () => Object.entries(MORE).filter(([p, m]) => moreConnected(p) && enabled(m.source));
 const audioOnly = (load) => () => load().then((list) => (list || []).filter((b) => b.kind !== 'text'));
@@ -23,6 +24,7 @@ function yourSources() {
 const yourCounts = persisted('yourBookCounts', {});
 export function YourBooks({ heading = true }) {
   const counts = useStore(yourCounts);
+  const cats = useStore(opdsCatalogs);
   const list = yourSources();
   useEffect(() => {
     let alive = true;
@@ -34,7 +36,7 @@ export function YourBooks({ heading = true }) {
         .catch(() => {});
     return () => (alive = false);
   }, [list.map((s) => s.k).join()]);
-  if (!list.length) return null;
+  if (!list.length && !cats.length) return null;
   return (
     <>
       <section class="d-sec home-yours lib-yours">
@@ -58,6 +60,16 @@ export function YourBooks({ heading = true }) {
             </button>
           ))}
         </div>
+        {/* Your OPDS catalogs (Calibre-Web, Kavita, Komga…): one tap opens it. */}
+        {cats.length > 0 && (
+          <div class="opds-chips">
+            {cats.map((c) => (
+              <button class="pill small" onClick={() => nav.push('opds', { catId: c.id })}>
+                <Icon name="library" size={14} /> {c.name}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     </>
   );

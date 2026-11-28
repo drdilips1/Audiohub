@@ -550,7 +550,9 @@ async function loadEbook(book, { onProgress, signal } = {}) {
   }
   if (!file) throw new Error('This ebook is no longer in your cloud');
   if (!READABLE.test(file.format)) throw new Error(`${file.format} files can't be opened in the reader — use Send to Kindle / Open in another app on the book page`);
-  const bytes = await getBytes(await file.resolve(), { onProgress, signal });
+  // A book from your OPDS catalog: fetched with that catalog's sign-in (kept on this phone).
+  const headers = book.opdsCat ? (await import('./opds.js')).authHeader((await import('../screens/Opds.jsx')).catalogOf(book.opdsCat)) : undefined;
+  const bytes = await getBytes(await file.resolve(), { onProgress, signal, headers });
   const doc = await toDoc(bytes); // throws before caching if it isn't a readable EPUB / PDF / CBZ
   // A source's "ebook" that turns out to be fan fiction (the Red Hood comic gave one): not kept,
   // and not offered again for this book.
