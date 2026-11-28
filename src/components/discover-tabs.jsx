@@ -367,7 +367,6 @@ const FREE_KEEP = 864e5;
  * Archive) and Project Gutenberg's human-read audiobooks — one list, each book once, with
  * where it plays from on each card. (Free catalogues stay out of search; this is their place.)
  */
-// The last list you saw, so the tab opens on books at once while a fresh one loads.
 function FreeClassics() {
   const f = useStore(freeLook);
   const key = `${f.lang}|${f.genre}|${f.sort}`;
