@@ -35,7 +35,7 @@ import { APP_VERSION } from '../components/update.jsx';
 import { ReportCard, SupportLinks } from '../components/report.jsx';
 import { PROVIDERS, clearMetaCache } from '../lib/meta.js';
 import { AccountCard, NameRow, VoicesCard, DownloadsCard, FindOrderCard } from './settings-extra.jsx';
-import { UpdateCard } from '../components/update.jsx';
+import { UpdateCard, updateAvailable } from '../components/update.jsx';
 import * as qb from '../sources/qbit.js';
 import { QbitListActions } from '../components/qbit-actions.jsx';
 import { TrackerCard } from './Tracker.jsx';

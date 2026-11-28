@@ -13500,7 +13500,7 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .book .book-prog { margin-top: 10px; }
 .book .about-card { margin-top: 14px; }
 .book .book-tiles { margin-top: 14px; }
-.book .source-results, .book .libby { margin-top: 18px; }
+.book .source-results { margin-top: 18px; }
 /* Files / Home server / Summary: small round icons beside the words, like StoryShots' S. */
 .book-tiles .tool { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; }
 .book-tiles .tool-icon { width: 30px !important; height: 30px !important; min-width: 30px; border-radius: 50% !important; }
@@ -13508,15 +13508,6 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .book-tiles .ss-ic { font-size: 13px !important; }
 .book-tiles .tool-text b { font-size: 13.5px; }
 .book-tiles .tool-text small { font-size: 11.5px; }
-/* Libby: one card of slim rows, small buttons. */
-.libby .libby-list { gap: 0; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
-.libby .libby-list > .libby-item { margin: 0; border: 0; border-radius: 0; background: none; padding: 10px 12px; box-shadow: none; }
-.libby .libby-list > .libby-item + .libby-item { border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
-.libby .libby-item b { font-size: 14px; }
-.libby .libby-item small { font-size: 12px; }
-.libby .libby-item .pill { height: 32px; padding: 0 12px; font-size: 13px; }
-.libby .libby-fold { margin-top: 8px; }
-.libby .libby-group h4 { margin: 12px 0 6px; }
 
 /* About, flat like the other sections (28 Nov, chosen from the mock-up): a small-caps heading,
    no box; the text fades out instead of "…"; genres; Goodreads as one slim line; the Ask chips. */

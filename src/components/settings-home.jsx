@@ -6,7 +6,6 @@ import { useStore, settings, abs, debrid, kindle, goodreads, hardcover } from '.
 import { GROUPS } from '../lib/settingsgroups.js';
 import { account } from '../lib/sync.js';
 import { localCfg } from '../sources/local.js';
-import { libby } from '../sources/libby.js';
 import { usenetCfg } from '../sources/usenet.js';
 import { sourceAddons } from '../sources/sourceaddons.js';
 import { aiReady } from '../lib/ai.js';
@@ -29,7 +28,6 @@ function useSummaries() {
   const a = useStore(abs);
   const deb = useStore(debrid);
   const loc = useStore(localCfg);
-  const lib = useStore(libby);
   const use = useStore(usenetCfg);
   const kin = useStore(kindle);
   const g = useStore(goodreads);
@@ -42,7 +40,7 @@ function useSummaries() {
   const done = Object.values(dls || {}).filter((d) => d?.status === 'done').length;
   return {
     account: signed ? join(['Signed in', acc.lastSync && `synced ${ago(acc.lastSync)}`], 'Signed in') : 'Not signed in — keep your books on all your devices',
-    books: join([a.token && 'Audiobookshelf', (loc.folders || []).length && 'Phone folders', lib.key || lib.name ? 'Libby' : ''], 'Add your server, phone folders or library'),
+    books: join([a.token && 'Audiobookshelf', (loc.folders || []).length && 'Phone folders'], 'Add your server or phone folders'),
     cloud: join([clouds.length ? clouds.join(', ') : '', (use.easynews?.user || (use.indexers || []).length) && 'Usenet'], 'Connect TorBox, Real-Debrid or Usenet'),
     finding: join([`${sourceAddons().length} sources`, (st.sourceOrder || []).length ? 'your order' : ''], 'Where books are searched'),
     playback: join([`${st.skipBack || 15}s / ${st.skipForward || 30}s`, `${st.speed || 1}×`, st.skipSilence && 'skip silence'], ''),
@@ -85,7 +83,7 @@ export function SettingsHome({ open }) {
         </>
       ))}
       <p class="sh-about">
-        Audiohub {APP_VERSION} ·{' '}
+        AudioYam {APP_VERSION} ·{' '}
         <button class="link-btn" onClick={() => open('help')}>
           Help & about
         </button>

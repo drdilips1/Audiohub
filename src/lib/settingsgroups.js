@@ -2,11 +2,12 @@
 // groups, each with a one-line summary; a group opens a page with its sections — the same
 // sections as before, nothing removed. Search still looks through every setting.
 // Every Section title in Settings.jsx belongs to a group (tests/settingsgroups.test.js checks).
+import { STORE } from './edition.js';
 
 export const GROUPS = [
   { id: 'account', hue: '#5b7cfa', icon: 'user', title: 'Account & sync', sections: ['Account & sync', 'Web app'] },
-  { id: 'books', hue: '#14b8a6', icon: 'library', title: 'Your books', band: 'Where your books are', sections: ['Your files on this phone', 'Audiobookshelf', 'Home server (qBittorrent)', 'Tracker', 'Libby (public libraries)'] },
-  { id: 'cloud', hue: '#3b82f6', icon: 'cloud', title: 'Cloud & Usenet', band: 'Where your books are', sections: ['Default debrid', 'TorBox', 'Real-Debrid', '*debrid', 'Usenet (Easynews, indexers)'] },
+  { id: 'books', hue: '#14b8a6', icon: 'library', title: 'Your books', band: 'Where your books are', sections: ['Your files on this phone', 'Audiobookshelf', 'Home server (qBittorrent)', 'Tracker', 'Torrent app'] },
+  { id: 'cloud', hue: '#3b82f6', icon: 'cloud', title: STORE ? 'Your cloud services' : 'Cloud & Usenet', band: 'Where your books are', sections: ['Default debrid', 'Default cloud service', 'TorBox', 'Real-Debrid', '*debrid', 'Usenet (Easynews, indexers)'] },
   { id: 'finding', hue: '#8b5cf6', icon: 'search', title: 'Finding books', band: 'Where your books are', sections: ['Finding your books', 'Addons', 'Sources', 'Metadata providers'] },
   { id: 'playback', hue: '#ec4899', icon: 'headphones', title: 'Playback', band: 'The app', sections: ['Playback'] },
   { id: 'voices', hue: '#06b6d4', icon: 'mic', title: 'Voices & Text', band: 'The app', sections: ['Voices'] },

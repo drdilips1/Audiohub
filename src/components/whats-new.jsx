@@ -8,10 +8,16 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026-ebooks';
+const EDITION = 'nov-2026-fresh';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
+  {
+    icon: 'sliders',
+    title: 'Tidier Settings, player and book pages',
+    bold: 'Swipe left or right to move between tabs.',
+    text: 'Settings opens on about ten groups, each showing what’s set up — search still finds everything. The player shows the chapter’s own name (tap it for the list), a bar for the whole book, the chapter or the file, and one AI button. Book pages are calmer: your place under Resume, one About card, Goodreads on one line, the series showing what’s next, the copy you last played marked, the narrator for phone copies too. Discover opens straight on books, with Surprise.',
+  },
   {
     icon: 'book',
     title: 'Ebooks: pages like a book, and the story so far',
