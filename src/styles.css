@@ -13623,3 +13623,4 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .yours-row .yours-tile small { font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The ✦ AI button: first in the row, the star only, in the same colour as the other buttons. */
 .fp-actions .fp-ai-btn { justify-content: center; }
+.lib-yours { padding: 4px 16px 12px !important; }

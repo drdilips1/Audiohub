@@ -9,6 +9,7 @@ import { aiOff } from '../lib/ai.js';
 import { fmtDuration } from '../lib/format.js';
 import * as player from '../lib/player.js';
 import { getDetails } from '../sources/index.js';
+import { YourBooks } from './your-books.jsx';
 
 const shown = (b) => String(b?.title || '').replace(/^[\s\-–—_.,:;]+/, '');
 
@@ -75,6 +76,8 @@ export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone })
       <button class="lh-stats" onClick={() => nav.push('stats')}>
         {stats.books} started · {stats.hours} h listened · {stats.done} finished ›
       </button>
+      {/* Where your books are, counted — each tile opens that place's books. */}
+      <YourBooks heading={false} />
       {top && <ContinueCard book={top} />}
       <Shelf title="In progress" count={inProgress.length} items={rest} onAll={() => openTab('progress')} />
       <Shelf title="Read later" count={groups.later.length} items={groups.later} onAll={() => openTab('later')} />
