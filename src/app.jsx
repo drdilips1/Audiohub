@@ -51,6 +51,7 @@ import { parseQuoteLink, openSharedQuote } from './lib/quoteshare.js';
 import './lib/comicdl.js';
 import './lib/appwait.js'; // books waiting in your torrent app play when they arrive
 import { swipeTab, keepsSwipe } from './lib/swipetabs.js';
+import { refreshFeedsNext } from './sources/podcasts.js';
 
 const TABS = [
   ['home', 'Home', 'home'],
@@ -104,6 +105,7 @@ export function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = () => {
     clearHttpCache();
+    refreshFeedsNext();
     cloud.forget();
     hc.resetCache();
     setRefreshKey((k) => k + 1);
