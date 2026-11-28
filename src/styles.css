@@ -13624,3 +13624,20 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 /* The ✦ AI button: first in the row, the star only, in the same colour as the other buttons. */
 .fp-actions .fp-ai-btn { justify-content: center; }
 .lib-yours { padding: 4px 16px 12px !important; }
+/* Continue listening, one card (28 Nov, user picked A): the book, then "Come back to …" as a slim
+   line inside the same card; smaller cover and play, no capital labels. */
+.home .cont-card { margin: 0 16px; border-radius: 20px; overflow: hidden; background: var(--surface); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
+:root .home .cont-card .continue-big, :root[data-polish] .home .cont-card .continue-big { width: 100% !important; margin: 0 !important; padding: 14px !important; gap: 14px; border: 0 !important; border-radius: 0 !important; background: none !important; background-image: none !important; min-height: 0 !important; align-items: center; box-shadow: none !important; }
+:root .home .cont-card .continue-big .cover { width: 84px !important; height: 84px !important; margin-left: 0; }
+.home .cont-card .continue-big-text { padding: 0 !important; gap: 2px; }
+.home .cont-card .continue-big-text b { font-size: 19px; line-height: 1.2; }
+.home .cont-card .continue-big-text .progress-bar { margin: 8px 0 4px; }
+:root .home .cont-card .continue-big-play { width: 48px; height: 48px; margin-right: 4px; }
+.cb-line { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent); background: color-mix(in srgb, var(--text) 3%, transparent); }
+.cb-line .cb-cover { width: 36px; height: 36px; border-radius: 8px; flex: none; }
+.cb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13.5px; line-height: 1.3; }
+.cb-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-text small { color: var(--muted); font-size: 12px; }
+.cb-line .pill { flex: none; height: 32px; }
+.cb-line .cb-play { width: 32px; padding: 0; justify-content: center; }
+.cb-line .cb-x { flex: none; width: 28px; height: 28px; color: var(--muted); }

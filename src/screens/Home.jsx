@@ -496,7 +496,8 @@ function ContinueRow() {
     const t = setTimeout(() => player.prefetch(p.book, getDetails), 1500);
     return () => clearTimeout(t);
   }, [topUid]);
-  if (!items.length) return null;
+  // Nothing in progress: "Come back to …" on its own (otherwise it's a line inside the card).
+  if (!items.length) return <ComeBackCard />;
   const open = (p) => {
     if (p.kind === 'text') return nav.push('reader', { book: p.book });
     nav.openOverlay('player');
@@ -537,25 +538,26 @@ function ContinueRow() {
           </button>
         )}
       </div>
-      {/* The book you were last on, big; the others in a row below. */}
-      <button class="continue-big" onClick={() => open(top)}>
-        <ContinueCover key={topUidKey(top)} book={top.book} big />
-        <div class="continue-big-text">
-          <em>{top.book.narrator ? `Read by ${String(top.book.narrator).split(',')[0]}` : top.kind === 'text' ? 'Reading' : 'Listening'}</em>
-          <b>{top.book.title}</b>
-          {top.book.author && <small>{top.book.author}</small>}
-          <div class="progress-bar">
-            <div style={{ width: Math.round((top.percent || 0) * 100) + '%' }} />
+      {/* One card (user picked A, 28 Nov): the book you were last on, and "Come back to …" as a
+          slim line inside it — one style, no capital labels. */}
+      <div class="cont-card">
+        <button class="continue-big" onClick={() => open(top)}>
+          <ContinueCover key={topUidKey(top)} book={top.book} big />
+          <div class="continue-big-text">
+            <b>{top.book.title}</b>
+            {top.book.author && <small>{top.book.author}</small>}
+            <div class="progress-bar">
+              <div style={{ width: Math.round((top.percent || 0) * 100) + '%' }} />
+            </div>
+            <small>{left(top)}</small>
           </div>
-          <small>
-            {Math.round((top.percent || 0) * 100)}% · {left(top)}
-          </small>
-        </div>
-        <span class="continue-big-play">
-          <Icon name={top.kind === 'text' ? 'book' : 'play'} size={24} />
-        </span>
-        <Hide p={top} />
-      </button>
+          <span class="continue-big-play">
+            <Icon name={top.kind === 'text' ? 'book' : 'play'} size={20} />
+          </span>
+          <Hide p={top} />
+        </button>
+        <ComeBackCard slim />
+      </div>
 
     </section>
   );
@@ -565,7 +567,7 @@ function ContinueRow() {
  * "Come back to …": a book you were into but left three weeks or more ago, offered again —
  * with the story so far (spoiler-safe, own AI key) and how many bookmarks are waiting.
  */
-function ComeBackCard() {
+function ComeBackCard({ slim = false }) {
   const prog = useStore(progress);
   const dismissed = useStore(comeBackDismissed);
   const marks = useStore(bookmarks);
@@ -578,6 +580,33 @@ function ComeBackCard() {
     nav.openOverlay('player');
     player.openAndPlay(c.book, getDetails);
   };
+  const notNow = () => comeBackDismissed.set((d) => ({ ...d, [c.uid]: Date.now() }));
+  // Inside the Continue card: one slim line — cover, "Come back to The Secret?", Story so far, ▶, ×.
+  if (slim)
+    return (
+      <div class="cb-line">
+        <Cover book={c.book} class="cb-cover" />
+        <div class="cb-text">
+          <span>
+            Come back to <b>{c.book.title}</b>?
+          </span>
+          <small>
+            {Math.round(c.percent * 100)}% · {awayText(c.days)} ago{n ? ` · ${n} bookmark${n === 1 ? '' : 's'}` : ''}
+          </small>
+        </div>
+        {aiOn() && aiReady() && c.book.kind !== 'text' && (
+          <button class="pill small" onClick={() => go(true)}>
+            Story so far
+          </button>
+        )}
+        <button class="pill small active cb-play" aria-label={c.book.kind === 'text' ? 'Carry on reading' : 'Carry on'} onClick={() => go(false)}>
+          <Icon name={c.book.kind === 'text' ? 'book' : 'play'} size={14} />
+        </button>
+        <button class="icon-btn cb-x" aria-label="Not now" onClick={notNow}>
+          <Icon name="close" size={15} />
+        </button>
+      </div>
+    );
   return (
     <section class="comeback">
       <Cover book={c.book} class="comeback-cover" />
@@ -822,7 +851,6 @@ export function Home() {
             return (
               <Fragment key={id}>
                 <ContinueRow />
-                <ComeBackCard />
                 <FollowRow />
                 <WaitingRow />
               </Fragment>
