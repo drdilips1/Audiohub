@@ -13542,3 +13542,7 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 /* Your copies tiles tinted like the Available tiles above them (user, 28 Nov). */
 .book .copies-check .cc-copy { background: color-mix(in srgb, var(--dyn, var(--accent)) 18%, var(--surface)) !important; border: 1px solid color-mix(in srgb, var(--dyn, var(--accent)) 35%, transparent) !important; }
 .book .copies-check .cc-copy.last { border-color: var(--dyn, var(--accent)) !important; }
+/* Sideways finger moves on a tab's screen are the app's (swipe between tabs), so Android's web
+   view doesn't take and cancel them; rows that scroll sideways still scroll (they're their own
+   scroll areas). Up-and-down scrolling and pull-to-refresh are unchanged. */
+.app > main.page { touch-action: pan-y; }
