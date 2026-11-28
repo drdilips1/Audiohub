@@ -364,6 +364,8 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const [showLoose, setShowLoose] = useState(false);
   const [moreAudio, setMoreAudio] = useState(false);
   const [moreEbooks, setMoreEbooks] = useState(false);
+  // Audio or Ebook: one list at a time (user, 28 Nov — the page was a long column of big cards).
+  const [kind, setKind] = useState('');
   // Already on your Audiobookshelf server? Say so before anything is added or downloaded again.
   const [onServer, setOnServer] = useState(null);
   useEffect(() => {
@@ -467,8 +469,10 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
           <span>{name}</span>
           <small>{groups.length}</small>
         </div>
-        {/* A heading per source (AudiobookBay, Knaben…), its results under it. */}
-        {bySource(more ? groups : topOf(groups)).map(([src, gs]) => (
+        {/* Folded: the best three as one list, the first marked Best (the source is named on each
+            row). Open: a heading per source (AudiobookBay, Knaben…), its results under it. */}
+        {!more && <div class="src-list src-best">{groups.slice(0, TOP).map(item)}</div>}
+        {more && bySource(groups).map(([src, gs]) => (
           <div class="src-group" key={src}>
             <div class="src-group-head">
               <span>{sourceLabel(src) || 'Other'}</span>
@@ -478,16 +482,16 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
             <div class="src-list">{gs.map(item)}</div>
           </div>
         ))}
-        {groups.length > topOf(groups).length && (
+        {groups.length > TOP && (
           <button class="src-more" onClick={() => setMore(!more)}>
             {more ? (
               'Show fewer'
             ) : (
               <span class="src-more-text">
                 <b>
-                  Show {groups.length - topOf(groups).length} more {name.toLowerCase()}
+                  Show all {groups.length} {name.toLowerCase()}
                 </b>
-                <small>{moreFrom(groups)}</small>
+                <small>{moreFrom(groups.slice(TOP))}</small>
               </span>
             )}
             <Icon name={more ? 'up' : 'down'} size={14} />
@@ -519,6 +523,11 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     if (book?.uid) publishQuick(book.uid, { instant: instant.slice(0, 3), readable: readable.slice(0, 2), fetch: instant.length ? [] : fetchable.slice(0, 2), pending });
   }, [quickKey, pending, book?.uid]);
 
+  // The list shown: the one you picked; else audio (an audiobook app), or ebooks when that's all
+  // there is — or when the book is an ebook.
+  const ebookFirst = ebookGroups.length > 0 && (!audioGroups.length || book?.kind === 'text');
+  const showKind = kind || (ebookFirst ? 'ebook' : 'audio');
+
   if (!count) return null;
 
   return (
@@ -548,6 +557,16 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
             <small>{onServer.title} — open it there instead of adding it again</small>
           </span>
         </button>
+      )}
+      {audioGroups.length > 0 && ebookGroups.length > 0 && (
+        <div class="src-kind" role="tablist">
+          <button class={showKind === 'audio' ? 'on' : ''} onClick={() => setKind('audio')}>
+            Audio {audioGroups.length}
+          </button>
+          <button class={showKind === 'ebook' ? 'on' : ''} onClick={() => setKind('ebook')}>
+            Ebook {ebookGroups.length}
+          </button>
+        </div>
       )}
       {/* Only when there's something a debrid service could fetch (torrents) — not for link-only results like comics. */}
       {!provider && !torrentAppReady() && visible.some((r) => r.magnet || r.hash) && (
@@ -590,8 +609,8 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
         </p>
       )}
       {!pending && !total && entries.length > 0 && <p class="muted pad-s">{looseCount ? 'No results that are clearly this book.' : 'No source results.'}</p>}
-      {section('Audiobooks', audioGroups, moreAudio, setMoreAudio)}
-      {section('Ebooks', ebookGroups, moreEbooks, setMoreEbooks)}
+      {showKind === 'audio' && section('Audiobooks', audioGroups, moreAudio, setMoreAudio)}
+      {showKind === 'ebook' && section('Ebooks', ebookGroups, moreEbooks, setMoreEbooks)}
       {looseCount > 0 && (
         <button class="btn ghost-wide" onClick={() => setShowLoose(!showLoose)}>
           {showLoose ? 'Hide' : 'Show'} {looseCount} loose match{looseCount === 1 ? '' : 'es'} (may be other books)
