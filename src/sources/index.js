@@ -75,7 +75,9 @@ export const sourceRank = (k) => {
 
 export function sourceOf(uid) {
   const p = uid.split(':')[0];
-  return p === 'addon' ? 'addon' : p;
+  // Podcast episodes are "pe:…" (their source is "pod"): without this, Continue and resuming an
+  // episode couldn't find its audio link again ("No audio tracks found" — user, 28 Nov).
+  return p === 'pe' ? 'pod' : p === 'addon' ? 'addon' : p;
 }
 
 /**
