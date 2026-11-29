@@ -224,11 +224,20 @@ async function tbDetails(book) {
       tracks: [],
       ebooks,
     };
+  const archives = files.length
+    ? []
+    : (it.files || [])
+        .filter((f) => ARCHIVE_FILE.test(f.short_name || f.name || ''))
+        .map((f) => ({ name: f.short_name || baseName(f.name), size: Number(f.size) || 0, resolve: async () => ({ url: await tbLink(f), name: f.short_name || baseName(f.name) }) }))
+        .sort(naturalSort);
   return {
     ...book,
     ...(code === 't' && it.hash ? { hash: String(it.hash).toLowerCase() } : {}),
-    description: `${files.length} audio file${files.length === 1 ? '' : 's'} in your TorBox ${kind === 'webdl' ? 'web downloads' : kind}.`,
+    description: archives.length
+      ? `${archives.length} archive file${archives.length === 1 ? '' : 's'} in your TorBox — unpacked on the phone to play.`
+      : `${files.length} audio file${files.length === 1 ? '' : 's'} in your TorBox ${kind === 'webdl' ? 'web downloads' : kind}.`,
     ebooks,
+    archives,
     fetching: pending,
     tracks: files.map((f, i) => ({
       title: f.name.replace(TRACK_EXT, ''),
@@ -358,6 +367,10 @@ async function downloadBooks() {
 }
 
 /** Real-Debrid's torrents, all of them (it gives a page at a time). */
+// Archives (.zip / .rar / .7z, split .r00 / .partN.rar): not streamable, but the phone can
+// download and unpack them, then play (lib/unpack.js — AudioYam issue #14, 29 Nov).
+const ARCHIVE_FILE = /\.(zip|rar|7z|r\d\d)$|\.part\d+\.rar$/i;
+
 async function rdTorrents() {
   const all = [];
   for (let page = 1; page <= 10; page++) {
@@ -375,8 +388,11 @@ function sentDetails(book) {
   const fresh = async (f) => (await unrestrict(f.link)).url;
   const files = x.files.filter((f) => SENT_AUDIO.test(f.name)).sort(naturalSort);
   const ebooks = x.files.filter((f) => EBOOK.test(f.name)).map((f) => ({ name: f.name, format: fmtOf(f.name), size: f.size, resolve: () => fresh(f) }));
-  if (!files.length && !ebooks.length)
-    throw new Error('These are archives (.rar/.zip), which can’t be streamed: open the topic → Real-Debrid links → Save, unzip, then add the folder in Library → On this phone.');
+  if (!files.length && !ebooks.length) {
+    const archives = x.files.filter((f) => ARCHIVE_FILE.test(f.name)).sort(naturalSort).map((f) => ({ name: f.name, size: f.size || 0, resolve: async () => ({ url: await fresh(f), name: f.name }) }));
+    if (!archives.length) throw new Error('These files can’t be played here.');
+    return { ...book, description: `${archives.length} archive file${archives.length === 1 ? '' : 's'} sent to your Real-Debrid — unpacked on the phone to play.`, tracks: [], archives };
+  }
   const where = 'sent to your Real-Debrid';
   if (!files.length) return { ...book, kind: 'text', description: `${ebooks.length} ebook file${ebooks.length === 1 ? '' : 's'} ${where}.`, tracks: [], ebooks };
   return {
@@ -466,6 +482,11 @@ async function rdDetails(book) {
         }
         throw e;
       }
+    }
+    // Packed: the phone downloads and unpacks it (names come with each link).
+    if (packed && (info.links || []).length) {
+      const archives = info.links.map((l, i) => ({ name: `part${i + 1}`, size: 0, resolve: async () => { const u = await unrestrict(l); return { url: u.url, name: u.name }; } }));
+      return { ...book, ...(info.hash ? { hash: String(info.hash).toLowerCase() } : {}), description: `Packed in an archive by Real-Debrid — unpacked on the phone to play.`, tracks: [], archives };
     }
     throw new Error(
       packed
@@ -752,7 +773,7 @@ export async function prepareMagnet(provider, { magnet, hash, title }, onStatus,
     let it = await tbEnsure(m, h, onStatus);
     const ready = (x) => x?.download_finished || x?.download_present;
     // An ebook torrent has no audio: its EPUB / PDF is what we wait for.
-    const usable = (x) => tbAudioCount(x) || (ebook && (x.files || []).some((f) => EBOOK.test(f.name || f.short_name || '')));
+    const usable = (x) => tbAudioCount(x) || (ebook && (x.files || []).some((f) => EBOOK.test(f.name || f.short_name || ''))) || (!ebook && (x.files || []).some((f) => ARCHIVE_FILE.test(f.name || f.short_name || '')));
     let misses = 0;
     for (let i = 0; i < 16 && !(ready(it) && usable(it)); i++) {
       if (!ready(it) && i >= 8) break; // really downloading: hand over to "play when ready"

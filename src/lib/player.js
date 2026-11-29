@@ -1055,6 +1055,18 @@ export async function playBook(details, { index, time, globalStart, percent, aut
       serverStart = r.startTime || 0;
       server = r.server || null;
     }
+    // Only archives (.zip / .rar) in TorBox / Real-Debrid: unpacked on the phone, then played.
+    if (!tracks?.length && details?.archives?.length) {
+      const up = await import('./unpack.js');
+      if (!up.canUnpack()) throw new Error('This one is packed in an archive (.zip / .rar), which this phone can’t unpack');
+      set({ book: details, tracks: [], loading: true, phase: 'Downloading and unpacking the archive… (Library → Downloaded keeps it)' });
+      try {
+        return await up.unpackBook(details);
+      } catch (e) {
+        set({ loading: false, phase: '', error: e.message || String(e) });
+        throw e;
+      }
+    }
     if (!tracks?.length) throw new Error('No audio tracks found for this title');
     set({ book: details, tracks, playing: false });
     // Played from another copy (TorBox, a download…): your server's place for this book
