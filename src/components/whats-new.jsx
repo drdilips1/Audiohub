@@ -8,10 +8,16 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026-fresh';
+const EDITION = 'nov-2026-opds';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
+  {
+    icon: 'library',
+    title: 'Your own ebook server, and podcasts fixed',
+    bold: 'Settings → Your books → OPDS catalogs.',
+    text: 'Browse and read from your Calibre-Web, Kavita, Komga or other OPDS catalog. In an ebook, Listen from here starts its audiobook at your paragraph. Podcasts resume from Continue again, reconnect by themselves after a long pause, and stream when a download won’t open. Home is calmer (Continue and Come back to in one card, your book counts now at the top of Library), the banner shows five books at a time, and the lock screen shows the cover.',
+  },
   {
     icon: 'sliders',
     title: 'Tidier Settings, player and book pages',
