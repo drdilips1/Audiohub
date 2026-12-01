@@ -736,4 +736,13 @@ public class InkwellDownloadsPlugin extends Plugin {
         while ((n = in.read(buf)) > 0 && b.size() < 4096) b.write(buf, 0, n);
         return b.toByteArray();
     }
+
+    /** A folder (or file) and everything in it: what an unpack left behind when it failed. */
+    private static void deleteAll(File f) {
+        if (f == null || !f.exists()) return;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteAll(k);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
 }
