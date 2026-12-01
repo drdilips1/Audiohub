@@ -73,7 +73,7 @@ export async function rescan() {
       // (iPhone: covers made by the app are made again — their folder moved with the update;
       // a cover you chose yourself stays.)
       const keep = (c) => (isIos && /_capacitor_file_/.test(c || '') ? '' : c || '');
-      books.push(...group(folder, files, covers).map((b) => ({ ...b, cover: keep(before.get(b.uid)?.cover), addedAt: files.some((f) => f.modified) ? b.addedAt : before.get(b.uid)?.addedAt || b.addedAt })));
+      books.push(...group(folder, files, covers).map((b) => ({ ...b, cover: keep(before.get(b.uid)?.cover), sq: before.get(b.uid)?.sq, addedAt: files.some((f) => f.modified) ? b.addedAt : before.get(b.uid)?.addedAt || b.addedAt })));
     } catch (e) {
       errors.push(`${folder.name}: ${e.message}`);
     }
@@ -92,6 +92,8 @@ export async function rescan() {
 // ebooks: the cover inside the EPUB, or a PDF's first page — made one book at a
 // time in the background (books without any get a cover from the online lookup).
 let coversRunning = false;
+// Android squares audiobook covers itself (the whole cover on a blur of itself); iPhone not yet.
+const SQUARE = Capacitor.getPlatform() === 'android';
 const toBase64 = (u8) => {
   let s = '';
   for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000));
@@ -115,13 +117,19 @@ async function makeCovers() {
   coversRunning = true;
   try {
     for (const b of localCfg.get().books) {
-      if (b.cover || b.noCover) continue;
+      // An audiobook cover the app made before covers were squared (1 Dec): made again, square
+      // (Android). A cover you chose, or one found online, stays.
+      const resquare = SQUARE && b.kind !== 'text' && !b.sq && /local-covers/.test(b.cover || '');
+      if ((b.cover && !resquare) || b.noCover) continue;
       let path = '';
       try {
-        const from = b.kind === 'text' ? await ebookCover(b) : { image: b.coverImage || '', audio: b.files?.[0]?.uri || '' };
-        ({ path } = await Native.cover({ key: b.uid.replace(/[:#]/g, '_'), ...from }));
+        const audio = b.kind !== 'text';
+        const from = audio ? { image: b.coverImage || '', audio: b.files?.[0]?.uri || '', square: true } : await ebookCover(b);
+        ({ path } = await Native.cover({ key: b.uid.replace(/[:#]/g, '_') + (audio && SQUARE ? '_sq' : ''), ...from }));
       } catch {}
+      if (resquare && !path) continue; // keep the old one
       setCover(b.uid, path ? Capacitor.convertFileSrc(path) : '', !path);
+      if (SQUARE && b.kind !== 'text') localCfg.patch({ books: localCfg.get().books.map((x) => (x.uid === b.uid ? { ...x, sq: true } : x)) });
     }
   } finally {
     coversRunning = false;

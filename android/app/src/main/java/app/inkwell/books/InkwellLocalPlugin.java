@@ -461,6 +461,9 @@ public class InkwellLocalPlugin extends Plugin {
         String pdf = call.getString("pdf", "");
         String data = call.getString("data", "");
         String key = call.getString("key", "cover");
+        // An audiobook's cover: made square (the whole cover on a blur of itself), so the player,
+        // lock screen and car show the file's own art instead of cropping it or looking online.
+        boolean square = Boolean.TRUE.equals(call.getBoolean("square", false));
         getBridge().execute(() -> {
             JSObject o = new JSObject();
             try {
@@ -503,6 +506,7 @@ public class InkwellLocalPlugin extends Plugin {
                 }
                 // A PDF: its first page.
                 if (bmp == null && !pdf.isEmpty()) bmp = pdfFirstPage(pdf);
+                if (bmp != null && square) bmp = squared(bmp);
                 if (bmp == null) {
                     o.put("path", "");
                 } else {
@@ -557,6 +561,34 @@ public class InkwellLocalPlugin extends Plugin {
         int n;
         while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
         return b.toByteArray();
+    }
+
+    /**
+     * A tall (or wide) cover made square: the whole cover centred on a blurred, darkened copy of
+     * itself filling the square. Already square (within ~12%): left as it is.
+     */
+    static android.graphics.Bitmap squared(android.graphics.Bitmap src) {
+        int w = src.getWidth(), h = src.getHeight();
+        if (w <= 0 || h <= 0) return src;
+        float ratio = (float) w / h;
+        if (ratio > 0.88f && ratio < 1.14f) return src;
+        int side = Math.min(600, Math.max(w, h));
+        android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        // Background: the cover shrunk to a few pixels and stretched back up — a cheap, soft blur.
+        float fill = Math.max((float) side / w, (float) side / h);
+        int tw = Math.max(1, Math.round(w * fill / 24f)), th = Math.max(1, Math.round(h * fill / 24f));
+        android.graphics.Bitmap tiny = android.graphics.Bitmap.createScaledBitmap(src, tw, th, true);
+        android.graphics.Bitmap blur = android.graphics.Bitmap.createScaledBitmap(tiny, Math.round(w * fill), Math.round(h * fill), true);
+        c.drawBitmap(blur, (side - blur.getWidth()) / 2f, (side - blur.getHeight()) / 2f, p);
+        c.drawColor(0x40000000);
+        // The whole cover, fitted.
+        float fit = Math.min((float) side / w, (float) side / h);
+        int fw = Math.round(w * fit), fh = Math.round(h * fit);
+        android.graphics.Rect dst = new android.graphics.Rect((side - fw) / 2, (side - fh) / 2, (side - fw) / 2 + fw, (side - fh) / 2 + fh);
+        c.drawBitmap(src, null, dst, p);
+        return out;
     }
 
     /** Decode at most ~500 px wide, so covers stay small. */
