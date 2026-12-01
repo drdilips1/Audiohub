@@ -1822,6 +1822,7 @@ select {
   margin: 0 0 1em;
   text-align: justify;
 }
+.reader-text img[data-iw-img] { min-height: 3em; min-width: 3em; } /* waiting to be unpacked */
 .reader-text img {
   max-width: 100%;
   height: auto;

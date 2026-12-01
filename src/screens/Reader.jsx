@@ -6,7 +6,7 @@ import { Icon } from '../components/icons.jsx';
 import { gb } from '../sources/index.js';
 import { loadSummary } from '../sources/summaries.js';
 import { loadStoryShots } from '../sources/storyshots.js';
-import { isCloudEbook, loadCloudEbook, savedEbooks } from '../lib/epub.js';
+import { isCloudEbook, loadCloudEbook, savedEbooks, fillImages } from '../lib/epub.js';
 import { ComicReader } from '../components/comic-reader.jsx';
 import { progress, settings, summarize, useStore } from '../lib/store.js';
 import { nav, useBackClose } from '../lib/nav.js';
@@ -405,6 +405,8 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
   // Leaving the reader: the native engine keeps reading (notification controls);
   // the in-page reader stops.
   useEffect(() => () => (ctl.current?.native ? ctl.current.detach() : ctl.current?.stop()), []);
+  // EPUB pictures are unpacked as they near the screen (big textbooks are mostly pictures).
+  useEffect(() => fillImages(scroller.current?.querySelector('.reader-text'), doc), [doc]);
 
   const listenAsAudiobook = async () => {
     setAiBusy('book');

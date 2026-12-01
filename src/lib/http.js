@@ -295,7 +295,8 @@ const tell = (p) => byteSubs.forEach((f) => f(p));
  * A file's bytes. `onProgress(received, total)` follows the download when the answer can be read
  * as it arrives (total is 0 when the server doesn't say the size); `signal` cancels it.
  */
-export async function getBytes(url, { timeout = 180000, onProgress, signal, headers } = {}) {
+// blob: a Blob instead of one big array (big ebooks: the browser can keep it out of the app's memory).
+export async function getBytes(url, { timeout = 180000, onProgress, signal, headers, blob = false } = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
   const stop = () => ctrl.abort();
@@ -303,7 +304,7 @@ export async function getBytes(url, { timeout = 180000, onProgress, signal, head
   try {
     const res = await fetch(url, { signal: ctrl.signal, ...(headers ? { headers } : {}) });
     if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
-    if ((!onProgress && !byteSubs.size) || !res.body?.getReader) return new Uint8Array(await res.arrayBuffer());
+    if ((!onProgress && !byteSubs.size) || !res.body?.getReader) return blob ? await res.blob() : new Uint8Array(await res.arrayBuffer());
     const total = Number(res.headers.get('content-length')) || 0;
     tell({ url, got: 0, total });
     const reader = res.body.getReader();
@@ -318,6 +319,7 @@ export async function getBytes(url, { timeout = 180000, onProgress, signal, head
       tell({ url, got, total });
     }
     tell({ url, got, total, done: true });
+    if (blob) return new Blob(chunks);
     const out = new Uint8Array(got);
     let at = 0;
     for (const c of chunks) {
@@ -328,6 +330,8 @@ export async function getBytes(url, { timeout = 180000, onProgress, signal, head
   } catch (e) {
     if (signal?.aborted) throw Object.assign(new Error('Download cancelled'), { cancelled: true });
     if (e.name === 'AbortError') throw new Error('The download took too long — try again');
+    // Out of memory for one big array (a 500 MB file on a small phone).
+    if (e instanceof RangeError) throw new Error('This file is too big to load on this phone');
     throw e;
   } finally {
     clearTimeout(t);

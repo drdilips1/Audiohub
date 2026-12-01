@@ -108,8 +108,7 @@ async function ebookCover(b) {
     return img ? { data: toBase64(img) } : {};
   }
   const { epubCover } = await import('../lib/epub.js');
-  const bytes = new Uint8Array(await (await fetch(b.ebookUrl)).arrayBuffer());
-  const img = await epubCover(bytes);
+  const img = await epubCover(await (await fetch(b.ebookUrl)).blob()); // read lazily: big textbooks too
   return img ? { data: toBase64(img) } : {};
 }
 async function makeCovers() {
