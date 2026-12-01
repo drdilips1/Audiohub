@@ -1086,14 +1086,6 @@ public class InkwellPlayerPlugin extends Plugin {
         });
     }
 
-    /** The quotes for the home-screen widget: { quotes: [{ t, title, author, uid, id }] }. */
-    @PluginMethod
-    public void setQuotes(PluginCall call) {
-        com.getcapacitor.JSArray a = call.getArray("quotes", new com.getcapacitor.JSArray());
-        QuoteWidget.save(getContext(), a.toString());
-        call.resolve();
-    }
-
     /** The quote widget: { quotes: [{ t, title, author, uid, id, c, cover, s }], opts: { alpha, size, every, buttons } }. */
     @PluginMethod
     public void setQuotes(PluginCall call) {
@@ -1126,40 +1118,6 @@ public class InkwellPlayerPlugin extends Plugin {
         } catch (Exception ignored) {
         }
         call.resolve();
-    }
-
-    /** The headphones / car audio connected now: { outputs: [name] }. */
-    @PluginMethod
-    public void audioOutputs(PluginCall call) {
-        android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
-        JSObject o = new JSObject();
-        o.put("outputs", am == null ? new com.getcapacitor.JSArray() : names(am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)));
-        call.resolve(o);
-    }
-
-    private void watchRoutes() {
-        android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
-        if (am == null || routeWatch != null) return;
-        routeWatch = new android.media.AudioDeviceCallback() {
-            @Override
-            public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] added) {
-                com.getcapacitor.JSArray a = names(added);
-                if (a.length() == 0) return;
-                JSObject o = new JSObject();
-                o.put("added", a);
-                notifyListeners("route", o);
-            }
-
-            @Override
-            public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removed) {
-                com.getcapacitor.JSArray a = names(removed);
-                if (a.length() == 0) return;
-                JSObject o = new JSObject();
-                o.put("removed", a);
-                notifyListeners("route", o);
-            }
-        };
-        am.registerAudioDeviceCallback(routeWatch, main);
     }
 
     @Override
