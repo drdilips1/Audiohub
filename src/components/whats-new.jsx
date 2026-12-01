@@ -32,6 +32,12 @@ const ALL_STEPS = [
     storeText: 'WebDAV (Nextcloud, Synology, pCloud…), Dropbox and SMB home shares: pick folders, stream audiobooks, read ebooks. OPDS catalogs sort by title or author, as a list or covers. Add a book from an RSS feed, combine or split phone books, and Library shows every place in one grid with categories.',
   },
   {
+    icon: 'headphones',
+    title: 'Your own files, first',
+    bold: 'Home → Your files. Settings → Appearance → Lighter look.',
+    text: 'Home has a Your files section: audiobooks in your phone folders and your downloads. Offline, Home shows only your own books instead of suggestions that can’t load. Phone audiobooks keep their own cover, made square (the whole cover on a soft blur of itself) instead of cropped or swapped. Audiobooks packed as .zip / .rar in TorBox or Real-Debrid are unpacked on the phone and play. On a slower phone, Lighter look (on by itself for phones with little memory) drops the glass blur and endless animations for a smoother app.',
+  },
+  {
     icon: 'check',
     title: 'Lighter on the battery, and better',
     bold: 'All over the app.',
