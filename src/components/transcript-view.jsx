@@ -14,6 +14,7 @@ import { ebookMode } from '../lib/findorder.js';
 import { onDownloadProgress } from '../lib/http.js';
 import { cachedXray } from '../lib/xray.js';
 import { fmtTime } from '../lib/format.js';
+import { haptic } from '../lib/haptics.js';
 
 // Wrap known character names in tappable spans.
 function withNames(text, names, onTap) {
@@ -367,7 +368,7 @@ export function TranscriptView({ s }) {
   const highlightSel = () => {
     if (!sel) return;
     const added = player.toggleQuote(Math.max(0, sel.time), sel.text);
-    navigator.vibrate?.(15);
+    haptic();
     toast(added ? 'Highlighted — find it in Notes' : 'Highlight removed');
     clearSel();
   };
@@ -487,6 +488,7 @@ export function TranscriptView({ s }) {
           class="icon-btn tl-mark-btn"
           aria-label="Add a bookmark here"
           onClick={() => {
+            haptic();
             const bm = player.addBookmark();
             toast('Bookmark added');
             import('../lib/bookmarkname.js')

@@ -3,14 +3,45 @@
 // there are no gaps; a clip that fails is retried once and then skipped
 // instead of stopping the reading.
 import { speak, stopSpeaking, canPrepare, prepareClip, playClip, splitLong, speakable, blockText, nativeReader, Reader, voiceSpec, ttsCfg } from './tts.js';
+import { pieceWords, wordAt } from './wordlight.js';
 
 // ---- Android: the native engine reads by itself (screen off, app closed) ----------
 // The reader only hands over the paragraphs and follows along for highlighting.
 
+/**
+ * The word being said, from the native engine (polled while it plays and the reader is on
+ * screen): onWord(paragraph, element, word, fraction of the paragraph's text before it).
+ */
+function followWords(elements, onWord, alive) {
+  if (!onWord || !Reader.where) return () => {};
+  let cache = { text: null, words: null, at: 0, len: 1 };
+  let busy = false;
+  const iv = setInterval(async () => {
+    if (!alive() || busy || document.hidden) return;
+    busy = true;
+    try {
+      const w = await Reader.where();
+      if (!w?.playing || !w.text || !elements[w.para]) return;
+      if (cache.text !== w.text || (!cache.timed && w.words)) {
+        const para = blockText(elements[w.para]);
+        const at = para.indexOf(w.text.slice(0, 40));
+        cache = { text: w.text, words: pieceWords(w.text, w.words), timed: !!w.words, at: Math.max(0, at), len: Math.max(1, para.length) };
+      }
+      const hit = wordAt(cache.words, w.ms, w.dur);
+      if (hit) onWord(w.para, elements[w.para], hit.word, Math.min(1, (cache.at + hit.start) / cache.len));
+    } catch {
+    } finally {
+      busy = false;
+    }
+  }, 140);
+  return () => clearInterval(iv);
+}
+
 /** Follow the native engine: calls onIndex when the paragraph changes. Returns a controller. */
-function follow(elements, { onIndex, onDone, onError, onState } = {}) {
+function follow(elements, { onIndex, onDone, onError, onState, onWord } = {}) {
   let last = -1;
   let alive = true;
+  const stopWords = followWords(elements, onWord, () => alive);
   const handle = Reader.addListener('state', (st) => {
     if (!alive) return;
     onState?.(st);
@@ -33,25 +64,51 @@ function follow(elements, { onIndex, onDone, onError, onState } = {}) {
     /** Stop reading. */
     stop() {
       alive = false;
+      stopWords();
       handle.then((h) => h.remove());
       return Reader.stop().catch(() => {});
     },
     /** Stop following (leaving the reader) but keep reading. */
     detach() {
       alive = false;
+      stopWords();
       handle.then((h) => h.remove());
     },
   };
   return ctl;
 }
 
+// A big book's text in one message to the native engine is more than the app's memory (Narrato hit
+// the same with a 61,000-paragraph book). Big books go over a window at a time: the paragraphs outside
+// it are sent empty (so the numbers still match the page), and the next window follows at its end.
+const BIG = 3000;
+const WINDOW = 1500;
+
 function nativeReadAloud(elements, from, handlers, meta) {
   // meta.paras / meta.voice: what to say and in which voice, when not the page as shown (a translation).
-  const paras = meta?.paras || elements.map((el) => blockText(el));
+  const all = meta?.paras || null;
+  const textOf = (i) => (all ? all[i] || '' : blockText(elements[i]));
+  const total = all ? all.length : elements.length;
   const chapters = [];
   elements.forEach((el, i) => /^H[1-3]$/.test(el.tagName) && chapters.push({ para: i, title: speakable(el.textContent).slice(0, 80) }));
-  const ctl = follow(elements, handlers);
-  Reader.start({ uid: meta?.uid || '', title: meta?.title || '', paras, from, chapters, rate: ttsCfg.get().rate || 1, voice: meta?.voice || voiceSpec() }).catch((e) => handlers.onError?.(e));
+  const big = total > BIG;
+  let lo = 0;
+  let hi = total;
+  const start = (at) => {
+    if (big) (lo = at), (hi = Math.min(total, at + WINDOW));
+    const paras = big ? Array.from({ length: hi }, (_, i) => (i < lo ? '' : textOf(i))) : Array.from({ length: total }, (_, i) => textOf(i));
+    Reader.start({ uid: meta?.uid || '', title: meta?.title || '', paras, from: at, chapters, rate: ttsCfg.get().rate || 1, voice: meta?.voice || voiceSpec() }).catch((e) => handlers.onError?.(e));
+  };
+  // "finished" comes with every state message until the next window starts: act on it once.
+  let next = false;
+  const onState = (st) => (!st.finished && (next = false), handlers.onState?.(st));
+  const onDone = () => (next ? null : big && hi < total ? ((next = true), start(hi)) : handlers.onDone?.());
+  const ctl = follow(elements, { ...handlers, onState, onDone });
+  if (big) {
+    const seek = ctl.seek;
+    ctl.seek = (i) => (i >= lo && i < hi ? seek(i) : start(i));
+  }
+  start(from);
   return ctl;
 }
 
@@ -69,8 +126,8 @@ export async function attachAloud(uid, elements, handlers) {
   return ctl;
 }
 
-export function readAloud(elements, from, { onIndex, onDone, onError } = {}, meta = {}) {
-  if (nativeReader) return nativeReadAloud(elements, from, { onIndex, onDone, onError }, meta);
+export function readAloud(elements, from, { onIndex, onDone, onError, onWord } = {}, meta = {}) {
+  if (nativeReader) return nativeReadAloud(elements, from, { onIndex, onDone, onError, onWord }, meta);
   let stopped = false;
   let i = from;
 
@@ -123,9 +180,11 @@ export function readAloud(elements, from, { onIndex, onDone, onError } = {}, met
       const el = elements[i];
       onIndex?.(i, el);
       const text = speakable(el.textContent);
+      // The phone's voice says where each word starts (iPhone, browsers).
+      const said = onWord ? { onWord: (s, n) => !stopped && onWord(i, el, text.slice(s, s + n), s / Math.max(1, text.length)) } : {};
       if (text) {
         try {
-          await speak(text);
+          await speak(text, said);
         } catch (e) {
           if (stopped || e?.message === 'stopped') return;
           try {

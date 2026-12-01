@@ -1,6 +1,7 @@
 // EPUB → reader HTML: unzip in the app, follow the spine (reading order) and
 // turn the chapters into one sanitized document with inline images, in the
 // same { html, headings } shape the reader uses for Gutenberg books.
+import { isbnsIn, ebookFits } from './ebookcheck.js';
 import { unzip, strFromU8 } from 'fflate';
 import { details as cloudDetails } from '../sources/debrid.js';
 import { getBytes } from './http.js';
@@ -267,9 +268,13 @@ export async function epubToHtml(bytes) {
     for (const el of textBlocks(section)) paras.push({ heading: /^H[1-4]$/.test(el.tagName), text: speakable(el.textContent), skip: !!skip || linkDense(el) });
     out.appendChild(section);
   }
+  // Every chapter file may use the same ids ("chapter-title"): headings get their own, so Contents
+  // doesn't send every tap to the first chapter (1 Dec).
+  const ids = new Set();
   const headings = [...out.querySelectorAll('h1,h2,h3')]
     .map((h, i) => {
-      h.id ||= 'iw-h-' + i;
+      if (!h.id || ids.has(h.id)) h.id = 'iw-h-' + i;
+      ids.add(h.id);
       return { id: h.id, text: h.textContent.replace(/\s+/g, ' ').trim(), level: +h.tagName[1] };
     })
     .filter((h) => h.text && h.text.length < 120);
@@ -281,6 +286,8 @@ export async function epubToHtml(bytes) {
     paras,
     title: meta('dc:title'),
     author: meta('dc:creator'),
+    creators: [...opf.getElementsByTagName('dc:creator')].map((e) => (e.textContent || '').trim()).join(' ; '),
+    isbns: isbnsIn(all('dc:identifier')),
     urls: [...urls.values()],
     fanfic: isFanfic(`${all('dc:publisher')} ${all('dc:source')} ${all('dc:subject')} ${all('dc:identifier')}`),
   };
@@ -289,10 +296,13 @@ export async function epubToHtml(bytes) {
 // ---- ebooks in your TorBox / Real-Debrid -------------------------------------
 
 /** Reader UIDs for cloud ebooks look like "tb:t:123#ebook" (kept apart from the item's audio progress). */
-// Ebooks opened from a cloud or a file (TorBox, Real-Debrid, AllDebrid, Premiumize, Debrid-Link,
-// Easynews, a source's link, the phone): downloaded as an EPUB / PDF. Anything else is a free
-// library book (Gutenberg) — a cloud missing here opened as a blank page at 0%.
-export const isCloudEbook = (book) => /^(tb|rd|ad|pm|dl|en|src|loc):/.test(book?.uid || '') && book.uid.endsWith('#ebook');
+// Every cloud an ebook can come from: TorBox, Real-Debrid, AllDebrid, Premiumize, Debrid-Link,
+// Easynews, source links, phone files, Audiobookshelf. One missing here opened as a blank page at 0%
+// (a Premiumize EPUB went to the Project Gutenberg loader).
+// Books from an OPDS catalog are downloaded the same way (from their file link, with the
+// catalog's sign-in); they weren't counted here, so the reader opened them as a Gutenberg text
+// and showed a blank page (29 Nov).
+export const isCloudEbook = (book) => (/^(tb|rd|ad|pm|dl|en|src|loc|abs|wd|dbx):/.test(book?.uid || '') && book.uid.endsWith('#ebook')) || (/^opds:/.test(book?.uid || '') && !!book.ebookUrl);
 
 // ---- direct ebook links from source addons (e.g. Bookracy) -------------------
 
@@ -511,11 +521,27 @@ const loading = new Map(); // uid -> promise, so Read + Listen share one downloa
 // What the app's own readers open: EPUB and PDF in the reader, CBZ in the comic reader.
 export const READABLE = /^(EPUB|PDF|CBZ|CBR)$/;
 
-/** Open (or keep) an ebook or comic. `opts`: { onProgress(received, total), signal } for the download. */
+/**
+ * Open (or keep) an ebook or comic. `opts`: { onProgress(received, total), signal } for the download;
+ * `fresh`: a download you asked for (not tied to one already running, that may be stuck);
+ * `forBook`: the audiobook this ebook is for — its own details (OPF title / author / ISBN) must
+ * fit it, else it's turned down (an error with `.mismatch`) and not kept on the phone.
+ */
 export function loadCloudEbook(book, opts = {}) {
-  if (docs.has(book.uid)) return Promise.resolve(docs.get(book.uid));
-  if (!loading.has(book.uid)) loading.set(book.uid, loadEbook(book, opts).finally(() => loading.delete(book.uid)));
-  return loading.get(book.uid);
+  const { fresh = false, forBook = null } = opts;
+  const fit = (doc) => (mismatch(doc, forBook), doc);
+  if (docs.has(book.uid)) return Promise.resolve(docs.get(book.uid)).then(fit);
+  if (fresh || !loading.has(book.uid)) {
+    const p = loadEbook(book, opts).finally(() => loading.get(book.uid) === p && loading.delete(book.uid));
+    loading.set(book.uid, p);
+  }
+  return loading.get(book.uid).then(fit);
+}
+
+function mismatch(doc, forBook) {
+  if (!forBook) return;
+  const r = ebookFits(doc, forBook);
+  if (!r.ok) throw Object.assign(new Error(r.why), { mismatch: true });
 }
 
 // PDFs: pdf.js loads only now (it's big). The bytes stay with the doc for the Pages view.
@@ -537,12 +563,15 @@ async function toDoc(bytes) {
   return { ...doc, bytes };
 }
 
-async function loadEbook(book, { onProgress, signal } = {}) {
+async function loadEbook(book, { onProgress, signal, forBook = null } = {}) {
   const saved = await cachedBytes(book.uid);
   if (saved) return remember(book.uid, await toDoc(saved));
   let file = book.ebookFile;
   // Direct links (reopened from Continue): the saved link is all we need.
   if (!file && book.ebookUrl) file = { name: book.ebookName || 'book.epub', format: book.ebookFormat || 'EPUB', resolve: async () => book.ebookUrl };
+  // An ebook in your WebDAV / Dropbox folders.
+  const drive = book.source === 'wd' || book.source === 'dbx' || book.source === 'smb' ? await import('../sources/clouddrive.js') : null;
+  if (!file && drive && book.file) file = { name: book.ebookName, format: book.ebookFormat || 'EPUB', resolve: () => drive.ebookLink(book) };
   if (!file) {
     const d = await cloudDetails({ ...book, uid: book.uid.replace(/#ebook$/, ''), kind: 'text' });
     const list = d.ebooks || [];
@@ -551,9 +580,10 @@ async function loadEbook(book, { onProgress, signal } = {}) {
   if (!file) throw new Error('This ebook is no longer in your cloud');
   if (!READABLE.test(file.format)) throw new Error(`${file.format} files can't be opened in the reader — use Send to Kindle / Open in another app on the book page`);
   // A book from your OPDS catalog: fetched with that catalog's sign-in (kept on this phone).
-  const headers = book.opdsCat ? (await import('./opds.js')).authHeader((await import('../screens/Opds.jsx')).catalogOf(book.opdsCat)) : undefined;
+  const headers = book.opdsCat ? (await import('./opds.js')).authHeader((await import('../screens/Opds.jsx')).catalogOf(book.opdsCat)) : book.source === 'wd' && drive ? drive.davHeaders(book) : undefined;
   const bytes = await getBytes(await file.resolve(), { onProgress, signal, headers });
   const doc = await toDoc(bytes); // throws before caching if it isn't a readable EPUB / PDF / CBZ
+  mismatch(doc, forBook); // another book under this one's name: not kept
   // A source's "ebook" that turns out to be fan fiction (the Red Hood comic gave one): not kept,
   // and not offered again for this book.
   if (doc.fanfic && book.uid.startsWith('src:')) {

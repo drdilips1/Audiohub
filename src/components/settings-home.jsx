@@ -2,6 +2,7 @@
 // of what's set up there, and an arrow to its page (27 Nov, after Kelp's tidy Settings). The pages
 // hold the same sections as before — nothing removed — and search still finds any setting.
 import { Icon } from './icons.jsx';
+import { CHANGES, changesSeen, showWhatsNew } from './whats-new.jsx';
 import { useStore, settings, abs, debrid, kindle, goodreads, hardcover } from '../lib/store.js';
 import { GROUPS } from '../lib/settingsgroups.js';
 import { account } from '../lib/sync.js';
@@ -61,8 +62,23 @@ export function SettingsHome({ open }) {
     if (last && last.band === (g.band || '')) last.list.push(g);
     else bands.push({ band: g.band || '', list: [g] });
   }
+  const seenId = useStore(changesSeen);
+  const fresh = seenId !== CHANGES[0].id;
   return (
     <div class="sh">
+      {/* What's new, always in sight (user, 1 Dec); gold until you've opened this version's. */}
+      <div class={'sh-card' + (fresh ? ' sh-new' : '')}>
+        <button class="sh-row" onClick={() => showWhatsNew()}>
+          <span class="sh-ic" style={{ '--ic': '#c9962f' }}>
+            <Icon name="sparkle" size={19} />
+          </span>
+          <span class="sh-t">
+            <b>What’s new in {APP_VERSION}</b>
+            <small>{CHANGES[0].items.slice(0, 3).map((x) => x[1]).join(', ')}…</small>
+          </span>
+          <Icon name="chevron" size={18} />
+        </button>
+      </div>
       {bands.map((b) => (
         <>
           {b.band && <p class="sh-band">{b.band}</p>}

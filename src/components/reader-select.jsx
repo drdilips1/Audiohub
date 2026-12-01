@@ -4,7 +4,19 @@ import { toast } from './common.jsx';
 import { spoilerRule } from '../lib/askbook.js';
 import { Answer } from '../screens/Ask.jsx';
 import { LANGS, lang, trCfg, targetFor, translateText, speakText, stopSpeakingText } from '../lib/translate.js';
-import { useStore } from '../lib/store.js';
+import { useStore, settings } from '../lib/store.js';
+import { HL_COLORS, colorOf } from '../lib/highlights.js';
+
+/** The four highlight colours as dots; `on` is the chosen one. */
+export function HlDots({ on, onPick }) {
+  return (
+    <span class="hl-dots" role="group" aria-label="Highlight colour">
+      {HL_COLORS.map(([c, name]) => (
+        <button class={`hl-dot c-${c}` + (on === c ? ' on' : '')} aria-label={name} aria-pressed={on === c} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(c)} />
+      ))}
+    </span>
+  );
+}
 
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + '…' : s);
 
@@ -28,6 +40,7 @@ export function SelectionBar({ sel, onAction, onGrow }) {
   const single = !/\s/.test(sel.text.trim());
   const words = sel.text.trim().split(/\s+/).length;
   const keep = (e) => e.preventDefault(); // tapping the bar mustn't clear the selection
+  const color = useStore(settings).hlColor || 'yellow';
   return (
     <div class="sel-dock" onMouseDown={keep} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       <div class="sel-grow">
@@ -37,7 +50,9 @@ export function SelectionBar({ sel, onAction, onGrow }) {
         <button onMouseDown={keep} onClick={() => onGrow('more')}>+ Next</button>
       </div>
       <div class="sel-bar">
-        <button class="hl-btn" onClick={() => onAction('highlight')}>
+        {/* A dot highlights in that colour at once (and is remembered for the Highlight button). */}
+        <HlDots on={color} onPick={(c) => (settings.patch({ hlColor: c }), onAction('highlight', c))} />
+        <button class={`hl-btn c-${color}`} onClick={() => onAction('highlight', color)}>
           Highlight
         </button>
         {aiOn() && (
@@ -164,9 +179,10 @@ export function AiSheet({ kind, text, context, book, onClose, onKeep }) {
   );
 }
 
-/** Tapping a highlight: its note (editable), Ask AI, remove. */
-export function HighlightSheet({ h, onSave, onRemove, onAi, onClose }) {
+/** Tapping a highlight: its colour and note (editable), Ask AI, remove. */
+export function HighlightSheet({ h, onSave, onRemove, onAi, onClose, onColor }) {
   const [note, setNote] = useState(h.note || '');
+  const [color, setColor] = useState(colorOf(h));
   return (
     <div class="reader-panel sel-sheet">
       <div class="sel-sheet-head">
@@ -175,7 +191,8 @@ export function HighlightSheet({ h, onSave, onRemove, onAi, onClose }) {
           Close
         </button>
       </div>
-      <blockquote class="sel-quote">{clip(h.text, 400)}</blockquote>
+      <blockquote class={`sel-quote hl-edge c-${color}`}>{clip(h.text, 400)}</blockquote>
+      <HlDots on={color} onPick={(c) => (setColor(c), onColor(c))} />
       <textarea class="hl-note" rows={3} placeholder="Add a note…" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
       <div class="btn-row">
         <button class="btn primary" onClick={() => onSave(note.trim())}>

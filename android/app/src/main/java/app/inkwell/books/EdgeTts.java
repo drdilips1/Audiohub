@@ -138,25 +138,78 @@ public final class EdgeTts {
         return out;
     }
 
+    /** A word and when it's spoken (ms from the start of the audio): read aloud lights each word. */
+    public static final class Word {
+        public final long ms;
+        public final String text;
+
+        Word(long ms, String text) {
+            this.ms = ms;
+            this.text = text;
+        }
+    }
+
     /** MP3 audio (24 kHz mono) for [text]. ratePercent is -50..+200. */
     public static byte[] synthesize(String text, String voice, int ratePercent) throws IOException {
+        return synthesize(text, voice, ratePercent, null);
+    }
+
+    /** The same, also filling [words] (when given) with each word's time. */
+    public static byte[] synthesize(String text, String voice, int ratePercent, List<Word> words) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         for (String piece : splitLong(text, PIECE_CHARS)) {
             byte[] b;
+            // 48 kbit/s MP3: 6 bytes a millisecond, so the pieces before this one last out.size() / 6 ms.
+            long base = out.size() / 6;
+            List<Word> got = words == null ? null : new ArrayList<>();
             try {
                 // A connection that stalls is dropped quickly and tried once more on a new
                 // one, instead of leaving a long silence between paragraphs.
-                b = synthesizePiece(piece, voice, ratePercent, true, 10);
+                b = synthesizePiece(piece, voice, ratePercent, true, 10, got);
             } catch (IOException e) {
                 if (String.valueOf(e.getMessage()).contains("no audio") || "Stopped".equals(e.getMessage())) throw e;
-                b = synthesizePiece(piece, voice, ratePercent, true, 20);
+                if (got != null) got.clear();
+                b = synthesizePiece(piece, voice, ratePercent, true, 20, got);
+            }
+            if (got != null) synchronized (got) {
+                for (Word w : got) words.add(new Word(base + w.ms, w.text));
             }
             out.write(b);
         }
         return out.toByteArray();
     }
 
-    private static byte[] synthesizePiece(String text, String voice, int ratePercent, boolean retryOnAuth, int timeoutSec) throws IOException {
+    private static List<Word> clear(List<Word> words) {
+        if (words != null) synchronized (words) {
+            words.clear();
+        }
+        return words;
+    }
+
+    /** Word boundaries from an "audio.metadata" message. */
+    private static void readWords(String msg, List<Word> words) {
+        int k = msg.indexOf("\r\n\r\n");
+        if (k < 0) return;
+        try {
+            org.json.JSONArray meta = new org.json.JSONObject(msg.substring(k + 4)).optJSONArray("Metadata");
+            if (meta == null) return;
+            for (int i = 0; i < meta.length(); i++) {
+                org.json.JSONObject m = meta.optJSONObject(i);
+                if (m == null || !"WordBoundary".equals(m.optString("Type"))) continue;
+                org.json.JSONObject d = m.optJSONObject("Data");
+                if (d == null) continue;
+                org.json.JSONObject t = d.optJSONObject("text");
+                String w = t != null ? t.optString("Text", "") : "";
+                if (w.isEmpty()) continue;
+                synchronized (words) {
+                    words.add(new Word(d.optLong("Offset", 0) / 10000L, w)); // 100-ns ticks
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static byte[] synthesizePiece(String text, String voice, int ratePercent, boolean retryOnAuth, int timeoutSec, List<Word> words) throws IOException {
         Request request = new Request.Builder()
             .url(socketBase + "/edge/v1?TrustedClientToken=" + TOKEN + "&ConnectionId=" + muid().toLowerCase(Locale.US)
                 + "&Sec-MS-GEC=" + secMsGec() + "&Sec-MS-GEC-Version=" + (useV1 ? "1-" : "2-") + CHROMIUM)
@@ -183,7 +236,7 @@ public final class EdgeTts {
                     + "Content-Type:application/json; charset=utf-8\r\n"
                     + "Path:speech.config\r\n\r\n"
                     + "{\"context\":{\"synthesis\":{\"audio\":{\"metadataoptions\":{"
-                    + "\"sentenceBoundaryEnabled\":\"true\",\"wordBoundaryEnabled\":\"false\"},"
+                    + "\"sentenceBoundaryEnabled\":\"true\",\"wordBoundaryEnabled\":\"" + (words != null) + "\"},"
                     + "\"outputFormat\":\"audio-24khz-48kbitrate-mono-mp3\"}}}}\r\n");
                 String ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>"
                     + "<voice name='" + voice + "'><prosody pitch='+0Hz' rate='" + rate + "' volume='+0%'>"
@@ -196,6 +249,7 @@ public final class EdgeTts {
 
             @Override
             public void onMessage(WebSocket webSocket, String msg) {
+                if (words != null && msg.contains("Path:audio.metadata")) readWords(msg, words);
                 if (msg.contains("Path:turn.end")) {
                     ended[0] = true;
                     webSocket.close(1000, null);
@@ -255,14 +309,14 @@ public final class EdgeTts {
         Integer code = failedResponse[0] != null ? failedResponse[0].code() : null;
         if (code != null && code == 403 && retryOnAuth) {
             adjustSkew(failedResponse[0]);
-            return synthesizePiece(text, voice, ratePercent, false, timeoutSec);
+            return synthesizePiece(text, voice, ratePercent, false, timeoutSec, clear(words));
         }
         // Refused even with the clock corrected: try the other token kind once (and keep it if it works).
         if (code != null && code == 403 && !triedOther) {
             triedOther = true;
             useV1 = !useV1;
             try {
-                return synthesizePiece(text, voice, ratePercent, false, timeoutSec);
+                return synthesizePiece(text, voice, ratePercent, false, timeoutSec, clear(words));
             } catch (IOException e) {
                 useV1 = !useV1;
                 throw e;

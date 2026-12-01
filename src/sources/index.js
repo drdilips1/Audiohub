@@ -1,4 +1,7 @@
 import * as se from './standardebooks.js';
+import { madeBook, isRss, madeDetails } from '../lib/madebooks.js';
+import { webdavSrc, dropboxSrc, smbSrc } from './clouddrive.js';
+import { mergeMeta } from '../lib/mergemeta.js';
 import * as ia from './archive.js';
 import * as lv from './librivox.js';
 import * as gb from './gutenberg.js';
@@ -35,6 +38,9 @@ export const SOURCES = {
   au: { name: 'Audible catalog', short: 'Audible', hue: 32, kind: 'Discover', blurb: 'Audiobook listings with narrators, series & covers', impl: audible },
   gbk: { name: 'Google Books', short: 'Google Books', hue: 220, kind: 'Discover', blurb: 'Listings for almost every book in print', impl: googleBooks },
   loc: { name: 'On this phone', short: 'Phone', hue: 160, kind: 'Listen', blurb: 'Audiobook files already on your phone', impl: localSrc },
+  wd: { name: 'WebDAV', short: 'WebDAV', hue: 175, kind: 'Listen', blurb: 'Your books in Nextcloud, Synology, pCloud and other WebDAV storage', impl: webdavSrc },
+  smb: { name: 'Home share', short: 'Home share', hue: 150, kind: 'Listen', blurb: 'Your books in a NAS or computer shared folder (SMB)', impl: smbSrc },
+  dbx: { name: 'Dropbox', short: 'Dropbox', hue: 214, kind: 'Listen', blurb: 'Your books in your Dropbox', impl: dropboxSrc },
   abs: { name: 'Audiobookshelf', short: 'My Server', hue: 265, kind: 'Listen', blurb: 'Your self-hosted audiobook server', impl: absSrc },
   tb: { name: 'TorBox', short: 'TorBox', hue: 130, kind: 'Cloud', blurb: 'Stream audiobooks from your TorBox cloud', impl: cloud },
   rd: { name: 'Real-Debrid', short: 'Real-Debrid', hue: 45, kind: 'Cloud', blurb: 'Stream audiobooks from your Real-Debrid cloud', impl: cloud },
@@ -113,6 +119,8 @@ export async function getDetails(book, opts = {}) {
 }
 
 async function getDetailsRaw(book, { fast = false } = {}) {
+  // A book you made (combined / split) or one given as an RSS feed.
+  if (madeBook(book.uid) || isRss(book.uid)) return applyLocal(await madeDetails(book));
   // A pasted link (direct MP3 / M4B…): the link is in its id, so Continue can reopen it.
   if ((book.uid || '').startsWith('url:') && book.kind !== 'text') {
     const url = decodeURIComponent(book.uid.slice(4));
@@ -148,21 +156,7 @@ async function getDetailsRaw(book, { fast = false } = {}) {
       metaSource: fix.source,
       fixed: true,
     };
-  if (!meta) return d;
-  const cloudItem = d.source === 'tb' || d.source === 'rd';
-  return {
-    ...d,
-    title: cloudItem && meta.title ? meta.title : d.title,
-    author: (cloudItem && meta.author) || d.author || meta.author || '',
-    cover: d.cover || meta.cover || '',
-    description: d.description && !/audio files? in your/i.test(d.description) ? d.description : meta.description || d.description,
-    narrator: d.narrator || meta.narrator || '',
-    series: d.series || meta.series || '',
-    year: d.year || meta.year || '',
-    duration: d.duration || meta.runtime || 0,
-    publisher: meta.publisher || d.publisher || '',
-    metaSource: meta.source,
-  };
+  return mergeMeta(d, meta);
 }
 
 // Search every enabled source in parallel; results stream in per source.
@@ -170,6 +164,9 @@ export function searchAll(term, onResult) {
   const jobs = [
     ['abs', () => absSrc.search(term), absSrc.connected()],
     ['tb', () => cloud.search(term).then((r) => r.filter((b) => b.source === 'tb')), cloud.tbConnected()],
+    ['wd', () => webdavSrc.search(term), webdavSrc.connected()],
+    ['dbx', () => dropboxSrc.search(term), dropboxSrc.connected()],
+    ['smb', () => smbSrc.search(term), smbSrc.connected()],
     ['rd', () => cloud.search(term).then((r) => r.filter((b) => b.source === 'rd')), cloud.rdConnected()],
     ['addon', () => addonSrc.search(term), true],
     ['ia', () => ia.search(term), true],
@@ -313,7 +310,9 @@ export async function findOwned(book) {
   const serverJob = enabled('abs') && absSrc.connected() ? absSrc.serverUp().then((up) => (up ? serverCopies(t, plain) : [])).catch(() => []) : Promise.resolve([]);
   const cloudHits = (enabled('tb') && cloud.tbConnected()) || (enabled('rd') && cloud.rdConnected()) ? await safe(cloud.search(plain)) : [];
   const server = await Promise.race([serverJob, late(cloudHits.length ? 4000 : 12000)]);
-  return { server: byTitle(server), cloud: byTitle(cloudHits) };
+  // Your WebDAV / Dropbox folders count as your cloud too (already scanned: no waiting).
+  const drives = [...(webdavSrc.connected() ? await webdavSrc.search(plain).catch(() => []) : []), ...(dropboxSrc.connected() ? await dropboxSrc.search(plain).catch(() => []) : []), ...(smbSrc.connected() ? await smbSrc.search(plain).catch(() => []) : [])].filter((b) => b.kind !== 'text');
+  return { server: byTitle(server), cloud: byTitle([...cloudHits, ...drives]) };
 }
 
 export { ia, lv, gb, ol, absSrc, addonSrc, cloud, localSrc, hc, gr, enabled };

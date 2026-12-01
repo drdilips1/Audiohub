@@ -3,7 +3,10 @@
 // 1.x Atom feeds and OPDS 2 JSON); fetching and the screen live in components/opds.jsx.
 
 const ACQ = /opds-spec\.org\/acquisition/;
-const IMG = /opds-spec\.org\/image/;
+// Covers: OPDS 1.1 "…/image" (and "…/image/thumbnail"); Calibre's own server still uses the
+// older "…/cover" and "…/thumbnail" (no covers showed, 29 Nov); any image link as a last resort.
+const IMG = /opds-spec\.org\/(image|cover|thumbnail)/;
+const BIG = /opds-spec\.org\/(image|cover)$/;
 const decode = (s) =>
   String(s || '')
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -63,7 +66,7 @@ export function parseOpds(text, base = '') {
     const title = strip(tag(e, 'title')) || 'Untitled';
     const summary = strip(tag(e, 'summary') || tag(e, 'content')).slice(0, 600);
     if (acq.length) {
-      const img = ls.find((l) => /opds-spec\.org\/image$/.test(l.rel || '')) || ls.find((l) => IMG.test(l.rel || ''));
+      const img = ls.find((l) => BIG.test(l.rel || '')) || ls.find((l) => IMG.test(l.rel || '')) || ls.find((l) => /^image\//i.test(l.type || ''));
       const authors = [...e.matchAll(/<(?:\w+:)?author\b[^>]*>([\s\S]*?)<\/(?:\w+:)?author>/gi)].map((m) => strip(tag(m[1], 'name'))).filter(Boolean);
       const file = pickFile(acq);
       const other = [...new Set(acq.map((l) => fmtName(l.type)).filter((f) => f && f !== file?.format))];
@@ -109,4 +112,36 @@ export function authHeader(cat) {
   const raw = `${cat.user}:${cat.pass || ''}`;
   const b64 = btoa(unescape(encodeURIComponent(raw)));
   return { Authorization: `Basic ${b64}` };
+}
+
+/** Whether an answer is an OPDS catalog (an Atom feed or OPDS 2 JSON), not a web page. */
+export function isOpds(text) {
+  const t = String(text || '').trim();
+  if (t.startsWith('{')) {
+    try {
+      const j = JSON.parse(t);
+      return !!(j.navigation || j.publications || j.groups || j.metadata);
+    } catch {
+      return false;
+    }
+  }
+  return /<feed\b/i.test(t.slice(0, 4000));
+}
+
+/**
+ * The catalog addresses to try for what you typed: it first, then where the usual servers keep
+ * their catalog — Calibre's own server and Calibre-Web (/opds), Komga (/opds/v1.2/catalog), COPS
+ * (/feed.php). "http://65.90.11.61:8080" (Calibre's web page) → ".../opds" (29 Nov).
+ */
+export function opdsGuesses(url) {
+  let u;
+  try {
+    u = new URL(/^https?:\/\//i.test(url) ? url : 'http://' + url);
+  } catch {
+    return [url];
+  }
+  const root = u.origin + u.pathname.replace(/\/+$/, '');
+  const out = [u.href, root + '/opds', root + '/opds/v1.2/catalog', root + '/feed.php'];
+  if (u.pathname !== '/') out.push(u.origin + '/opds');
+  return [...new Set(out)];
 }

@@ -172,21 +172,25 @@ public class InkwellTranscribePlugin: CAPPlugin, CAPBridgedPlugin {
                     mp3Size = info.size
                     mp3Start = min(info.audioStart, info.size / 2)
                 } else {
-                    if info.size > 900_000_000 {
-                        // Too big to download (a whole audiobook in one 1.8 GB .mp4): pieces are cut
-                        // straight from the server instead — Apple's reader fetches only the bytes
-                        // each minute needs, as the player does.
+                    // Pieces cut straight from the server (Apple's reader fetches only the bytes each
+                    // minute needs, as the player does) — downloading the whole part first made
+                    // Follow the audio wait a minute or more on M4B / M4A books (1 Dec). A server
+                    // that won't serve byte ranges still gets the download.
+                    if info.ranges || info.size > 900_000_000 {
                         var opts: [String: Any] = headers.isEmpty ? [:] : ["AVURLAssetHTTPHeaderFieldsKey": headers]
                         let ext = url.pathExtension.lowercased()
                         if info.type.contains("mp4") || info.type.contains("m4a") { opts["AVURLAssetOutOfBandMIMETypeKey"] = info.type }
                         else if ["m4a", "m4b"].contains(ext) { opts["AVURLAssetOutOfBandMIMETypeKey"] = "audio/mp4" }
                         else { opts["AVURLAssetOutOfBandMIMETypeKey"] = "video/mp4" }
                         let remote = AVURLAsset(url: url, options: opts)
-                        guard let d = try? await remote.load(.duration), d.seconds.isFinite, d.seconds > 0 else {
+                        if let d = try? await remote.load(.duration), d.seconds.isFinite, d.seconds > 0 {
+                            localAsset = remote
+                        } else if info.size > 900_000_000 {
                             status(job, "error", "This part is too big to transcribe on iPhone (\(info.size / 1_000_000) MB).")
                             return
+                        } else {
+                            localAsset = AVURLAsset(url: try await localCopy(url, headers: headers, job: job))
                         }
-                        localAsset = remote
                     } else {
                         localAsset = AVURLAsset(url: try await localCopy(url, headers: headers, job: job))
                     }
@@ -204,6 +208,14 @@ public class InkwellTranscribePlugin: CAPPlugin, CAPBridgedPlugin {
             let remote = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
             if let d = try? await remote.load(.duration), d.seconds.isFinite, d.seconds > 0 { total = d.seconds }
         }
+        // Variable-bitrate MP3s: the file's own index (Xing / Info header) says where each part of
+        // the audio starts and how long it really is — guessing from the file size put the text
+        // seconds to minutes behind on many books (user, 1 Dec: "5 to 10 lines behind").
+        var mp3Map = Mp3Map(audioStart: mp3Start, streamBytes: mp3Size - mp3Start, toc: nil, duration: nil)
+        if mp3Size > 0 {
+            mp3Map = await readMp3Map(url, headers: headers, size: mp3Size, audioStart: mp3Start)
+            if let d = mp3Map.duration, d > 0 { total = d }
+        }
         if mp3Size > 0 && total <= 0 {
             status(job, "error", "Couldn't tell how long this part is, so the transcript can't find its place.")
             return
@@ -214,7 +226,7 @@ public class InkwellTranscribePlugin: CAPPlugin, CAPBridgedPlugin {
         // ahead of the text anyway (or skips forward), the work jumps to where they are.
         var source = PieceSource.missing
         if mp3Size > 0 {
-            source = .mp3(size: mp3Size, audioStart: mp3Start)
+            source = .mp3(mp3Map)
         } else if let a = localAsset {
             source = .local(a)
         }
@@ -297,8 +309,66 @@ public class InkwellTranscribePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Where a time falls in an MP3: from its Xing / Info index when it has one (exact for
+    /// variable-bitrate files), else in proportion to the file size (right for constant bitrate).
+    struct Mp3Map {
+        let audioStart: Int64
+        let streamBytes: Int64
+        let toc: [UInt8]?
+        let duration: Double?
+
+        func byteAt(_ t: Double, total: Double) -> Int64 {
+            let len = (duration ?? 0) > 0 ? duration! : total
+            guard len > 0 else { return audioStart }
+            if let toc = toc, toc.count == 100 {
+                let p = min(99.999, max(0, t / len * 100))
+                let a = Int(p)
+                let fa = Double(toc[a])
+                let fb = a < 99 ? Double(toc[a + 1]) : 256
+                let fx = fa + (fb - fa) * (p - Double(a))
+                return audioStart + Int64(fx / 256 * Double(streamBytes))
+            }
+            return audioStart + max(0, Int64(t * Double(streamBytes) / len))
+        }
+    }
+
+    /// Reads the first frame's Xing / Info header (frames, bytes, 100-entry seek table).
+    private func readMp3Map(_ url: URL, headers: [String: String], size: Int64, audioStart: Int64) async -> Mp3Map {
+        let plain = Mp3Map(audioStart: audioStart, streamBytes: size - audioStart, toc: nil, duration: nil)
+        var req = URLRequest(url: url, timeoutInterval: 30)
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        req.setValue("bytes=\(audioStart)-\(min(size - 1, audioStart + 16383))", forHTTPHeaderField: "Range")
+        guard let answer = try? await URLSession.shared.data(for: req) else { return plain }
+        let b = [UInt8](answer.0)
+        guard let i = Self.firstFrame(b), i + 4 <= b.count else { return plain }
+        let version = (b[i + 1] >> 3) & 3
+        let srIndex = Int((b[i + 2] >> 2) & 3)
+        let mono = (b[i + 3] >> 6) == 3
+        let rates = [44100, 48000, 32000]
+        guard srIndex < 3 else { return plain }
+        let sr = Double(rates[srIndex] / (version == 3 ? 1 : version == 2 ? 2 : 4))
+        let spf = version == 3 ? 1152.0 : 576.0
+        let side = version == 3 ? (mono ? 17 : 32) : (mono ? 9 : 17)
+        var at = i + 4 + side
+        guard at + 8 <= b.count else { return plain }
+        let tag = String(bytes: b[at..<at + 4], encoding: .ascii) ?? ""
+        guard tag == "Xing" || tag == "Info" else { return plain }
+        func u32(_ k: Int) -> Int64 { (Int64(b[k]) << 24) | (Int64(b[k + 1]) << 16) | (Int64(b[k + 2]) << 8) | Int64(b[k + 3]) }
+        let flags = u32(at + 4)
+        at += 8
+        var frames: Int64 = 0
+        var bytes: Int64 = 0
+        var toc: [UInt8]? = nil
+        if flags & 1 != 0, at + 4 <= b.count { frames = u32(at); at += 4 }
+        if flags & 2 != 0, at + 4 <= b.count { bytes = u32(at); at += 4 }
+        if flags & 4 != 0, at + 100 <= b.count { toc = Array(b[at..<at + 100]) }
+        let stream = bytes > 0 && bytes <= size - audioStart ? bytes : size - audioStart
+        let duration = frames > 0 ? Double(frames) * spf / sr : nil
+        return Mp3Map(audioStart: audioStart + Int64(i), streamBytes: stream, toc: toc, duration: duration)
+    }
+
     private enum PieceSource {
-        case mp3(size: Int64, audioStart: Int64)
+        case mp3(Mp3Map)
         case local(AVURLAsset)
         case missing
     }
@@ -317,8 +387,8 @@ public class InkwellTranscribePlugin: CAPPlugin, CAPBridgedPlugin {
         let file: URL
         do {
             switch source {
-            case .mp3(let size, let audioStart):
-                file = try await mp3Piece(url, headers: headers, size: size, audioStart: audioStart, total: total, start: start, length: length)
+            case .mp3(let map):
+                file = try await mp3Piece(url, headers: headers, map: map, total: total, start: start, length: length)
             case .local(let asset):
                 file = try await cut(asset, start: start, length: length)
             case .missing:
@@ -342,10 +412,10 @@ public class InkwellTranscribePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// One MP3 piece: the matching byte range, saved as a small file (MP3 frames re-sync on their own).
-    private func mp3Piece(_ url: URL, headers: [String: String], size: Int64, audioStart: Int64, total: Double, start: Double, length: Double) async throws -> URL {
-        let perSecond = Double(size - audioStart) / total
-        let first = audioStart + max(0, Int64(start * perSecond))
-        let last = min(size - 1, audioStart + Int64((start + length) * perSecond) + 4096)
+    private func mp3Piece(_ url: URL, headers: [String: String], map: Mp3Map, total: Double, start: Double, length: Double) async throws -> URL {
+        let size = map.audioStart + map.streamBytes
+        let first = max(map.audioStart, map.byteAt(start, total: total))
+        let last = min(size - 1, map.byteAt(start + length, total: total) + 4096)
         var req = URLRequest(url: url, timeoutInterval: 60)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         req.setValue("bytes=\(first)-\(last)", forHTTPHeaderField: "Range")

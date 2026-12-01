@@ -20,7 +20,8 @@ public class InkwellTtsPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
         CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "synthesize", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearCache", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clearCache", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "personalVoice", returnType: CAPPluginReturnPromise)
     ]
 
     private let synth = AVSpeechSynthesizer()
@@ -43,14 +44,21 @@ public class InkwellTtsPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
             var quality = 300
             if v.quality == .enhanced { quality = 400 }
             if #available(iOS 16.0, *), v.quality == .premium { quality = 500 }
-            let kind = quality >= 500 ? "Premium" : quality >= 400 ? "Enhanced" : ""
+            var kind = quality >= 500 ? "Premium" : quality >= 400 ? "Enhanced" : ""
+            var personal = false
+            if #available(iOS 17.0, *), v.voiceTraits.contains(.isPersonalVoice) {
+                personal = true
+                kind = "your Personal Voice"
+                quality = 600 // first in the list
+            }
             return [
                 "name": v.identifier,
                 "title": kind.isEmpty ? v.name : "\(v.name) (\(kind))",
                 "lang": v.language,
                 "langLabel": names.localizedString(forIdentifier: v.language) ?? v.language,
                 "quality": quality,
-                "network": false
+                "network": false,
+                "personal": personal
             ]
         }
         let def = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())?.identifier ?? ""
@@ -93,6 +101,31 @@ public class InkwellTtsPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
             }
             self.synth.stopSpeaking(at: .immediate)
             call.resolve()
+        }
+    }
+
+    /// The word being said (read aloud lights it): its place in the text, in UTF-16 units like JavaScript strings.
+    public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
+        guard synthesizer === synth, speaking != nil else { return }
+        notifyListeners("range", data: ["start": characterRange.location, "length": characterRange.length])
+    }
+
+    /// Personal Voice (iOS 17+): asks once for permission to read with the voice you made in
+    /// Settings → Accessibility → Personal Voice; it then shows in the voice list.
+    @objc func personalVoice(_ call: CAPPluginCall) {
+        if #available(iOS 17.0, *) {
+            AVSpeechSynthesizer.requestPersonalVoiceAuthorization { status in
+                let s: String
+                switch status {
+                case .authorized: s = "authorized"
+                case .denied: s = "denied"
+                case .unsupported: s = "unsupported"
+                default: s = "notDetermined"
+                }
+                call.resolve(["status": s])
+            }
+        } else {
+            call.resolve(["status": "unsupported"])
         }
     }
 

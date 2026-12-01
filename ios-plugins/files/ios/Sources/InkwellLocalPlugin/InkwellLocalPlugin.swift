@@ -32,8 +32,15 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
     private static let image: Set<String> = ["jpg", "jpeg", "png", "webp"]
     private static let maxFiles = 20000
 
-    /// The picker that's open: what was asked for, and the call to answer.
-    private var picking: (call: CAPPluginCall, books: Bool)?
+    /// The picker that's open: what was asked for, and the call to answer. `audioCopy`: the
+    /// fallback picker for audio files (iOS's own copies), after a folder couldn't be read.
+    private var picking: (call: CAPPluginCall, books: Bool, audioCopy: Bool)?
+
+    private static var audioTypes: [UTType] {
+        var types: [UTType] = [.audio, .mp3, .mpeg4Audio, .mpeg4Movie]
+        if let m4b = UTType(filenameExtension: "m4b") { types.append(m4b) }
+        return types
+    }
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -46,9 +53,7 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
     /// close the picker (books may already be there from the Files app).
     @objc func pickFolder(_ call: CAPPluginCall) {
         // .mpeg4Movie: an .mp4 audiobook (it was greyed out in the picker).
-        var types: [UTType] = [.folder, .audio, .mp3, .mpeg4Audio, .mpeg4Movie]
-        if let m4b = UTType(filenameExtension: "m4b") { types.append(m4b) }
-        present(types, call: call, books: false)
+        present([.folder] + Self.audioTypes, call: call, books: false)
     }
 
     /// Add files: EPUB / PDF ebooks and CBZ comics, copied in. Answers { books: [{ path, name, format, size }] }.
@@ -60,16 +65,20 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         present(types, call: call, books: true)
     }
 
-    private func present(_ types: [UTType], call: CAPPluginCall, books: Bool) {
+    private func present(_ types: [UTType], call: CAPPluginCall, books: Bool, audioCopy: Bool = false) {
         DispatchQueue.main.async {
             guard let vc = self.bridge?.viewController else {
                 call.reject("The picker can't open right now")
                 return
             }
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
+            // Ebooks: iOS hands over its own copy, which needs no file access from us — this also
+            // works when the app runs inside LiveContainer, where opening the picked file in place
+            // can fail. Folders can only be picked in place, so Add folder keeps that.
+            // The audio fallback asks for copies too, for the same reason.
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: books || audioCopy)
             picker.allowsMultipleSelection = true
             picker.delegate = self
-            self.picking = (call, books)
+            self.picking = (call, books, audioCopy)
             vc.present(picker, animated: true)
         }
     }
@@ -78,18 +87,31 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         guard let open = picking else { return }
         picking = nil
         let call = open.call, books = open.books
+        if open.audioCopy {
+            DispatchQueue.global(qos: .userInitiated).async { self.addAsOneBook(urls, call: call) }
+            return
+        }
         // Copying a long audiobook takes a while: off the main thread.
         DispatchQueue.global(qos: .userInitiated).async {
             let into = books ? self.documents.appendingPathComponent("Ebooks", isDirectory: true) : self.documents
             try? FileManager.default.createDirectory(at: into, withIntermediateDirectories: true)
             var added: [[String: Any]] = []
             var failed = ""
+            var unreadableFolder = false
             for url in urls {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                // A folder this app can't look inside (typical inside LiveContainer): offered the
+                // files themselves instead (below), which iOS hands over as copies.
+                if !books && url.hasDirectoryPath && (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) == nil {
+                    unreadableFolder = true
+                    continue
+                }
                 let target = self.freeName(in: into, for: url.lastPathComponent)
                 do {
                     try self.copyCoordinated(url, to: target)
+                    // iOS's own copy (Add files) sits in our temporary folder: drop it.
+                    if books { try? FileManager.default.removeItem(at: url) }
                     let ext = target.pathExtension.lowercased()
                     added.append([
                         "path": target.path,
@@ -98,11 +120,18 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
                         "size": self.size(of: target)
                     ])
                 } catch {
+                    if !books && url.hasDirectoryPath { unreadableFolder = true; continue }
                     failed = "Couldn't copy \(url.lastPathComponent): \(error.localizedDescription)"
+                    // No access to the picked item: typical when the app runs inside LiveContainer.
+                    if !scoped {
+                        failed += ". If Audiohub runs inside LiveContainer, turn on Fix File Picker for it in LiveContainer's app settings, or put the books in Audiohub's folder from the Files app."
+                    }
                 }
             }
             if books {
                 if added.isEmpty && !failed.isEmpty { call.reject(failed) } else { call.resolve(["books": added]) }
+            } else if unreadableFolder {
+                self.offerFiles(call: call, added: added.count)
             } else {
                 // How many were copied in, and why one wasn't (it used to fail without a word).
                 var answer = self.folderAnswer()
@@ -111,6 +140,89 @@ public class InkwellLocalPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
                 call.resolve(answer)
             }
         }
+    }
+
+    // MARK: LiveContainer fallback: the files instead of the folder
+
+    /// The picked folder can't be read: say how to pick its files, and open the picker for them.
+    private func offerFiles(call: CAPPluginCall, added: Int) {
+        DispatchQueue.main.async {
+            guard let vc = self.bridge?.viewController else {
+                var answer = self.folderAnswer()
+                answer["added"] = added
+                call.resolve(answer)
+                return
+            }
+            let alert = UIAlertController(
+                title: "This folder can't be opened here",
+                message: "Open the folder, tap Select, then Select All.",
+                preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Not now", style: .cancel) { _ in
+                var answer = self.folderAnswer()
+                answer["added"] = added
+                answer["failed"] = "That folder can't be opened here — use Choose files and pick the audio files inside it."
+                call.resolve(answer)
+            })
+            alert.addAction(UIAlertAction(title: "Choose files", style: .default) { _ in
+                self.present(Self.audioTypes, call: call, books: false, audioCopy: true)
+            })
+            vc.present(alert, animated: true)
+        }
+    }
+
+    /// Audio files picked as copies: one book folder, named from the album tag, else the shared
+    /// start of the file names ("Dune 01.mp3", "Dune 02.mp3" → "Dune").
+    private func addAsOneBook(_ urls: [URL], call: CAPPluginCall) {
+        let files = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        var answer = folderAnswer()
+        guard !files.isEmpty else { answer["added"] = 0; call.resolve(answer); return }
+        let name = Self.bookName(files)
+        let dir = freeName(in: documents, for: name)
+        var added = 0
+        var failed = ""
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            for url in files {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let target = freeName(in: dir, for: url.lastPathComponent)
+                do {
+                    // iOS's own copy, in our temporary folder: moved, not copied again.
+                    do { try FileManager.default.moveItem(at: url, to: target) } catch { try copyCoordinated(url, to: target) }
+                    added += 1
+                } catch {
+                    failed = "Couldn't copy \(url.lastPathComponent): \(error.localizedDescription)"
+                }
+            }
+        } catch {
+            failed = "Couldn't make the book's folder: \(error.localizedDescription)"
+        }
+        if added == 0 { try? FileManager.default.removeItem(at: dir) }
+        answer["added"] = added
+        answer["book"] = dir.lastPathComponent
+        if !failed.isEmpty { answer["failed"] = failed }
+        call.resolve(answer)
+    }
+
+    private static func bookName(_ files: [URL]) -> String {
+        let bad = CharacterSet(charactersIn: "/\\:*?\"<>|")
+        let clean = { (s: String) in s.components(separatedBy: bad).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
+        let asset = AVURLAsset(url: files[0])
+        if let album = AVMetadataItem.metadataItems(from: asset.commonMetadata, filteredByIdentifier: .commonIdentifierAlbumName).first?.stringValue {
+            let a = clean(album)
+            if !a.isEmpty { return String(a.prefix(120)) }
+        }
+        let names = files.map { $0.deletingPathExtension().lastPathComponent }
+        var prefix = names[0]
+        for n in names.dropFirst() {
+            while !prefix.isEmpty && !n.hasPrefix(prefix) { prefix.removeLast() }
+        }
+        // "Dune - 0" → "Dune": trailing numbers, spaces and separators go.
+        let tail = CharacterSet.decimalDigits.union(.whitespaces).union(CharacterSet(charactersIn: "-_.,([#"))
+        while let last = prefix.unicodeScalars.last, tail.contains(last) { prefix.removeLast() }
+        let p = clean(prefix)
+        if p.count >= 3 { return String(p.prefix(120)) }
+        return names.count == 1 ? String(clean(names[0]).prefix(120)) : "Imported book"
     }
 
     /// A file (or folder) from iCloud Drive or another provider may not be on the phone yet: a

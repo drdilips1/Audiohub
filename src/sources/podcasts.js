@@ -48,10 +48,34 @@ const fromItunes = (r) => ({
   genre: r.primaryGenreName || '',
 });
 
+// Other open podcast directories, asked when Apple's doesn't answer (it refuses when the book
+// lookups that share it have asked too often): fyyd, then gpodder.net. No keys needed.
+const fromFyyd = (r) => ({ feedUrl: r.xmlURL, title: r.title || '', author: r.author || '', cover: (r.imgURL || r.layoutImageURL || '').replace(/^http:/, 'https:'), genre: '' });
+const fromGpodder = (r) => ({ feedUrl: r.url, title: r.title || '', author: r.author || '', cover: (r.logo_url || r.scaled_logo_url || '').replace(/^http:/, 'https:'), genre: '' });
+const shows = (list, map) => (Array.isArray(list) ? list : []).map(map).filter((s) => /^https?:\/\//i.test(s.feedUrl || '') && s.title);
+
+/** Ask each directory in turn; the first with shows wins. Throws only when none could be reached. */
+async function firstWithShows(tries) {
+  let failed = 0;
+  for (const t of tries) {
+    try {
+      const r = await t();
+      if (r.length) return r;
+    } catch {
+      failed++;
+    }
+  }
+  if (failed === tries.length) throw new Error("Couldn't reach the podcast directories — check the connection and try again");
+  return [];
+}
+
 export async function search(term) {
   if (!term.trim()) return [];
-  const d = await getJson('https://itunes.apple.com/search?' + qs({ media: 'podcast', entity: 'podcast', term, limit: 30 }), { timeout: 15000 });
-  return (d.results || []).filter((r) => r.feedUrl).map(fromItunes);
+  return firstWithShows([
+    async () => shows((await getJson('https://itunes.apple.com/search?' + qs({ media: 'podcast', entity: 'podcast', term, limit: 30 }), { timeout: 12000, urgent: true })).results, fromItunes),
+    async () => shows((await getJson('https://api.fyyd.de/0.2/search/podcast?' + qs({ term, count: 30 }), { timeout: 12000 })).data, fromFyyd),
+    async () => shows(await getJson('https://gpodder.net/search.json?' + qs({ q: term }), { timeout: 12000 }), fromGpodder).slice(0, 30),
+  ]);
 }
 
 /** Apple's top podcasts (country from the device language, US as fallback). */
@@ -60,14 +84,15 @@ export async function top(country = (navigator.language || 'en-US').split('-')[1
     const d = await getJson(`https://rss.applemarketingtools.com/api/v2/${cc}/podcasts/top/25/podcasts.json`, { timeout: 15000 });
     const ids = (d.feed?.results || []).map((r) => r.id);
     if (!ids.length) return [];
-    const l = await getJson('https://itunes.apple.com/lookup?' + qs({ id: ids.join(','), entity: 'podcast' }), { timeout: 15000 });
-    return (l.results || []).filter((r) => r.feedUrl).map(fromItunes);
+    const l = await getJson('https://itunes.apple.com/lookup?' + qs({ id: ids.join(','), entity: 'podcast' }), { timeout: 15000, urgent: true });
+    return shows(l.results, fromItunes);
   };
-  try {
-    const r = await load(country);
-    if (r.length) return r;
-  } catch {}
-  return load('us');
+  return firstWithShows([
+    () => load(country),
+    ...(country !== 'us' ? [() => load('us')] : []),
+    async () => shows((await getJson('https://api.fyyd.de/0.2/feature/podcast/hot?' + qs({ count: 25 }), { timeout: 12000 })).data, fromFyyd),
+    async () => shows(await getJson('https://gpodder.net/toplist/25.json', { timeout: 12000 }), fromGpodder),
+  ]);
 }
 
 // ---------------------------------------------------------------- feeds
@@ -103,7 +128,7 @@ export function parseFeed(xml, feedUrl) {
   };
   const items = [...doc.querySelectorAll('item, entry')];
   const episodes = items
-    .map((it) => {
+    .map((it, order) => {
       const enc = it.querySelector('enclosure');
       const url = enc?.getAttribute('url') || [...it.querySelectorAll('link')].find((l) => /audio|video/.test(l.getAttribute('type') || ''))?.getAttribute('href') || '';
       if (!url) return null;
@@ -119,6 +144,9 @@ export function parseFeed(xml, feedUrl) {
         .map((c) => ({ url: c.getAttribute('url'), type: (c.getAttribute('type') || '').toLowerCase() }))
         .sort((a, b) => rank(a.type) - rank(b.type))[0];
       const chaptersUrl = kids.find((c) => c.tagName === 'podcast:chapters')?.getAttribute('url') || '';
+      // Its place in the feed and its number (a book given as a feed plays in this order).
+      const epNo = +(kids.find((c) => c.tagName === 'itunes:episode')?.textContent || 0) || 0;
+      const seNo = +(kids.find((c) => c.tagName === 'itunes:season')?.textContent || 0) || 0;
       return {
         uid: 'pe:' + hash(feedUrl + '|' + guid),
         feedUrl,
@@ -128,6 +156,9 @@ export function parseFeed(xml, feedUrl) {
         size: +(enc?.getAttribute('length') || 0),
         date: Date.parse(txt(it, 'pubDate') || txt(it, 'published') || txt(it, 'updated')) || 0,
         duration: seconds(dur),
+        order,
+        ...(epNo > 0 ? { episode: epNo } : {}),
+        ...(seNo > 0 ? { season: seNo } : {}),
         image: (img || '').replace(/^http:/, 'https:'),
         notes: stripHtml(notes).slice(0, 4000),
         ...(tr ? { transcript: { url: tr.url.replace(/^http:/, 'https:'), type: tr.type } } : {}),
@@ -137,6 +168,12 @@ export function parseFeed(xml, feedUrl) {
     .filter(Boolean)
     .sort((a, b) => b.date - a.date);
   return { podcast, episodes };
+}
+
+/** A feed read in full, not kept (a book given as a feed can have hundreds of parts). */
+export async function readFeed(feedUrl) {
+  const xml = await getText(feedUrl, { timeout: 30000, feed: true, headers: { Accept: 'application/rss+xml, application/xml;q=0.9, */*;q=0.5' } });
+  return parseFeed(xml, feedUrl);
 }
 
 export async function loadFeed(feedUrl, { fresh = false } = {}) {
@@ -211,6 +248,40 @@ export function markPlayed(ep, on = true) {
     if (keys.length > 3000) keys.sort((a, b) => played[a] - played[b]).slice(0, keys.length - 3000).forEach((k) => delete played[k]);
     return { ...p, played, queue: on ? p.queue.filter((q) => q.uid !== ep.uid) : p.queue };
   });
+  // The progress bar / ring and Continue follow (issue #15: Mark played left the bar half full).
+  progress.set((all) => {
+    const cur = all[ep.uid];
+    if (!cur) return all;
+    return { ...all, [ep.uid]: on ? { ...cur, finished: true, percent: 1, updatedAt: Date.now() } : { ...cur, finished: false, percent: 0, track: 0, time: 0, global: 0, updatedAt: Date.now() } };
+  });
+}
+
+/** Every saved episode of a show marked played (long-press on its cover). */
+export function markAllPlayed(feedUrl) {
+  const eps = feedsCache.get()[feedUrl]?.episodes || [];
+  const now = Date.now();
+  podcasts.set((p) => {
+    const played = { ...p.played };
+    for (const e of eps) played[e.uid] = played[e.uid] || now;
+    return { ...p, played, queue: p.queue.filter((q) => q.feedUrl !== feedUrl) };
+  });
+  progress.set((all) => {
+    let out = all;
+    for (const e of eps) if (all[e.uid] && !all[e.uid].finished) out = { ...out, [e.uid]: { ...all[e.uid], finished: true, percent: 1 } };
+    return out;
+  });
+  return eps.length;
+}
+
+/** Share an episode: its title, show and audio link. */
+export async function shareEpisode(ep, podcast) {
+  const show = podcast?.title || ep.podcast?.title || ep.show || '';
+  const text = `${ep.title}${show ? ` — ${show}` : ''}\n${ep.url || podcast?.link || ''}`.trim();
+  const { Capacitor, registerPlugin } = await import('@capacitor/core');
+  if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('InkwellWeb')) return registerPlugin('InkwellWeb').shareText({ text, title: 'Share episode' });
+  if (navigator.share) return navigator.share({ text }).catch(() => {});
+  await navigator.clipboard?.writeText(text);
+  return 'copied';
 }
 
 const slim = (ep, podcast) => ({ uid: ep.uid, feedUrl: ep.feedUrl, title: ep.title, url: ep.url, duration: ep.duration, date: ep.date, image: ep.image || podcast?.cover || '', show: podcast?.title || ep.show || '' });
@@ -261,11 +332,27 @@ export async function loadChapters(url, duration = 0) {
  */
 export const details = async (book) => {
   if (book?.tracks?.length) return book;
-  const ep = findEpisode(book?.uid);
-  if (!ep) return book;
+  let ep = findEpisode(book?.uid);
+  // Not in the saved feeds any more (older than the newest 120, or the cache was trimmed): ask the
+  // show's feed again — Continue said "No audiobook … found" (issue #15).
+  if (!ep) ep = await findOnline(book).catch(() => null);
+  if (!ep && book?.epUrl) ep = { uid: book.uid, feedUrl: book.feedUrl, title: book.title, url: book.epUrl, duration: book.duration, show: book.author };
+  if (!ep) throw new Error("This episode isn't in its show's feed any more");
   const full = asBook(ep, ep.podcast);
   return { ...full, ...book, tracks: full.tracks };
 };
+
+async function findOnline(book) {
+  const subs = podcasts.get().subs;
+  // The feed it came from; older saved places have no feed address — the show by its name.
+  const feeds = [book?.feedUrl, ...subs.filter((s) => s.title && s.title === book?.author).map((s) => s.feedUrl)].filter(Boolean);
+  for (const f of [...new Set(feeds)]) {
+    const { podcast, episodes } = await loadFeed(f, { fresh: true });
+    const e = episodes.find((x) => x.uid === book.uid);
+    if (e) return { ...e, podcast };
+  }
+  return null;
+}
 
 /** An episode by its id, from Up next or the saved feeds (no network). */
 export function findEpisode(uid) {
@@ -326,9 +413,25 @@ player.subscribe((ps) => {
 player.onFinished((book) => {
   if (book?.source !== 'pod') return;
   markPlayed({ uid: book.uid });
-  const next = podcasts.get().queue.find((q) => q.uid !== book.uid);
-  if (next) player.playBook(asBook(next));
+  const next = podcasts.get().queue.find((q) => q.uid !== book.uid) || nextInShow(book);
+  if (next) player.playBook(asBook(next, next.podcast));
 });
+
+/**
+ * The show's next episode once one ends (show page: "Play the next episode when one ends", on
+ * unless turned off): the one after it in the order the show page lists them, played ones skipped.
+ */
+export function nextInShow(book) {
+  const prefs = prefsFor(book?.feedUrl) || {};
+  if (prefs.noAutoNext) return null;
+  const f = feedsCache.get()[book.feedUrl];
+  if (!f?.episodes?.length) return null;
+  const list = prefs.oldest ? [...f.episodes].reverse() : f.episodes;
+  const i = list.findIndex((e) => e.uid === book.uid);
+  if (i < 0) return null;
+  const e = list.slice(i + 1).find((x) => !isPlayed(x) && !isHidden(x));
+  return e ? { ...e, podcast: f.podcast } : null;
+}
 
 // ---------------------------------------------------------------- your taste in episodes
 // 👍 / 👎 and "Not interested" per episode (uid -> 1 | -1 | 'no'). Not interested hides it.

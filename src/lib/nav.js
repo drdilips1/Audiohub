@@ -57,9 +57,22 @@ export const nav = {
     window.scrollTo(0, 0);
     emit();
   },
+  /** The screen on top swapped for another (a book you just combined / split opens in its place). */
+  replace(name, params = {}) {
+    stacks[tab] = [...stacks[tab].slice(0, -1), { name, params, key: Date.now() + Math.random() }];
+    window.scrollTo(0, 0);
+    emit();
+  },
   back() {
     if (closers.length) {
       closers[closers.length - 1]();
+      return true;
+    }
+    // Any other sheet on screen (What's new, Update, a shared quote…): Back closes it like a
+    // tap outside it does (user, 1 Dec: Back did nothing there).
+    const sheet = typeof document !== 'undefined' ? [...document.querySelectorAll('.sheet-backdrop')].pop() : null;
+    if (sheet) {
+      sheet.click();
       return true;
     }
     if (overlay) {

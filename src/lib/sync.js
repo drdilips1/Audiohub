@@ -12,6 +12,7 @@ import { Browser } from '@capacitor/browser';
 import { App as CapApp } from '@capacitor/app';
 import { podcasts } from '../sources/podcasts.js';
 import { ai } from './ai.js';
+import { ebookLinks, ebookNotFor } from './ebooklinks.js';
 import { persisted, settings, library, progress, bookmarks, addons, abs, debrid, hardcover, goodreads, removedBooks, mergeRemoved, cleanLibrary, cleanProgress, kindle, bookTags, highlights, mergeHighlights, highlightsGone, removedMarks } from './store.js';
 import { mergeGone, mergeBookmarks } from './marks.js';
 import { cleanUrl } from './http.js';
@@ -68,6 +69,9 @@ const SECTIONS = {
   // Deleted highlights first (like bookmarks), so every device drops them.
   highlightsGone: { store: highlightsGone, merge: (l, r) => mergeGone(l, r) },
   highlights: { store: highlights, merge: mergeHighlights },
+  // Audiobook ↔ ebook pairs (Read along, Get both) and ebooks found not to fit.
+  ebookLinks: { store: ebookLinks, merge: mergeById },
+  ebookNotFor: { store: ebookNotFor, merge: mergeById },
   // Read later (removals first, so a book removed on one device doesn't come back from another)
   // and the authors / narrators you follow.
   readLaterGone: { store: readLaterGone, merge: mergeLatest },

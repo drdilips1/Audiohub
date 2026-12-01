@@ -8,34 +8,73 @@ import { useStore } from '../lib/store.js';
 import { shareRequest, cardStyle, quoteCard, sendQuote, CARD_STYLES } from '../lib/quoteshare.js';
 import { nav } from '../lib/nav.js';
 import * as player from '../lib/player.js';
-import { getDetails } from '../sources/index.js';
+import { getDetails, findOwnedQuick } from '../sources/index.js';
+import { sameWork } from '../lib/works.js';
 import { sharedQuote, findMine, atLabel, pendingFor, clearPending } from '../lib/quoteshare.js';
 
 export function SharedQuoteSheet() {
   const { open, pending } = useStore(sharedQuote);
   const [busy, setBusy] = useState(false);
   const [offer, setOffer] = useState(null); // the pending quote, when its book starts playing
-  // Book playing that a shared quote was waiting for: offer to jump there.
+  const [found, setFound] = useState(null); // your copy on Audiobookshelf / TorBox / Real-Debrid
+  const [step, setStep] = useState('');
+  // Book playing that a shared quote was waiting for: straight to the quote when it was asked for
+  // from this sheet (auto), else offer to jump there.
   useEffect(
     () =>
       player.subscribe((s) => {
         if (!s.book || !s.tracks?.length) return;
         const p = pendingFor(s.book);
-        if (p && p.kind === 'audio' && p.global != null) setOffer((o) => o || p);
+        if (!p || p.kind !== 'audio' || p.global == null) return;
+        if (p.auto) {
+          clearPending();
+          setTimeout(() => player.seekGlobal(p.global), 400);
+        } else setOffer((o) => o || p);
       }),
     [pending]
   );
-  const close = () => sharedQuote.set((s) => ({ ...s, open: null }));
+  const close = () => (setStep(''), sharedQuote.set((s) => ({ ...s, open: null })));
   const q = open;
-  const mine = q ? findMine(q) : null;
+  // Opening the link already looks for your copy on your services (it used to wait for a tap,
+  // then send you to a search — user, 1 Dec: "takes a lot of time to play from there").
+  useEffect(() => {
+    setFound(null);
+    if (!q || findMine(q)) return;
+    let alive = true;
+    findOwnedQuick({ title: q.title, author: q.author })
+      .then((o) => {
+        const want = { title: q.title, author: q.author };
+        const list = [...(o?.server || []), ...(o?.cloud || [])].filter((b) => (q.kind === 'text' ? b.kind === 'text' : b.kind !== 'text') && sameWork(b, want));
+        if (alive) setFound(list[0] || null);
+      })
+      .catch(() => {});
+    return () => (alive = false);
+  }, [q]);
+  const mine = q ? findMine(q) || found : null;
   const at = q ? atLabel(q) : '';
   const go = async () => {
     if (!mine) {
-      // Find the book; the quote waits until you have it.
-      sharedQuote.set({ open: null, pending: q });
-      nav.tab('discover');
-      setTimeout(() => import('../screens/Discover.jsx').then((m) => m.openSearch(`${q.title} ${q.author}`.trim())), 200);
-      toast('Get the book — then the app offers to jump to the quote');
+      // Not yours yet: get it and play it in one go (your sources through TorBox / Real-Debrid),
+      // straight at the quote — an ebook quote is placed from its words.
+      setBusy(true);
+      try {
+        const { getAndPlay } = await import('../lib/getplay.js');
+        if (q.kind !== 'text' && q.global != null) sharedQuote.set((s) => ({ ...s, pending: { ...q, auto: true } }));
+        const r = await getAndPlay({ title: q.title, author: q.author, ...(q.kind === 'text' ? { quote: q.quote } : {}) }, setStep);
+        if (r.playing) return close();
+        if (r.message) toast(r.message);
+        if (r.none) {
+          // Nothing found to play: its page, where ebooks and other ways are.
+          sharedQuote.set({ open: null, pending: q });
+          nav.tab('discover');
+          setTimeout(() => import('../screens/Discover.jsx').then((m) => m.openSearch(`${q.title} ${q.author}`.trim())), 200);
+        }
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+        setStep('');
+      }
       return;
     }
     if (q.kind === 'text') {
@@ -75,14 +114,14 @@ export function SharedQuoteSheet() {
             </div>
             <div class="sq-actions">
               <button class="btn primary" disabled={busy} onClick={go}>
-                {busy ? <span class="spinner" /> : <Icon name={mine ? (q.kind === 'text' ? 'book' : 'play') : 'download'} size={16} />}{' '}
-                {mine ? (q.kind === 'text' ? 'Open at this passage' : `Play from ${at || 'here'}`) : 'Get the book'}
+                {busy ? <span class="spinner" /> : <Icon name={mine && q.kind === 'text' ? 'book' : 'play'} size={16} />}{' '}
+                {busy && step ? step : mine ? (q.kind === 'text' ? 'Open at this passage' : `Play from ${at || 'here'}`) : q.kind === 'text' ? 'Listen from here' : `Get and play from ${at || 'here'}`}
               </button>
               <button class="btn secondary" onClick={close}>
                 Just read
               </button>
             </div>
-            {!mine && <p class="sq-hint">Once it's on your phone, “Jump to the shared quote” appears when you play it.</p>}
+            {mine && found === mine && <p class="sq-hint">Your copy · {mine.source === 'abs' ? 'Audiobookshelf' : mine.source === 'rd' ? 'Real-Debrid' : 'TorBox'}</p>}
           </div>
         </div>
       )}

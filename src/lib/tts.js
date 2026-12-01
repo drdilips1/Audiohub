@@ -130,7 +130,15 @@ export async function speak(text, opts = {}) {
       clip._reject = reject;
     });
   }
-  if (nativeTts) return Native.speak({ text, engine: c.engine, voice: c.voice, rate: c.rate });
+  if (nativeTts) {
+    // iPhone: each word as it's said (read aloud lights it).
+    const sub = opts.onWord && Capacitor.getPlatform() === 'ios' ? Native.addListener('range', (r) => opts.onWord(r.start, r.length)) : null;
+    try {
+      return await Native.speak({ text, engine: c.engine, voice: c.voice, rate: c.rate });
+    } finally {
+      sub?.then((h) => h.remove());
+    }
+  }
   return new Promise((resolve, reject) => {
     const synth = window.speechSynthesis;
     if (!synth) return reject(new Error('No voices available'));
@@ -138,11 +146,15 @@ export async function speak(text, opts = {}) {
     const v = synth.getVoices().find((x) => x.name === c.voice);
     if (v) u.voice = v;
     u.rate = c.rate;
+    if (opts.onWord) u.onboundary = (e) => e.name === 'word' && opts.onWord(e.charIndex, e.charLength || (text.slice(e.charIndex).match(/^\S+/)?.[0].length ?? 1));
     u.onend = () => resolve();
     u.onerror = (e) => (e.error === 'interrupted' || e.error === 'canceled' ? reject(new Error('stopped')) : reject(new Error(e.error)));
     synth.speak(u);
   });
 }
+
+/** iPhone Personal Voice (iOS 17+): asks for permission; then it shows in the voice list. */
+export const askPersonalVoice = () => (nativeTts && Capacitor.getPlatform() === 'ios' ? Native.personalVoice() : Promise.resolve({ status: 'unsupported' }));
 
 /** Built-in voice: render text to a clip ahead of time; resolves the file URI. */
 export const canPrepare = () => builtinAvailable && ttsCfg.get().mode === 'builtin' && !!ttsCfg.get().builtinId;

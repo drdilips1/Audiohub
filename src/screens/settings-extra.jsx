@@ -6,7 +6,7 @@ import { toast } from '../components/common.jsx';
 import { useStore } from '../lib/store.js';
 import * as sync from '../lib/sync.js';
 import { PLACES, findOrder, setFindOrder, DEFAULT_ORDER } from '../lib/findorder.js';
-import { ttsCfg, engines as listEngines, voices as listVoices, speak, stopSpeaking, clearAudioCache, qualityLabel, RECOMMENDED, nativeReader, Reader, EDGE_VOICES, voiceSpec } from '../lib/tts.js';
+import { ttsCfg, engines as listEngines, voices as listVoices, speak, stopSpeaking, clearAudioCache, qualityLabel, RECOMMENDED, nativeReader, Reader, EDGE_VOICES, voiceSpec, askPersonalVoice } from '../lib/tts.js';
 import { CATALOG, builtinAvailable, installedIds, download as downloadVoice, remove as removeVoice, activeDownload, follow as followDownload } from '../lib/voices.js';
 import { downloads, canDownload, iosDownloads, removeDownload, publicAvailable, fmtBytes, unsorted, sortDownloads } from '../lib/downloads.js';
 import { settings } from '../lib/store.js';
@@ -242,6 +242,26 @@ function SystemVoices() {
           ))}
         </select>
       </div>
+      {isIos && (
+        <div class="set-row">
+          <span>
+            <b>Your Personal Voice</b>
+            <small class="muted">Read with the voice you made in Settings → Accessibility → Personal Voice (iOS 17 or later)</small>
+          </span>
+          <button
+            type="button"
+            class="pill small"
+            onClick={() =>
+              askPersonalVoice().then((r) => {
+                if (r.status === 'authorized') return setSeen((n) => n + 1), toast('Your Personal Voice is in the list');
+                toast(r.status === 'denied' ? 'Not allowed — Settings → Accessibility → Personal Voice → Allow apps to request to use' : r.status === 'unsupported' ? 'Needs iOS 17 or later and a Personal Voice made in Settings' : 'Not set up yet');
+              })
+            }
+          >
+            Use it
+          </button>
+        </div>
+      )}
       <div class="set-row column">
         {/* How many there are: the list is in the box below (tap it). */}
         <b>Voice{vs?.voices?.length ? ` · ${vs.voices.length} to choose from (tap the box)` : ''}</b>

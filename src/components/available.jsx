@@ -9,10 +9,29 @@ import { getDetails, findOwned, localSrc, absSrc } from '../sources/index.js';
 import * as qb from '../sources/qbit.js';
 import { downloads } from '../lib/downloads.js';
 import { savedEbooks, cloudReaderBook, badEbooks, isBadEbook } from '../lib/epub.js';
-import { mainTitle, matches } from '../lib/match.js';
+import { mainTitle, matches, otherBook } from '../lib/match.js';
 import { useQuickSources, quickPlay, readerBookFor } from './source-results.jsx';
 import { wait } from '../lib/waitlist.js';
 import { surname } from '../lib/match.js';
+import { langFits, bookLang } from '../lib/booklang.js';
+import { canPlay } from '../lib/playable.js';
+import { friendlyError } from '../lib/formaterror.js';
+import { logError } from '../lib/report.js';
+import { localCfg } from '../sources/local.js';
+import { firstFitting, knownPair } from '../lib/pairing.js';
+
+// A copy you can open on THIS phone: a phone copy (loc:) only when it's in this phone's folders —
+// places sync between phones, so the last copy played may be a file on your other phone (user,
+// 1 Dec: iPhone Get both said "This book is no longer in your folder" for an Android copy).
+export const openHere = (uid) => !String(uid || '').startsWith('loc:') || localCfg.get().books.some((b) => b.uid === uid && (b.files?.length || b.kind === 'text'));
+
+// A failed play / ebook download: which place didn't answer (iPhone just said "Load failed",
+// 1 Dec), and the details kept for Settings → Report a problem.
+function failed(e, what, source, book) {
+  const msg = e?.message || String(e);
+  logError('available', `${what} · ${source || '?'} · “${book?.title || ''}”: ${msg}`);
+  return friendlyError(msg, { source });
+}
 
 const fmtMb = (b) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : `${Math.round(b / 1048576)} MB`);
 
@@ -81,9 +100,11 @@ export function Available({ book, editions }) {
     const t = mainTitle(book.title || '');
     if (!t) return [];
     const sn = surname(book.author);
-    const same = (b) => b && b.uid !== book.uid && matches(t, `${b.title || ''} ${b.rawName || ''}`) && (!sn || !b.author || surname(b.author) === sn || String(b.author).toLowerCase().includes(sn));
+    // Not another book that contains this title: "The Greatest Secret" was linked for "The Secret" (30 Nov).
+    const same = (b) => b && b.uid !== book.uid && matches(t, `${b.title || ''} ${b.rawName || ''}`) && !otherBook(b.title || b.rawName || '', t, book.author || '') && (!sn || !b.author || surname(b.author) === sn || String(b.author).toLowerCase().includes(sn));
     const out = [];
-    const add = (c) => !out.some((x) => x.key === c.key) && !isBadEbook(c.act?.book) && out.push(c);
+    // Never a copy that can't play here (WMA, Audible files, one that failed before).
+    const add = (c) => !out.some((x) => x.key === c.key) && !isBadEbook(c.act?.book) && !(c.act?.kind === 'listen' && !canPlay(c.act.book)) && out.push(c);
     const listen = (b) => ({ kind: 'listen', book: b });
     const read = (b) => ({ kind: 'read', book: b });
 
@@ -111,6 +132,7 @@ export function Available({ book, editions }) {
     // Not ready yet: fetched through TorBox / Real-Debrid, plays when it's there.
     for (const { r, via } of quick?.fetch || []) add({ key: 'f:' + r.key, icon: 'download', label: 'Get & play', sub: `${SVC[via]}${r.seeders == null ? '' : ` · ${r.seeders} seed${r.seeders === 1 ? '' : 's'}`}${r.size ? ` · ${fmtMb(r.size)}` : ''}`, act: { kind: 'fetch', r, via } });
     for (const r of quick?.readable || []) {
+      if (!langFits(r.language, bookLang(book))) continue; // an edition in another language
       const rb = readerBookFor(r, book);
       if (rb) add({ key: 'qr:' + r.key, icon: 'book', label: `Read ${rb.ebookFormat || ''}`.trim(), sub: 'from sources', act: read(rb) });
     }
@@ -142,7 +164,7 @@ export function Available({ book, editions }) {
         player.playBook(d, { exact: true }); // the copy you tapped, not the phone's
       }
     } catch (e) {
-      toast(e.message);
+      toast(failed(e, a.kind === 'fetch' || a.kind === 'quick' ? 'play from service' : 'play', a.via || a.book?.source, book));
     } finally {
       setBusy('');
     }
@@ -163,9 +185,99 @@ export function Available({ book, editions }) {
   const lastUid = last && last.uid !== book.uid ? copyFor(chips.map((c) => c.act?.book?.uid), last.uid) : null;
   const shown = lastUid ? [...chips.filter((c) => c.act?.book?.uid === lastUid), ...chips.filter((c) => c.act?.book?.uid !== lastUid)] : chips;
   const searching = book.kind === 'discover' && (!editions || quick?.pending);
+  // Audiobook + ebook together: a way to listen and an ebook to read were both found — one tap
+  // plays the audiobook and links the ebook to it, so Read along and Follow the audio just work.
+  // The ebook is checked first (downloaded, then its title / author / details compared): the row
+  // shows "checking" meanwhile, is offered only with an ebook that fits, and isn't shown at all when
+  // none does — never a button that then fails. Pairs that worked sync to your other devices.
+  const hearChip = book.kind === 'text' || book.source === 'pod' ? null : shown.find((c) => c.act.kind === 'listen' || c.act.kind === 'quick' || c.act.kind === 'fetch');
+  const readChips = hearChip ? shown.filter((c) => c.act.kind === 'read') : [];
+  const readKey = readChips.map((c) => c.act.book?.uid).join('|');
+  const [pair, setPair] = useState(null); // { key, status: 'checking' | 'ready' | 'none', eb }
+  useEffect(() => {
+    if (!hearChip || !readChips.length) return setPair(null);
+    const key = book.uid + '#' + readKey;
+    if (pair?.key === key) return;
+    let alive = true;
+    const cands = readChips.map((c) => c.act.book).filter(Boolean);
+    (async () => {
+      const bt = await import('../lib/booktext.js');
+      const uids = [book.uid, hearChip.act.book?.uid].filter(Boolean);
+      const known = knownPair(bt.ebookLinks.get(), uids, cands);
+      // Your own files (on this phone) and a pair already settled: no download needed.
+      if (known) return alive && setPair({ key, status: 'ready', eb: known });
+      const own = cands.find((eb) => String(eb.uid).startsWith('loc:'));
+      if (own) return alive && setPair({ key, status: 'ready', eb: own });
+      setPair({ key, status: 'checking', eb: null });
+      const { loadCloudEbook } = await import('../lib/epub.js');
+      const notFor = (await import('../lib/ebooklinks.js')).ebookNotFor.get()[book.uid] || [];
+      const { eb } = await firstFitting(
+        cands,
+        (c) =>
+          loadCloudEbook(c, { forBook: book }).then(
+            () => true,
+            (e) => {
+              if (e?.mismatch) bt.turnDown(book.uid, c);
+              return false;
+            }
+          ),
+        { skip: (c) => notFor.includes(c.uid), alive: () => alive }
+      );
+      if (alive) setPair({ key, status: eb ? 'ready' : 'none', eb });
+    })().catch(() => alive && setPair({ key, status: 'none', eb: null }));
+    return () => (alive = false);
+  }, [book.uid, readKey, !!hearChip]);
+  const bundle = hearChip && pair && pair.status !== 'none' ? { hear: hearChip, text: readChips.find((c) => c.act.book?.uid === pair.eb?.uid) || { act: { book: pair.eb }, label: 'ebook', sub: '' }, checking: pair.status === 'checking' } : null;
+  // Already listening to this book (any copy)? Get both carries on from your last place in the
+  // copy you played last — it never starts another copy from the beginning (user, 29 Nov).
+  const lastPlace = last && openHere(last.uid) && prog[last.uid] && !prog[last.uid].finished && prog[last.uid].book ? prog[last.uid] : null;
+  const getBoth = async () => {
+    if (bundle.checking) return;
+    const eb = bundle.text.act.book;
+    const { linkEbook, ebookLinks } = await import('../lib/booktext.js');
+    const uids = [...new Set([book.uid, bundle.hear.act.book?.uid, lastPlace && last.uid].filter(Boolean))];
+    for (const uid of uids) linkEbook(uid, eb);
+    // Downloaded now, not when you tap Read (it said "attached" and then sat on "Opening…").
+    // Its own details (title / author / ISBN) must be this book's, else it's unlinked again.
+    import('../lib/epub.js')
+      .then((m) => m.loadCloudEbook(eb, { forBook: book }))
+      .then(() => {})
+      .catch((e) => {
+        if (e?.mismatch) ebookLinks.set((all) => Object.fromEntries(Object.entries(all).filter(([uid, x]) => !(uids.includes(uid) && x?.uid === eb.uid))));
+        toast(`${e?.mismatch ? e.message : `The ebook didn't download (${failed(e, 'get both: ebook', eb.source, book)})`} — in the player, Text → Change picks another`);
+      });
+    if (!lastPlace) return run(bundle.hear);
+    setBusy(bundle.hear.key);
+    try {
+      const d = await getDetails(lastPlace.book);
+      nav.openOverlay('player');
+      await player.playBook(d); // your saved place in that copy
+    } catch (e) {
+      toast(failed(e, 'get both: carry on', lastPlace.book.source, book));
+    } finally {
+      setBusy('');
+    }
+  };
   if (!chips.length && !searching) return null;
   return (
     <div class="available">
+      {bundle && (
+        <button class="avail-bundle" disabled={!!busy || bundle.checking} onClick={getBoth}>
+          <span class="ab-icons">
+            <Icon name="headphones" size={16} />
+            <Icon name="book" size={16} />
+          </span>
+          <span class="ab-text">
+            <b>Audiobook + ebook</b>
+            <small>
+              {bundle.checking
+                ? 'Checking the ebook is this book…'
+                : `${lastPlace ? `Carry on where you were · ${lastPlace.book.source === 'abs' ? 'Audiobookshelf' : SVC[lastPlace.book.source] || 'last played'}` : bundle.hear.sub} · Read along ready`}
+            </small>
+          </span>
+          <span class="ab-go">{busy === bundle.hear.key || bundle.checking ? <span class="spinner small" /> : 'Get both'}</span>
+        </button>
+      )}
       <span class="available-label">Available</span>
       <div class="available-row">
         {shown.map((c) => (

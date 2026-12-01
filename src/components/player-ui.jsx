@@ -19,6 +19,7 @@ import { nav, useBackClose } from '../lib/nav.js';
 import { bookmarks, settings, useStore } from '../lib/store.js';
 import { metaFixes, fixFor } from '../lib/meta.js';
 import { openDrive } from './drive-mode.jsx';
+import { EqPanel } from './eq-panel.jsx';
 import { COMPANION, rememberHere, chapterSummary, chapterSummaries } from '../lib/askbook.js';
 import { Answer } from '../screens/Ask.jsx';
 import { aiReady, aiHint, aiOn } from '../lib/ai.js';
@@ -32,9 +33,13 @@ import { SceneButton } from './scene-cmd.jsx';
 import { Rows as BookmarkRows } from './bookmarks.jsx';
 import { HighlightCards, AudioNotes, useBookNoteCount } from './book-notes.jsx';
 import { HistorySheet } from './history-sheet.jsx';
+import { BookSearch } from './book-search.jsx';
 import { UpNextList } from './up-next.jsx';
 import { transcriptCfg, stopTranscript } from '../lib/transcript.js';
+// A podcast episode's show page (from the player).
+const openShow = (book) => (nav.closeOverlay(), nav.push('podcast', { show: { feedUrl: book.feedUrl, title: book.author } }));
 import { sleepDetectAvailable, setSleepDetect } from '../lib/sleepdetect.js';
+import { haptic } from '../lib/haptics.js';
 
 export function usePlayer() {
   const [s, setS] = useState(player.getState());
@@ -153,7 +158,7 @@ export function MiniPlayer() {
   );
 }
 
-const SPEEDS = [0.75, 0.9, 1, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.7, 1.75, 1.8, 1.9, 2, 2.25, 2.5, 3];
+const SPEEDS = [0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.7, 1.75, 1.8, 1.9, 2, 2.25, 2.5, 3];
 const SLEEP = [5, 10, 15, 30, 45, 60, 90];
 
 /**
@@ -319,6 +324,10 @@ export function FullPlayer() {
   const barModesHere = barModes({ chapters, files: s.tracks.length });
   const barMode = pickMode(st.barMode || 'book', barModesHere);
   const view = barView(barMode, { t: s.time, dur, g, total, chapters });
+  // Book view of a book with its own chapters: faint chapter marks on the bar and a fine line
+  // under it filling through the chapter you're in (to find your place after dozing off).
+  const chLine = barMode === 'book' && barModesHere.includes('chapter') && total > 0 ? barView('chapter', { t: s.time, dur, g, total, chapters }) : null;
+  const ticks = chLine && chapters.length <= 150 ? chapters.slice(1).map((c) => (c.start / total) * 100).filter((x) => x > 0.5 && x < 99.5) : [];
   const pos = scrub ?? view.pos;
   const seekBar = (v) => (view.base == null ? player.seek(v) : player.playAt(view.base + v));
   const showText = useStore(transcriptCfg).open;
@@ -384,7 +393,14 @@ export function FullPlayer() {
       <div class="fp-meta">
         <h2>{s.book.title}</h2>
         <p>
-          {s.book.author}
+          {/* A podcast: the show's name opens the show (its episodes). */}
+          {s.book.source === 'pod' && s.book.feedUrl ? (
+            <button class="fp-show-link" onClick={() => openShow(s.book)}>
+              {s.book.author}
+            </button>
+          ) : (
+            s.book.author
+          )}
           {s.book.narrator ? ` · read by ${String(s.book.narrator).split(',')[0]}` : ''}
         </p>
         {/* The chapter (or part) you're in, one line in the accent colour — tap for the list.
@@ -422,6 +438,13 @@ export function FullPlayer() {
         {sweep && (
           <span class="mo-sweep" key={sweep.k} style={{ left: `${Math.min(sweep.from, sweep.to)}%`, width: `${Math.abs(sweep.to - sweep.from)}%`, '--dir': sweep.to >= sweep.from ? 1 : -1 }} />
         )}
+        {ticks.length > 0 && (
+          <div class="fp-ticks" aria-hidden="true">
+            {ticks.map((x) => (
+              <i style={{ left: x + '%' }} />
+            ))}
+          </div>
+        )}
         <input
           type="range"
           min="0"
@@ -448,6 +471,11 @@ export function FullPlayer() {
           onTouchCancel={() => ((held.current = false), setScrub(null))}
           onBlur={() => ((held.current = false), setScrub(null))}
         />
+        {chLine && (
+          <div class="fp-chprog" role="progressbar" aria-label="This chapter" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round((chLine.pos / chLine.max) * 100)}>
+            <i style={{ width: Math.min(100, (chLine.pos / chLine.max) * 100) + '%' }} />
+          </div>
+        )}
         {/* Time | Book · Chapter · File | time left — then one quiet line: the chapter's time left and how far through the book. */}
         <div class="fp-times">
           <span>{fmtTime(pos)}</span>
@@ -476,19 +504,19 @@ export function FullPlayer() {
       </div>
 
       <div class="fp-controls">
-        <button class="icon-btn lg" onClick={() => player.prev()} aria-label="Previous">
+        <button class="icon-btn lg" onClick={() => (haptic(), player.prev())} aria-label="Previous">
           <Icon name="prev" size={24} />
         </button>
-        <button class="icon-btn lg" onClick={(e) => (ripple(e.currentTarget), player.skip(-st.skipBack))} aria-label={`Back ${st.skipBack}s`}>
+        <button class="icon-btn lg" onClick={(e) => (haptic(), ripple(e.currentTarget), player.skip(-st.skipBack))} aria-label={`Back ${st.skipBack}s`}>
           <SkipIcon seconds={st.skipBack} size={36} />
         </button>
-        <button class="play-btn big" onClick={(e) => (squash(e.currentTarget), player.toggle())} aria-label={s.playing ? 'Pause' : 'Play'}>
+        <button class="play-btn big" onClick={(e) => (haptic(), squash(e.currentTarget), player.toggle())} aria-label={s.playing ? 'Pause' : 'Play'}>
           {s.loading ? <span class="spinner" /> : <PlayPauseIcon playing={s.playing} size={34} />}
         </button>
-        <button class="icon-btn lg" onClick={(e) => (ripple(e.currentTarget), player.skip(st.skipForward))} aria-label={`Forward ${st.skipForward}s`}>
+        <button class="icon-btn lg" onClick={(e) => (haptic(), ripple(e.currentTarget), player.skip(st.skipForward))} aria-label={`Forward ${st.skipForward}s`}>
           <SkipIcon seconds={st.skipForward} forward size={36} />
         </button>
-        <button class="icon-btn lg" onClick={() => player.next()} aria-label="Next">
+        <button class="icon-btn lg" onClick={() => (haptic(), player.next())} aria-label="Next">
           <Icon name="next" size={24} />
         </button>
       </div>
@@ -522,6 +550,7 @@ export function FullPlayer() {
             <Icon name="star4" size={20} fill />
           </button>
         )}
+        {s.book.source !== 'pod' && <ReadAlongChip book={s.book} />}
         <button class="chip-btn" onClick={() => setSheet('speed')} aria-label="Speed">
           <b>{s.rate}×</b>
           <small>Speed</small>
@@ -546,6 +575,7 @@ export function FullPlayer() {
           class="chip-btn"
           aria-label="Add a bookmark (hold for the list)"
           onClick={() => {
+            haptic();
             const bm = player.addBookmark();
             toast('Bookmark added');
             // Named after what was being said (from the live transcript), when there is one.
@@ -572,13 +602,13 @@ export function FullPlayer() {
       {showText && (
         // Text, full screen: the words take the screen; a slim strip keeps play / skip / speed.
         <div class="text-strip">
-          <button class="icon-btn" onClick={(e) => (ripple(e.currentTarget), player.skip(-st.skipBack))} aria-label={`Back ${st.skipBack}s`}>
+          <button class="icon-btn" onClick={(e) => (haptic(), ripple(e.currentTarget), player.skip(-st.skipBack))} aria-label={`Back ${st.skipBack}s`}>
             <SkipIcon seconds={st.skipBack} size={26} />
           </button>
-          <button class="play-btn" onClick={() => player.toggle()} aria-label={s.playing ? 'Pause' : 'Play'}>
+          <button class="play-btn" onClick={() => (haptic(), player.toggle())} aria-label={s.playing ? 'Pause' : 'Play'}>
             {s.loading ? <span class="spinner small" /> : <PlayPauseIcon playing={s.playing} size={22} />}
           </button>
-          <button class="icon-btn" onClick={(e) => (ripple(e.currentTarget), player.skip(st.skipForward))} aria-label={`Forward ${st.skipForward}s`}>
+          <button class="icon-btn" onClick={(e) => (haptic(), ripple(e.currentTarget), player.skip(st.skipForward))} aria-label={`Forward ${st.skipForward}s`}>
             <SkipIcon seconds={st.skipForward} forward size={26} />
           </button>
           <div
@@ -621,6 +651,7 @@ export function FullPlayer() {
           <div class="sheet" onClick={(e) => e.stopPropagation()}>
             <div class="sheet-handle" />
             {sheet === 'story' && <StorySheet close={() => setSheet(null)} />}
+            {sheet === 'search' && <BookSearch book={s.book} close={() => setSheet(null)} inPlayer />}
             {sheet === 'recap' && <StorySheet close={() => setSheet(null)} start="story" />}
             {sheet === 'xray' && <XraySheet s={s} />}
             {sheet === 'ai' && <AiSheet book={s.book} openXray={() => setSheet('xray')} close={() => setSheet(null)} />}
@@ -655,10 +686,18 @@ export function FullPlayer() {
                     Story
                   </button>
                 )}
-                <button onClick={() => setSheet('chapters')}>
-                  <Icon name="list" size={22} />
-                  Chapters · {chapters.length}
-                </button>
+                {/* A podcast without its own chapters: the show's episodes instead (issue #15). */}
+                {s.book.source === 'pod' && chapters.length <= 1 ? (
+                  <button onClick={() => (setSheet(null), openShow(s.book))}>
+                    <Icon name="list" size={22} />
+                    Episodes
+                  </button>
+                ) : (
+                  <button onClick={() => setSheet('chapters')}>
+                    <Icon name="list" size={22} />
+                    Chapters · {chapters.length}
+                  </button>
+                )}
                 <button onClick={() => setSheet('bookmarks')}>
                   <Icon name="bookmark" size={22} />
                   Notes · {noteCount}
@@ -671,6 +710,12 @@ export function FullPlayer() {
                   <Icon name="list" size={22} />
                   History
                 </button>
+                {s.book.source !== 'pod' && (
+                  <button onClick={() => setSheet('search')}>
+                    <Icon name="search" size={22} />
+                    Search
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setSheet(null);
@@ -706,22 +751,53 @@ export function FullPlayer() {
                     </label>
                     <div class="set-row">
                       <div>
-                        <b>Volume boost</b>
+                        <b>Volume boost · this book</b>
                         <small>Makes quiet recordings louder.</small>
                       </div>
                     </div>
-                    <div class="chips">
-                      {[
-                        [0, 'Off'],
-                        [3, 'Low'],
-                        [6, 'Medium'],
-                        [10, 'High'],
-                      ].map(([db, label]) => (
-                        <button class={'pill small' + ((player.bookPrefs.get()[s.book.uid]?.boost ?? st.boost ?? 0) === db ? ' active' : '')} onClick={() => player.setAudio({ boost: db })}>
-                          {label}
-                        </button>
-                      ))}
+                    {(() => {
+                      const db = player.bookPrefs.get()[s.book.uid]?.boost ?? st.boost ?? 0;
+                      const to = (v) => player.setAudio({ boost: Math.max(0, Math.min(15, v)) });
+                      return (
+                        <>
+                          <div class="boost-step">
+                            <button class="icon-btn" aria-label="Less boost" disabled={db <= 0} onClick={() => to(db - 1)}>
+                              −
+                            </button>
+                            <b aria-live="polite">{db ? `+${db} dB` : 'Off'}</b>
+                            <button class="icon-btn" aria-label="More boost" disabled={db >= 15} onClick={() => to(db + 1)}>
+                              +
+                            </button>
+                          </div>
+                          <div class="chips">
+                            {[0, 3, 6, 10, 15].map((v) => (
+                              <button class={'pill small' + (db === v ? ' active' : '')} onClick={() => to(v)}>
+                                {v ? `+${v}` : 'Off'}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      );
+                    })()}
+                    <div class="set-row">
+                      <div>
+                        <b>Even out loudness · this book</b>
+                        <small>Whispered lines come up and shouting comes down — good in the car or at low volume.</small>
+                      </div>
                     </div>
+                    {(() => {
+                      const lv = player.bookPrefs.get()[s.book.uid]?.leveling ?? st.leveling ?? 0;
+                      return (
+                        <div class="seg4" role="group" aria-label="Even out loudness">
+                          {['Off', 'Light', 'Medium', 'Strong'].map((label, v) => (
+                            <button class={lv === v ? 'on' : ''} aria-pressed={lv === v} onClick={() => player.setAudio({ leveling: v })}>
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                    <EqPanel book={s.book} />
                   </>
                 )}
               </>
@@ -808,6 +884,11 @@ export function FullPlayer() {
                     );
                   })}
                 </ol>
+                {s.book.source === 'pod' && s.book.feedUrl && (
+                  <button class="btn ghost-wide" onClick={() => (setSheet(null), openShow(s.book))}>
+                    <Icon name="list" size={16} /> All episodes of {s.book.author}
+                  </button>
+                )}
               </>
             )}
             {sheet === 'history' && <HistorySheet book={s.book} close={() => setSheet(null)} />}
@@ -982,5 +1063,35 @@ function Companion({ book }) {
       </button>
       <WhisperRecord book={book} />
     </div>
+  );
+}
+
+/**
+ * 📖 Read along: this audiobook's ebook (linked, on the phone, saved or in its cloud folder) opens
+ * at about where the narrator is, with Follow the audio on. Shown only when there is one.
+ */
+function ReadAlongChip({ book }) {
+  const [eb, setEb] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setEb(null);
+    import('../lib/booktext.js')
+      .then((m) => alive && setEb(m.ebookFor(book)))
+      .catch(() => {});
+    return () => (alive = false);
+  }, [book.uid]);
+  if (!eb) return null;
+  return (
+    <button
+      class="chip-btn"
+      aria-label="Read along in the ebook"
+      onClick={() => {
+        nav.closeOverlay();
+        nav.push('reader', { book: eb, follow: true });
+      }}
+    >
+      <Icon name="book" size={16} />
+      <small>Read</small>
+    </button>
   );
 }

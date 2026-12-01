@@ -47,12 +47,13 @@ import { KindleChooser } from './components/kindle-chooser.jsx';
 import { WhatsNew } from './components/whats-new.jsx';
 import { SharedQuoteSheet, ShareQuoteSheet } from './components/shared-quote.jsx';
 import { BookActionsSheet } from './components/book-actions.jsx';
-import { parseQuoteLink, openSharedQuote } from './lib/quoteshare.js';
+import { parseQuoteLink, openSharedQuote, shareQuote } from './lib/quoteshare.js';
 // Comic downloads still going when the app closed: watched again, added to Comics when done.
 import './lib/comicdl.js';
 import './lib/appwait.js'; // books waiting in your torrent app play when they arrive
 import { swipeTab, keepsSwipe } from './lib/swipetabs.js';
 import { refreshFeedsNext } from './sources/podcasts.js';
+import { quoteTarget } from './lib/quotewidget.js';
 
 const TABS = [
   ['home', 'Home', 'home'],
@@ -75,10 +76,18 @@ function openShortcut(url) {
   // A shared quote (audiohub://q/… or its web link): show it.
   const quote = parseQuoteLink(url);
   if (quote) return setTimeout(() => openSharedQuote(quote), 300);
+  // The quote widget: the book at that passage (or Notes, if the highlight is gone).
+  // (audiohub://quote/… from the iPhone widget; ?share=1: its Share button opens the share sheet.)
+  if (/^(?:app\.inkwell\.books|audiohub):\/\/quote/.test(url || '')) {
+    const q = quoteTarget(url);
+    if (q?.share) return setTimeout(() => shareQuote(q.share), 300);
+    return setTimeout(() => (q ? nav.push('reader', { book: q.book, at: q.at }) : nav.push('notes')), 300);
+  }
   const m = /^app\.inkwell\.books:\/\/(drivescene|drive|ask|scene)/.exec(url || '');
   if (!m) return;
   if (m[1] === 'scene') return setTimeout(() => openScene(true), 400);
-  setTimeout(() => openDrive(m[1] === 'ask' ? true : m[1] === 'drivescene' ? 'scene' : false), 300);
+  // ://ask?lock=1: the lock screen's Ask button (Driving mode over the lock screen).
+  setTimeout(() => openDrive(m[1] === 'ask' ? true : m[1] === 'drivescene' ? 'scene' : false, { lock: /[?&]lock=1/.test(url) }), 300);
 }
 if (Capacitor.isNativePlatform()) {
   CapApp.addListener('appUrlOpen', ({ url }) => openShortcut(url));
@@ -124,6 +133,8 @@ export function App() {
     // Hand new cloud audiobooks to the home server, if that's switched on.
     const go = () => qbit.autoForward().then((msg) => msg && toast(msg));
     const t = setTimeout(go, 4000);
+    // Usenet sent home (SABnzbd / NZBGet) still downloading: keep an eye on it (rescans when done).
+    import('./sources/homenzb.js').then((h) => (h.homeSent.get().items || []).some((x) => x.state !== 'done' && x.state !== 'failed') && h.watchHome(toast));
     const onResume = () => document.visibilityState === 'visible' && go();
     document.addEventListener('visibilitychange', onResume);
     // Also every 5 minutes while the app is open (auto-send runs at most every 3).

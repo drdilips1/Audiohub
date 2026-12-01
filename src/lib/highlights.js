@@ -3,7 +3,16 @@
 // again, listed in the notebook and opened at its place.
 import { highlights, highlightsGone, summarize } from './store.js';
 
-export { highlights }; // uid -> [{ id, parts: [{ a, t }], text, note, at, book }]
+export { highlights }; // uid -> [{ id, parts: [{ a, t }], text, note, at, book, color }]
+
+// Highlight colours (older highlights have none: yellow).
+export const HL_COLORS = [
+  ['yellow', 'Yellow'],
+  ['green', 'Green'],
+  ['blue', 'Blue'],
+  ['pink', 'Pink'],
+];
+export const colorOf = (h) => (HL_COLORS.some(([c]) => c === h?.color) ? h.color : 'yellow');
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -20,8 +29,8 @@ export function forWork(book, same) {
   return [...own, ...others];
 }
 
-export function addHighlight(book, parts, note = '') {
-  const h = { id: newId(), parts, text: parts.map((p) => p.t).join(' ').replace(/\s+/g, ' ').trim(), note, at: Date.now(), book: summarize(book) };
+export function addHighlight(book, parts, note = '', color = 'yellow') {
+  const h = { id: newId(), parts, text: parts.map((p) => p.t).join(' ').replace(/\s+/g, ' ').trim(), note, at: Date.now(), book: summarize(book), color };
   highlights.set((all) => ({ ...all, [book.uid]: [...(all[book.uid] || []), h].sort((x, y) => x.parts[0].a - y.parts[0].a) }));
   return h;
 }
@@ -41,11 +50,12 @@ export function removeHighlight(uid, id) {
   });
 }
 
-/** Every highlight, newest first, optionally filtered by words in the quote, note, title or author. */
-export function allHighlights(query = '') {
+/** Every highlight, newest first, optionally filtered by words in the quote, note, title or author, and by colour. */
+export function allHighlights(query = '', color = '') {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return Object.values(highlights.get())
     .flat()
+    .filter((h) => !color || colorOf(h) === color)
     .filter((h) => words.every((w) => `${h.text} ${h.note} ${h.book?.title || ''} ${h.book?.author || ''}`.toLowerCase().includes(w)))
     .sort((a, b) => b.at - a.at);
 }
@@ -72,8 +82,8 @@ export function toMarkdown(list = allHighlights()) {
 
 // ---- marking the words in the page --------------------------------------------
 
-/** Wrap `text` inside `block` in <mark class="hl" data-id>. Returns true when found. */
-export function markText(block, text, id) {
+/** Wrap `text` inside `block` in <mark class="hl c-<colour>" data-id>. Returns true when found. */
+export function markText(block, text, id, color = 'yellow') {
   if (!block || !text) return false;
   const nodes = [];
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
@@ -103,7 +113,7 @@ export function markText(block, text, id) {
     if (from > 0) node = node.splitText(from);
     if (!node.nodeValue.trim()) continue;
     const mark = document.createElement('mark');
-    mark.className = 'hl';
+    mark.className = `hl c-${color}`;
     mark.dataset.id = id;
     node.parentNode.insertBefore(mark, node);
     mark.appendChild(node);
@@ -170,7 +180,7 @@ const offsetIn = (block, node, off) => {
 };
 
 /** A DOM range over [start, end) of a paragraph's text. */
-function rangeIn(block, start, end, r = document.createRange(), setStart = true) {
+export function rangeIn(block, start, end, r = document.createRange(), setStart = true) {
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   let at = 0;
   let didStart = !setStart;

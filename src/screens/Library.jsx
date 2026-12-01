@@ -3,6 +3,7 @@ import { Grid, Empty, BookCover, toast, BookCard } from '../components/common.js
 import { Icon } from '../components/icons.jsx';
 import { library, progress, useStore, forgetBook, persisted, clearPodcastHistory, bookTags } from '../lib/store.js';
 import { allTags } from '../components/book-tags.jsx';
+import { categoriesFor } from '../lib/categories.js';
 import { localSrc } from '../sources/index.js';
 import { fmtDuration } from '../lib/format.js';
 import { hoursListened } from '../lib/stats.js';
@@ -11,6 +12,7 @@ import { longPress } from '../components/book-actions.jsx';
 import { seriesOf } from '../lib/series.js';
 import { oneEach } from '../lib/works.js';
 import { downloads, removeDownload } from '../lib/downloads.js';
+import { madeBooks, hiddenSet } from '../lib/madebooks.js';
 import { forgetEbook, savedEbooks } from '../lib/epub.js';
 import { nav } from '../lib/nav.js';
 import { podcasts } from '../sources/podcasts.js';
@@ -23,6 +25,7 @@ import { foundShelves } from '../lib/findbooks.js';
 import { isComicBook, shelfStatus } from '../lib/comics.js';
 import { comicStatus } from '../lib/comicstatus.js';
 import { memories, removeMemory } from '../lib/memories.js';
+import { FinishedBooks } from '../components/finished-books.jsx';
 
 const TABS = [
   ['progress', 'Continue'],
@@ -232,6 +235,7 @@ const SORTS = [
   ['author', 'Author'],
   ['length', 'Length'],
   ['series', 'Series'],
+  ['category', 'Category'],
 ];
 const surname = (name) => String(name).split(',')[0].trim().split(/\s+/).pop() || '';
 export const libView = persisted('libraryView', { list: false, sort: 'recent', tab: 'progress', where: 'all', open: false });
@@ -261,6 +265,8 @@ export function Library() {
   const lib = useStore(library);
   const prog = useStore(progress);
   const dls = useStore(downloads);
+  // Books you combined / split: the new ones show, the ones they came from don't.
+  const made = useStore(madeBooks);
   const pods = useStore(podcasts);
   const kept = useStore(savedEbooks);
   const later = useStore(readLater);
@@ -287,10 +293,11 @@ export function Library() {
   // Every group of books, once per change.
   const groups = useMemo(() => {
     // Defensive: skip anything malformed rather than failing the whole screen.
-    const ok = (b) => b && typeof b === 'object' && typeof b.uid === 'string';
+    const gone = hiddenSet(made);
+    const ok = (b) => b && typeof b === 'object' && typeof b.uid === 'string' && !gone.has(b.uid);
     const saved = Object.values(lib || {}).filter((b) => ok(b) && !/^lbl?:/.test(b.uid) && b.source !== 'pod').sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
     const started = Object.values(prog || {}).filter((p) => p && ok(p.book)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    const phone = (local.books || []).filter(ok);
+    const phone = [...Object.values(made.books || {}).filter((b) => b.how !== 'rss').sort((a, b) => b.addedAt - a.addedAt), ...(local.books || [])].filter(ok);
     const downloaded = Object.values(dls || {})
       .filter((d) => d && ok(d.book) && d.status !== 'cancelled')
       .map((d) => d.book);
@@ -332,13 +339,21 @@ export function Library() {
       // Comics have their own shelf: the same lists as Ebooks, split in two.
       ...withStatuses(splitComics(byKind('text'), kept), { prog, later, rated, cstatus, ok }),
     };
-  }, [lib, prog, dls, local, kept, later, rated, readList, cstatus]);
+  }, [lib, prog, dls, local, kept, later, rated, readList, cstatus, made]);
   const subs = tab === 'audio' || tab === 'text' || tab === 'comics' ? groups[tab] : null;
   // Your tags: one more filter row under Audiobooks / Ebooks ("tag:Psychology").
   const tagMap = useStore(bookTags);
   const tagsHere = subs ? allTags(Object.fromEntries(subs.all.filter((b) => tagMap[b.uid]).map((b) => [b.uid, tagMap[b.uid]]))) : [];
   const tagged = (t) => subs.all.filter((b) => (tagMap[b.uid] || []).includes(t));
-  const fresh = subs ? (where.startsWith('tag:') ? tagged(where.slice(4)) : subs[where] || subs.all) : groups[tab] || [];
+  // Categories from the books' details ("cat:Science & Biology"), most books first.
+  const catsHere = useMemo(() => {
+    if (!subs) return [];
+    const n = new Map();
+    for (const b of subs.all) for (const c of catsOf(b)) n.set(c, (n.get(c) || 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [subs]);
+  const inCat = (c) => subs.all.filter((b) => catsOf(b).includes(c));
+  const fresh = subs ? (where.startsWith('tag:') ? tagged(where.slice(4)) : where.startsWith('cat:') ? inCat(where.slice(4)) : subs[where] || subs.all) : groups[tab] || [];
   // Phone books are listed once a folder has been scanned.
   useEffect(() => {
     if ((tab === 'audio' || tab === 'text' || tab === 'comics') && localSrc.connected() && !local.scannedAt) localSrc.rescan().catch(() => {});
@@ -463,6 +478,15 @@ export function Library() {
           ))}
         </div>
       )}
+      {subs && catsHere.length > 0 && (
+        <div class="lib-where lib-cats" aria-label="Categories">
+          {catsHere.map(([c, n]) => (
+            <button class={'pill small cat-filter' + (where === 'cat:' + c ? ' active' : '')} onClick={() => setWhere(where === 'cat:' + c ? 'all' : 'cat:' + c)}>
+              {c} <span class="lib-count">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {tab === 'text' && <EbookSearchBox q={ebookQ} setQ={setEbookQ} />}
       {tab === 'comics' && <ComicMemories />}
       {findingEbook ? (
@@ -475,7 +499,7 @@ export function Library() {
           <Icon name="download" size={16} /> Manage downloads
         </button>
       )}
-      {tab !== 'podcasts' && tab !== 'found' && items.length > 1 && (
+      {tab !== 'podcasts' && tab !== 'found' && tab !== 'finished' && items.length > 1 && (
         <div class="lib-tools">
           <label class="lib-pick">
             <span>Sort</span>
@@ -530,6 +554,8 @@ export function Library() {
             </Empty>
           )}
         </div>
+      ) : tab === 'finished' && items.length && !editing ? (
+        <FinishedBooks items={items} />
       ) : items.length && editing && !(subs && where === 'phone') ? (
         <div class="lib-edit">
           {items.slice(0, editShown).map((b) => (
@@ -551,7 +577,7 @@ export function Library() {
           )}
         </div>
       ) : items.length ? (
-        mode === 'shelves' ? <Shelves items={items} by={view.sort === 'series' ? 'series' : 'author'} /> : view.sort === 'series' ? <SeriesGroups items={items} mode={mode} prog={prog} /> : <Books items={items} mode={mode} prog={prog} />
+        mode === 'shelves' ? <Shelves items={items} by={view.sort === 'series' ? 'series' : 'author'} /> : view.sort === 'series' ? <SeriesGroups items={items} mode={mode} prog={prog} /> : view.sort === 'category' ? <CategoryGroups items={items} mode={mode} prog={prog} /> : <Books items={items} mode={mode} prog={prog} />
       ) : (
         tab === 'later' ? (
           <Empty icon="bookmark" title="Nothing to read later yet">
@@ -753,6 +779,45 @@ function seriesLine(books, prog) {
   const done = books.filter((b) => prog?.[b.uid]?.finished).length;
   const going = books.filter((b) => prog?.[b.uid] && !prog[b.uid].finished).length;
   return [`${books.length} book${books.length > 1 ? 's' : ''}`, done && `${done} finished`, going && `${going} in progress`].filter(Boolean).join(' · ');
+}
+
+// A book's categories: from its details' genres (and your server's), cached per details object.
+const catCache = new WeakMap();
+function catsOf(b) {
+  const m = metaNow(b);
+  const key = m || b;
+  if (!catCache.has(key)) catCache.set(key, categoriesFor([...(m?.genres || []), ...(b.genres || [])]));
+  return catCache.get(key);
+}
+
+/** Sort → Category: the books under their first category, most books first; the rest last. */
+function CategoryGroups({ items, mode = 'grid', prog }) {
+  const groups = new Map();
+  const loose = [];
+  for (const b of items) {
+    const c = catsOf(b)[0];
+    if (!c) loose.push(b);
+    else (groups.get(c) || groups.set(c, []).get(c)).push(b);
+  }
+  const list = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  return (
+    <>
+      {list.map(([name, books]) => (
+        <section class="lib-series">
+          <h3 class="section-label pad">
+            {name} <small>{seriesLine(books, prog)}</small>
+          </h3>
+          <Books items={books} mode={mode} prog={prog} />
+        </section>
+      ))}
+      {loose.length > 0 && (
+        <section class="lib-series">
+          <h3 class="section-label pad">{list.length ? 'No category yet' : 'No categories found yet'}</h3>
+          <Books items={loose} mode={mode} prog={prog} />
+        </section>
+      )}
+    </>
+  );
 }
 
 function SeriesGroups({ items, mode = 'grid', prog }) {

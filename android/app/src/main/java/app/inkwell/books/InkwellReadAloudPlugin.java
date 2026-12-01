@@ -55,6 +55,12 @@ public class InkwellReadAloudPlugin extends Plugin {
         });
     }
 
+    /** Where the voice is in the current piece, for lighting each word. */
+    @PluginMethod
+    public void where(PluginCall call) {
+        main.post(() -> call.resolve(ReadAloudEngine.where()));
+    }
+
     private static String str(JSONObject o, String k, String d) {
         return o != null && o.has(k) && !o.isNull(k) ? o.optString(k, d) : d;
     }

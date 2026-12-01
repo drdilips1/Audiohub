@@ -165,16 +165,23 @@ public class InkwellTranscribePlugin extends Plugin {
             else ex.setDataSource(getContext(), Uri.parse(url), null);
             int track = -1;
             MediaFormat fmt = null;
+            StringBuilder seen = new StringBuilder();
             for (int i = 0; i < ex.getTrackCount(); i++) {
                 MediaFormat f = ex.getTrackFormat(i);
                 String mime = f.getString(MediaFormat.KEY_MIME);
+                if (seen.length() > 0) seen.append(", ");
+                seen.append(mime == null ? "?" : mime);
                 if (mime != null && mime.startsWith("audio/")) {
                     track = i;
                     fmt = f;
                     break;
                 }
             }
-            if (track < 0) throw new Exception("No audio track in this file");
+            // Say what was there, so the cause can be told apart (an expired link's error page has
+            // no tracks at all; a file with only cover art or chapter text has others).
+            if (track < 0) throw new Exception(ex.getTrackCount() == 0
+                ? "No audio track in this file (the server sent no media — the link may have expired)"
+                : "No audio track in this file (found: " + seen + ")");
             ex.selectTrack(track);
             if (startSec > 0) ex.seekTo((long) (startSec * 1e6), MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
 

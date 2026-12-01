@@ -97,3 +97,26 @@ describe('otherCopyProgress (continue from another copy)', () => {
     expect(otherCopyProgress({ ...book, kind: 'text' })).toBe(null);
   });
 });
+
+import { sameWork as sameW } from '../src/lib/works.js';
+describe('a subtitle after a dash', () => {
+  const author = 'Richard H. Thaler';
+  it('is the same book as the plain title, by the same author', () => {
+    expect(sameW({ title: 'Misbehaving - The Making of Behavorial Economics', author }, { title: 'Misbehaving', author })).toBe(true);
+    expect(sameW({ title: 'Misbehaving', author }, { title: 'Misbehaving - The Making of Behavorial Economics', author })).toBe(true);
+  });
+  it('not without both authors, nor for an author in front, nor two books of a series', () => {
+    expect(sameW({ title: 'Misbehaving - The Making of Behavorial Economics' }, { title: 'Misbehaving', author })).toBe(false);
+    expect(sameW({ title: 'Kiyosaki - Rich Dad Poor Dad', author: 'Robert Kiyosaki' }, { title: 'Rich Dad Poor Dad', author: 'Robert Kiyosaki' })).toBe(false);
+    expect(sameW({ title: 'Harry Potter - Chamber of Secrets', author: 'J.K. Rowling' }, { title: 'Harry Potter - Goblet of Fire', author: 'J.K. Rowling' })).toBe(false);
+  });
+});
+
+describe('"Title by Author" file names', () => {
+  it('are the same book as the plain title', () => {
+    expect(sameW({ title: 'Unlearning Shame by Devon Price', author: 'Devon Price PhD' }, { title: 'Unlearning Shame: How Rejecting Self-Blame Culture Gives Us Our Real Power', author: 'Devon Price' })).toBe(true);
+  });
+  it('but "by" inside a real title stays', () => {
+    expect(sameW({ title: 'Stand by Me', author: 'Stephen King' }, { title: 'Stand', author: 'Stephen King' })).toBe(false);
+  });
+});

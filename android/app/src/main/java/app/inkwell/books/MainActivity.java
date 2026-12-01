@@ -18,15 +18,18 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(InkwellReadAloudPlugin.class);
         registerPlugin(InkwellListenPlugin.class);
         registerPlugin(InkwellLocalPlugin.class);
+        registerPlugin(InkwellSmbPlugin.class);
         super.onCreate(savedInstanceState);
         keepAwakeInBackground();
         voice(getIntent());
+        overLock(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         voice(intent);
+        overLock(intent);
     }
 
     /**
@@ -101,5 +104,84 @@ public class MainActivity extends BridgeActivity {
         String q = intent.getStringExtra(android.app.SearchManager.QUERY);
         InkwellPlayerPlugin.voicePlay(this, q == null ? "" : q);
         intent.setAction(Intent.ACTION_MAIN); // not again on rotation
+    }
+
+    // ------------------------------------------- Ask from the lock screen
+    // The lock screen's Ask button opens Driving mode on top of the lock screen (no unlocking):
+    // a full-screen notification, which Android turns straight into the screen while locked
+    // (unlocked, it shows as a "Tap to ask" banner). Closing Driving mode goes back to the lock.
+
+    static volatile boolean inFront = false;
+    static final String ASK_URL = "app.inkwell.books://ask?lock=1";
+    private static final int ASK_NOTE = 7311;
+    private boolean shownOverLock = false;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        inFront = true;
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        inFront = false;
+    }
+
+    static void openOverLock(android.content.Context ctx) {
+        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ASK_URL), ctx, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra("overLock", true);
+        android.app.PendingIntent pi = android.app.PendingIntent.getActivity(ctx, ASK_NOTE, i, android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+        android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("ask") == null) {
+            android.app.NotificationChannel ch = new android.app.NotificationChannel("ask", "Ask from the lock screen", android.app.NotificationManager.IMPORTANCE_HIGH);
+            ch.setSound(null, null);
+            ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(ch);
+        }
+        androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(ctx, "ask")
+            .setSmallIcon(R.drawable.ic_lock_ask)
+            .setContentTitle("Ask about the book")
+            .setContentText("Tap to ask in Driving mode")
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+            .setCategory(androidx.core.app.NotificationCompat.CATEGORY_CALL)
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setTimeoutAfter(30000)
+            .setContentIntent(pi)
+            .setFullScreenIntent(pi, true);
+        try {
+            nm.notify(ASK_NOTE, b.build());
+        } catch (SecurityException ignored) {}
+    }
+
+    private void overLock(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra("overLock", false)) return;
+        intent.removeExtra("overLock"); // not again on rotation
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(ASK_NOTE);
+        shownOverLock = true;
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        } else {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+    }
+
+    /** Driving mode (opened from the lock screen) closed: stop showing over the lock; back to it if locked. */
+    void leaveLock() {
+        if (!shownOverLock) return;
+        shownOverLock = false;
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(false);
+            setTurnScreenOn(false);
+        } else {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km != null && km.isKeyguardLocked()) moveTaskToBack(true);
     }
 }

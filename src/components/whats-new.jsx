@@ -8,89 +8,42 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'nov-2026-opds';
+const EDITION = 'dec-2026-player';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
   {
-    icon: 'library',
-    title: 'Your own ebook server, and podcasts fixed',
-    bold: 'Settings → Your books → OPDS catalogs.',
-    text: 'Browse and read from your Calibre-Web, Kavita, Komga or other OPDS catalog. In an ebook, Listen from here starts its audiobook at your paragraph. Podcasts resume from Continue again, reconnect by themselves after a long pause, and stream when a download won’t open. Home is calmer (Continue and Come back to in one card, your book counts now at the top of Library), the banner shows five books at a time, and the lock screen shows the cover.',
-  },
-  {
-    icon: 'sliders',
-    title: 'Tidier Settings, player and book pages',
-    bold: 'Swipe left or right to move between tabs.',
-    text: 'Settings opens on about ten groups, each showing what’s set up — search still finds everything. The player shows the chapter’s own name (tap it for the list), a bar for the whole book, the chapter or the file, and one AI button. Book pages are calmer: your place under Resume, one About card, Goodreads on one line, the series showing what’s next, the copy you last played marked, the narrator for phone copies too. Discover opens straight on books, with Surprise.',
+    icon: 'headphones',
+    title: 'A player that fits how you listen',
+    bold: 'Settings → Listening, and the ⋯ in the player.',
+    text: 'Pick your own auto-rewind amounts, 0.5x speed and a one-minute skip back. Resuming starts at the narrator’s last pause, not mid-word. Shake the phone to restart the sleep timer. Choose up to three extra lock-screen buttons (speed, sleep, Ask, bookmark, chapters), a 10-band equalizer per book, a volume boost and even loudness. A chapter line shows where you are; Up next can be dragged into any order; at night the Continue card offers your usual book with your last sleep timer.',
   },
   {
     icon: 'book',
-    title: 'Ebooks: pages like a book, and the story so far',
-    bold: 'In an ebook: the T button → Layout: Pages. Contents → Recap.',
-    text: 'Turn pages like a real book — tap the edges or swipe — with page numbers, and two pages side by side on a tablet (Scroll is still there). Coming back to a book after a week or more? It offers “Previously, in …”: a short recap made only from the part you’ve read, with your own AI key (Gemini, Groq, OpenRouter or Claude). Any time from Contents → Recap the story so far.',
+    title: 'Read along, sentence by sentence',
+    bold: 'In the player: Read. In an ebook: tap a paragraph.',
+    text: 'Follow the audio lights the sentence being heard, and read aloud lights each word. Tap a paragraph for Audiobook or Read aloud from there. Audiobook + ebook checks that the ebook really is the same book (title, author, ISBN) before offering it, and the pair follows you to your other devices. The reader gains highlight colours, time left in the chapter and book, presets, a night light, a page slider and search inside the book.',
   },
   {
-    icon: 'comic',
-    title: 'Comics & manga, with their own reader',
-    bold: 'Add the Audiohub Comics addon in Settings → Addons, then search.',
-    storeBold: 'Open a comic from your files, or add a comics add-on of your own in Settings → Addons.',
-    storeText: 'The reader does CBZ, CBR, PDF and online chapters: page by page or one long scroll, right to left for manga, two pages side by side on a tablet, themes and volume-key page turns. A series is one book that reads on chapter after chapter, with chapters to download for offline. Long-press a page to translate it, have it explained or ask who’s who (your AI key, no spoilers). Library has a Comics shelf: Reading, Plan to read, On hold, Completed, Favourites.',
-    text: 'GetComics, Weeb Central, the Internet Archive and your library’s Comics Plus. Each comic has its own page with cover, publisher, year and size. The reader does CBZ, CBR, PDF and online chapters: page by page or one long scroll, right to left for manga, two pages side by side on a tablet, themes and volume-key page turns. A manga series is one book that reads on chapter after chapter, with chapters to download for offline. Long-press a page to translate it, have it explained or ask who’s who (your AI key, no spoilers). Library has a Comics shelf: Reading, Plan to read, On hold, Completed, Favourites.',
-  },
-  {
-    icon: 'download',
-    full: true, // not in the store edition (edition.js)
-    title: 'No TorBox? Your own torrent app',
-    bold: 'Settings → Torrent app (Android).',
-    text: 'Choose your torrent app (Flud, LibreTorrent…) and the folder it downloads to. Then Play — or Read, for ebooks — on AudiobookBay and other torrent results sends the book there in one tap. The result shows the download’s progress and %, and the book plays (or opens in the reader) by itself the moment it’s complete. AudioYam only looks while it’s open, so it uses no battery in the background.',
-  },
-  {
-    icon: 'xray',
-    title: 'X-Ray: who’s who, as far as you’ve heard',
-    bold: 'In the player: X-Ray.',
-    text: 'Characters by house or group, with their status at your point in the book, what changed since you last listened and the open questions — nothing from later. Everyone has a page with a relationship map and a picture (from Wikipedia or the book’s fan wiki) when there is one.',
-  },
-  {
-    icon: 'mic',
-    title: 'Talk, Whisper Notes, Time Machine',
-    bold: 'In the player, and Library → Time Machine.',
-    text: 'Talk: ask the book out loud and hear a spoiler-free answer, then it carries on. Whisper Notes: record your own voice at a moment of a book and hear it again when you get back there. Time Machine: search everything you’ve heard and kept, across all your books. And in Text, highlight exactly the words you want: long-press, drag the handles, Highlight.',
-  },
-  {
-    icon: 'gem',
-    title: 'Free classics, challenges, come back to',
-    bold: 'Discover → Free, Stats, Home.',
-    text: 'Discover has a Free tab: public-domain audiobooks from LibriVox and Project Gutenberg, by language and genre. Stats has monthly Listener Challenges. Home offers “Come back to…” a book you left a few weeks ago, with the story so far. And a book no longer on your phone, in TorBox or in Real-Debrid shows where to get it again.',
-  },
-  {
-    icon: 'folder',
-    title: 'Your files, tidy',
-    bold: 'Settings → Storage.',
-    text: 'Comics and ebooks are kept once, in your phone’s Downloads → Audiohub → Comics / Ebooks (Android) — seen in the Files app, opened by other apps, still there after reinstalling; the ones kept inside the app move there by themselves. Settings → Storage shows what AudioYam keeps on the phone, biggest first, with Remove.',
-  },
-  {
-    icon: 'palette',
-    title: 'A more polished look',
-    bold: 'Settings → Appearance → Finish.',
-    text: 'Serif titles with small labels, covers with a spine like a real book, a soft shine on cards and buttons, a floating tab bar and a fine paper grain. Your colours stay the same. Prefer the flat look? Choose Plain.',
-  },
-  {
-    icon: 'headphones',
-    title: 'iPhone & iPad',
-    bold: 'In the iPhone app.',
-    text: 'Offline downloads (in the Files app), Send to Kindle straight from the app, and every voice on your iPhone or iPad reads your ebooks — Listen keeps going on the lock screen. Save puts ebooks and comics in the Files app, and adding your own audiobooks works with .mp4 and iCloud files.',
+    icon: 'cloud',
+    title: 'Your books in more places',
+    bold: 'Settings → Your books → Cloud storage.',
+    text: 'WebDAV (Nextcloud, Synology, pCloud, TorBox…), Dropbox and SMB home shares: pick folders, stream audiobooks, read ebooks. Send Usenet finds to your own SABnzbd or NZBGet. OPDS catalogs sort by title or author, as a list or covers. Add a book from an RSS feed, combine or split phone books, and Library shows every place in one grid with categories.',
+    storeText: 'WebDAV (Nextcloud, Synology, pCloud…), Dropbox and SMB home shares: pick folders, stream audiobooks, read ebooks. OPDS catalogs sort by title or author, as a list or covers. Add a book from an RSS feed, combine or split phone books, and Library shows every place in one grid with categories.',
   },
   {
     icon: 'check',
-    title: 'Better',
+    title: 'Lighter on the battery, and better',
     bold: 'All over the app.',
-    text: 'Your whole Audiobookshelf library with its real count (it stopped at 500). The right author on author pages. Deleted bookmarks and highlights stay deleted on every device. Music in your cloud stays out of the Home banner. AudiobookBay and LibGen no longer show as “down” when they just have nothing for a book.',
-    storeText: 'Your whole Audiobookshelf library with its real count (it stopped at 500). The right author on author pages. Deleted bookmarks and highlights stay deleted on every device. Music in your cloud stays out of the Home banner.',
+    text: 'Much less battery with the screen off: nothing is drawn while you can’t see it. The Microsoft voices no longer read a paragraph’s first line and jump on. On iPhone, Home no longer slides sideways while you swipe a row, and your place is kept when you listened with the screen locked. The player says why a file can’t play (WMA, Audible files) or which place didn’t answer, and copies that can’t play are never picked. A quote-of-the-day widget for the home screen.',
   },
 ];
 // The store edition: no torrent card, and no book sites named.
 const STEPS = ALL_STEPS.filter((x) => !(STORE && x.full)).map((x) => (STORE ? { ...x, text: x.storeText || x.text, bold: x.storeBold || x.bold } : x));
+
+// For the "What's new" row at the top of Settings.
+export const CHANGES = [{ id: EDITION, items: STEPS.map((x) => [x.icon, x.title]) }];
+export const changesSeen = seen;
 
 let openNow = null;
 /** Show the walk-through again (Settings). */

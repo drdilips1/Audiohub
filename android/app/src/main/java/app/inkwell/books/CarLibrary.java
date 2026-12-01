@@ -156,6 +156,25 @@ public class CarLibrary implements MediaLibraryService.MediaLibrarySession.Callb
         return out;
     }
 
+    // ---------------------------------------------------- lock-screen buttons
+
+    // Every controller (lock screen, notification, car) may use the extra buttons the app shows.
+    @NonNull
+    @Override
+    public MediaSession.ConnectionResult onConnect(@NonNull MediaSession session, @NonNull MediaSession.ControllerInfo controller) {
+        androidx.media3.session.SessionCommands.Builder cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon();
+        for (String id : InkwellPlayerPlugin.LOCK_IDS) cmds.add(InkwellPlayerPlugin.lockCommand(id));
+        return new MediaSession.ConnectionResult.AcceptedResultBuilder(session).setAvailableSessionCommands(cmds.build()).build();
+    }
+
+    @NonNull
+    @Override
+    public ListenableFuture<androidx.media3.session.SessionResult> onCustomCommand(@NonNull MediaSession session, @NonNull MediaSession.ControllerInfo controller, @NonNull androidx.media3.session.SessionCommand command, @NonNull android.os.Bundle args) {
+        String a = command.customAction;
+        if (a.startsWith("inkwell.")) InkwellPlayerPlugin.onLockButton(context, a.substring(8));
+        return Futures.immediateFuture(new androidx.media3.session.SessionResult(androidx.media3.session.SessionResult.RESULT_SUCCESS));
+    }
+
     // ---------------------------------------------------------------- browse
 
     @NonNull

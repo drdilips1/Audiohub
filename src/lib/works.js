@@ -5,16 +5,40 @@ import { progress } from './store.js';
 import { words, mainTitle } from './match.js';
 import { downloads } from './downloads.js';
 
-const surname = (a) => words(String(a || '').split(/,|&|\band\b/)[0]).slice(-1)[0] || '';
-const titleKey = (b) => words(mainTitle(b?.title || '')).join(' ');
-/** Same book? Same title, and the same author when both are known. */
+// The surname, without degrees and suffixes ("Devon Price PhD" is Price).
+const surname = (a) => words(String(a || '').split(/,|&|\band\b/)[0]).filter((w) => !/^(phd|md|dr|jr|sr|ii|iii|iv|mba|msc|dphil|edd|psyd|lcsw)$/.test(w)).slice(-1)[0] || '';
+// "Unlearning Shame by Devon Price" (a file's name) is "Unlearning Shame": a trailing "by <author>"
+// naming this book's author is dropped (Follow the audio found no audiobook for it, 29 Nov).
+const withoutBy = (t, author) => {
+  const m = /^(.+?)\s+by\s+(.+)$/i.exec(String(t || ''));
+  const sn = surname(author);
+  return m && sn && words(m[2]).includes(sn) ? m[1] : t;
+};
+const titleKey = (b) => words(mainTitle(withoutBy(b?.title || '', b?.author))).join(' ');
+// A title with its subtitle after a dash: "Misbehaving - The Making of Behavorial Economics"
+// (an Audiobookshelf copy) is the TorBox "Misbehaving". The part before the dash, only when
+// something title-like follows it.
+const dashHead = (t) => {
+  const m = /^(.{3,}?)\s+[-–—]\s+(.{6,})$/.exec(String(t || ''));
+  return m ? words(mainTitle(m[1])).join(' ') : '';
+};
+/**
+ * Same book? Same title, and the same author when both are known. Also when one title is the
+ * other plus a subtitle after a dash — then both authors must be known and the same (so
+ * "Kiyosaki - Rich Dad Poor Dad" or two "Harry Potter - …" books never count). The server copy
+ * of Misbehaving didn't count, so it didn't take the TorBox place and started near the
+ * beginning (29 Nov).
+ */
 export const sameWork = (a, b) => {
   if (!a || !b) return false;
   const t = titleKey(a);
-  if (!t || t !== titleKey(b)) return false;
+  const u = titleKey(b);
+  if (!t || !u) return false;
   const x = surname(a.author);
   const y = surname(b.author);
-  return !x || !y || x === y;
+  if (t === u) return !x || !y || x === y;
+  if (!x || !y || x !== y) return false;
+  return dashHead(a.title) === u || dashHead(b.title) === t;
 };
 
 // Which copy to open when there are several: the one you last used, else the most

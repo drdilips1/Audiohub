@@ -132,6 +132,7 @@ public class InkwellPlayerPlugin extends Plugin {
                 if (state == Player.STATE_READY) {
                     emitProgress();
                     if (boostMb > 0) applyBoost();
+                    if (eqOn() || levelStep > 0) applyEq();
                 }
                 if (state == Player.STATE_ENDED) notifyListeners("ended", new JSObject());
             }
@@ -139,6 +140,7 @@ public class InkwellPlayerPlugin extends Plugin {
             // (no @Override: present in Player.Listener on current Media3, harmless otherwise)
             public void onAudioSessionIdChanged(int audioSessionId) {
                 applyBoost();
+                applyEq();
             }
 
             @Override
@@ -567,6 +569,335 @@ public class InkwellPlayerPlugin extends Plugin {
         });
     }
 
+    // ---------------------------------------------------------- equalizer
+    // Ten bands (31 Hz … 16 kHz), set per book by the app. Android 9+: DynamicsProcessing (exact
+    // bands); older phones: the phone's own Equalizer, its bands set from the nearest of ours.
+    static final float[] EQ_FREQ = { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
+    private final float[] eqGains = new float[10];
+    private android.media.audiofx.DynamicsProcessing eqDp;
+    private android.media.audiofx.Equalizer eqOld;
+    private int eqSession = 0;
+
+    // Even out loudness (Android 9+): a gentle compressor that lifts whispers and tames shouts,
+    // with a limiter, in the same DynamicsProcessing as the equalizer. 0 off … 3 strong.
+    private int levelStep = 0;
+    // { threshold dB, ratio, make-up gain dB }
+    private static final float[][] LEVELS = { { 0f, 1f, 0f }, { -24f, 2f, 4f }, { -30f, 3f, 7f }, { -36f, 4.5f, 10f } };
+
+    private boolean eqOn() {
+        for (float g : eqGains) if (Math.abs(g) > 0.05f) return true;
+        return false;
+    }
+
+    /** Our curve at any frequency (straight lines between the bands, on a log scale). */
+    private float eqAt(float hz) {
+        if (hz <= EQ_FREQ[0]) return eqGains[0];
+        for (int i = 1; i < 10; i++) {
+            if (hz <= EQ_FREQ[i]) {
+                double f = Math.log(hz / EQ_FREQ[i - 1]) / Math.log(EQ_FREQ[i] / EQ_FREQ[i - 1]);
+                return (float) (eqGains[i - 1] + f * (eqGains[i] - eqGains[i - 1]));
+            }
+        }
+        return eqGains[9];
+    }
+
+    private void applyEq() {
+        try {
+            if (player == null) return;
+            int s = player.getAudioSessionId();
+            boolean dp = android.os.Build.VERSION.SDK_INT >= 28;
+            if (!eqOn() && !(dp && levelStep > 0)) {
+                if (eqDp != null) eqDp.setEnabled(false);
+                if (eqOld != null) eqOld.setEnabled(false);
+                return;
+            }
+            if (s == 0) return;
+            if (dp) {
+                if (eqDp == null || eqSession != s) {
+                    if (eqDp != null) eqDp.release();
+                    // 10 pre-EQ bands, one compressor band (leveling) and a limiter.
+                    android.media.audiofx.DynamicsProcessing.Config cfg = new android.media.audiofx.DynamicsProcessing.Config.Builder(
+                        android.media.audiofx.DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, 10, true, 1, false, 0, true
+                    ).build();
+                    eqDp = new android.media.audiofx.DynamicsProcessing(0, s, cfg);
+                    eqSession = s;
+                }
+                float top = 0;
+                for (int i = 0; i < 10; i++) {
+                    float cut = i == 9 ? 20000f : (float) (EQ_FREQ[i] * Math.sqrt(2));
+                    eqDp.setPreEqBandAllChannelsTo(i, new android.media.audiofx.DynamicsProcessing.EqBand(true, cut, eqGains[i]));
+                    top = Math.max(top, eqGains[i]);
+                }
+                // Some headroom, so raised bands don't crackle (the volume boost makes up for it).
+                eqDp.setInputGainAllChannelsTo(-top / 2f);
+                float[] lv = LEVELS[levelStep];
+                boolean lvOn = levelStep > 0;
+                eqDp.setMbcBandAllChannelsTo(0, new android.media.audiofx.DynamicsProcessing.MbcBand(lvOn, 20000f, 10f, 250f, lv[1], lv[0], 6f, -90f, 1f, 0f, lv[2]));
+                eqDp.setLimiterAllChannelsTo(new android.media.audiofx.DynamicsProcessing.Limiter(true, lvOn, 0, 1f, 60f, 10f, -2f, 0f));
+                eqDp.setEnabled(true);
+            } else {
+                if (eqOld == null || eqSession != s) {
+                    if (eqOld != null) eqOld.release();
+                    eqOld = new android.media.audiofx.Equalizer(0, s);
+                    eqSession = s;
+                }
+                short n = eqOld.getNumberOfBands();
+                short[] range = eqOld.getBandLevelRange();
+                for (short b = 0; b < n; b++) {
+                    int mb = Math.round(eqAt(eqOld.getCenterFreq(b) / 1000f) * 100);
+                    eqOld.setBandLevel(b, (short) Math.max(range[0], Math.min(range[1], mb)));
+                }
+                eqOld.setEnabled(true);
+            }
+        } catch (Exception ignored) {
+            // A phone without these effects: the book plays as recorded.
+        }
+    }
+
+    /** The ten band gains in dB (−12 … +12); all zero = off. */
+    @PluginMethod
+    public void setEq(PluginCall call) {
+        onMain(call, c -> {
+            com.getcapacitor.JSArray a = c.getArray("gains", new com.getcapacitor.JSArray());
+            for (int i = 0; i < 10; i++) eqGains[i] = (float) Math.max(-12, Math.min(12, a.optDouble(i, 0)));
+            applyEq();
+            c.resolve();
+        });
+    }
+
+    /** Even out loudness: { level: 0 off, 1 light, 2 medium, 3 strong } → { supported }. */
+    @PluginMethod
+    public void setLeveling(PluginCall call) {
+        onMain(call, c -> {
+            levelStep = Math.max(0, Math.min(3, c.getInt("level", 0)));
+            applyEq();
+            JSObject o = new JSObject();
+            o.put("supported", android.os.Build.VERSION.SDK_INT >= 28);
+            c.resolve(o);
+        });
+    }
+
+    // ------------------------------------------------- lock-screen buttons
+    // Extra buttons on the lock screen / notification (and the car), chosen in Settings.
+    // A tap comes back through the session (CarLibrary.onCustomCommand) to onLockButton.
+    private final java.util.List<String> lockButtons = new java.util.ArrayList<>();
+    private String lockSpeed = "Speed", lockSleep = "Sleep timer";
+
+    static androidx.media3.session.SessionCommand lockCommand(String id) {
+        return new androidx.media3.session.SessionCommand("inkwell." + id, android.os.Bundle.EMPTY);
+    }
+
+    static final String[] LOCK_IDS = { "speed", "sleep", "ask", "bookmark", "nextch", "prevch" };
+
+    private static int lockIcon(String id) {
+        switch (id) {
+            case "speed": return R.drawable.ic_lock_speed;
+            case "sleep": return R.drawable.ic_lock_sleep;
+            case "ask": return R.drawable.ic_lock_ask;
+            case "bookmark": return R.drawable.ic_lock_bookmark;
+            case "nextch": return R.drawable.ic_lock_next_ch;
+            default: return R.drawable.ic_lock_prev_ch;
+        }
+    }
+
+    private String lockLabel(String id) {
+        switch (id) {
+            case "speed": return lockSpeed;
+            case "sleep": return lockSleep;
+            case "ask": return "Ask about the book";
+            case "bookmark": return "Bookmark";
+            case "nextch": return "Next chapter";
+            default: return "Previous chapter";
+        }
+    }
+
+    private void publishLockButtons() {
+        if (session == null) return;
+        com.google.common.collect.ImmutableList.Builder<androidx.media3.session.CommandButton> b = com.google.common.collect.ImmutableList.builder();
+        for (String id : lockButtons) {
+            b.add(
+                new androidx.media3.session.CommandButton.Builder(androidx.media3.session.CommandButton.ICON_UNDEFINED)
+                    .setCustomIconResId(lockIcon(id))
+                    .setDisplayName(lockLabel(id))
+                    .setSessionCommand(lockCommand(id))
+                    .build()
+            );
+        }
+        session.setMediaButtonPreferences(b.build());
+    }
+
+    /** Which extra buttons (ids in order, up to 3) and what the speed / sleep ones say now. */
+    @PluginMethod
+    public void setLockButtons(PluginCall call) {
+        onMain(call, c -> {
+            com.getcapacitor.JSArray a = c.getArray("buttons", new com.getcapacitor.JSArray());
+            lockButtons.clear();
+            for (int i = 0; i < a.length() && lockButtons.size() < 3; i++) {
+                String id = a.optString(i, "");
+                if (java.util.Arrays.asList(LOCK_IDS).contains(id)) lockButtons.add(id);
+            }
+            lockSpeed = c.getString("speed", "Speed");
+            lockSleep = c.getString("sleep", "Sleep timer");
+            publishLockButtons();
+            c.resolve();
+        });
+    }
+
+    /** A lock-screen button was tapped. Ask opens Driving mode (over the lock screen); the rest go to the app. */
+    static void onLockButton(Context ctx, String id) {
+        InkwellPlayerPlugin p = instance;
+        if ("ask".equals(id)) {
+            if (MainActivity.inFront && p != null) {
+                p.main.post(() -> p.remote("ask"));
+            } else {
+                MainActivity.openOverLock(ctx);
+            }
+            return;
+        }
+        if (p == null) return;
+        wake();
+        p.main.post(() -> p.remote(id));
+    }
+
+    /** Driving mode opened from the lock screen is done: back to the lock screen. */
+    @PluginMethod
+    public void lockDone(PluginCall call) {
+        main.post(() -> {
+            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).leaveLock();
+            call.resolve();
+        });
+    }
+
+    /**
+     * How loud the current file is between `from` and `to` (seconds), in 20 ms steps (dB, 0 = full
+     * scale): the app finds the narrator's pauses in it, so resuming starts at a breath, not mid-word.
+     * Reads the file again on its own (the playing copy is untouched); gives up after 4 s.
+     */
+    @PluginMethod
+    public void levels(PluginCall call) {
+        onMain(call, c -> {
+            MediaItem item = player.getCurrentMediaItem();
+            if (item == null || item.localConfiguration == null) {
+                c.reject("Nothing playing");
+                return;
+            }
+            final Uri uri = item.localConfiguration.uri;
+            final Map<String, String> headers = new HashMap<>(requestHeaders);
+            final double from = Math.max(0, c.getDouble("from", 0.0));
+            final double to = c.getDouble("to", from + 10);
+            new Thread(() -> {
+                android.media.MediaExtractor ex = new android.media.MediaExtractor();
+                android.media.MediaCodec codec = null;
+                try {
+                    String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+                    if (scheme.startsWith("http")) ex.setDataSource(uri.toString(), headers);
+                    else ex.setDataSource(getContext(), uri, null);
+                    int track = -1;
+                    android.media.MediaFormat fmt = null;
+                    for (int i = 0; i < ex.getTrackCount(); i++) {
+                        android.media.MediaFormat f = ex.getTrackFormat(i);
+                        String mime = f.getString(android.media.MediaFormat.KEY_MIME);
+                        if (mime != null && mime.startsWith("audio/")) {
+                            track = i;
+                            fmt = f;
+                            break;
+                        }
+                    }
+                    if (track < 0) throw new Exception("No audio");
+                    ex.selectTrack(track);
+                    ex.seekTo((long) (from * 1e6), android.media.MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+                    codec = android.media.MediaCodec.createDecoderByType(fmt.getString(android.media.MediaFormat.KEY_MIME));
+                    codec.configure(fmt, null, null, 0);
+                    codec.start();
+                    android.media.MediaCodec.BufferInfo info = new android.media.MediaCodec.BufferInfo();
+                    int rate = fmt.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE);
+                    int channels = fmt.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT);
+                    boolean floatPcm = false;
+                    java.util.ArrayList<Double> out = new java.util.ArrayList<>();
+                    double winStart = -1, sum = 0;
+                    int n = 0, per = 0;
+                    long deadline = System.currentTimeMillis() + 4000;
+                    boolean inputDone = false, done = false;
+                    while (!done && System.currentTimeMillis() < deadline) {
+                        if (!inputDone) {
+                            int ib = codec.dequeueInputBuffer(10000);
+                            if (ib >= 0) {
+                                java.nio.ByteBuffer buf = codec.getInputBuffer(ib);
+                                int size = ex.readSampleData(buf, 0);
+                                if (size < 0 || ex.getSampleTime() > to * 1e6) {
+                                    codec.queueInputBuffer(ib, 0, 0, 0, android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                                    inputDone = true;
+                                } else {
+                                    codec.queueInputBuffer(ib, 0, size, ex.getSampleTime(), 0);
+                                    ex.advance();
+                                }
+                            }
+                        }
+                        int ob = codec.dequeueOutputBuffer(info, 10000);
+                        if (ob == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                            android.media.MediaFormat of = codec.getOutputFormat();
+                            rate = of.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE);
+                            channels = of.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT);
+                            floatPcm = of.containsKey(android.media.MediaFormat.KEY_PCM_ENCODING)
+                                && of.getInteger(android.media.MediaFormat.KEY_PCM_ENCODING) == android.media.AudioFormat.ENCODING_PCM_FLOAT;
+                        } else if (ob >= 0) {
+                            if ((info.flags & android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) done = true;
+                            java.nio.ByteBuffer buf = codec.getOutputBuffer(ob);
+                            if (buf != null && info.size > 0) {
+                                buf.position(info.offset);
+                                buf.limit(info.offset + info.size);
+                                java.nio.ByteBuffer le = buf.slice().order(java.nio.ByteOrder.nativeOrder());
+                                int bytes = floatPcm ? 4 : 2;
+                                int frames = info.size / (bytes * channels);
+                                per = Math.max(1, rate / 50); // 20 ms
+                                double t0 = info.presentationTimeUs / 1e6;
+                                for (int f = 0; f < frames; f++) {
+                                    double t = t0 + (double) f / rate;
+                                    double v = 0;
+                                    for (int ch = 0; ch < channels; ch++) {
+                                        int at = (f * channels + ch) * bytes;
+                                        v += floatPcm ? le.getFloat(at) : le.getShort(at) / 32768.0;
+                                    }
+                                    v /= channels;
+                                    if (t < from) continue;
+                                    if (t > to) {
+                                        done = true;
+                                        break;
+                                    }
+                                    if (winStart < 0) winStart = t;
+                                    sum += v * v;
+                                    if (++n == per) {
+                                        out.add(10 * Math.log10(sum / n + 1e-12));
+                                        sum = 0;
+                                        n = 0;
+                                    }
+                                }
+                            }
+                            codec.releaseOutputBuffer(ob, false);
+                        }
+                    }
+                    com.getcapacitor.JSArray arr = new com.getcapacitor.JSArray();
+                    for (Double d : out) arr.put(Math.round(d * 10) / 10.0);
+                    JSObject r = new JSObject();
+                    r.put("start", winStart < 0 ? from : winStart);
+                    r.put("step", 0.02);
+                    r.put("db", arr);
+                    c.resolve(r);
+                } catch (Exception e) {
+                    c.reject(e.getMessage() == null ? "Couldn't read the audio" : e.getMessage());
+                } finally {
+                    try {
+                        if (codec != null) {
+                            codec.stop();
+                            codec.release();
+                        }
+                    } catch (Exception ignored) {}
+                    ex.release();
+                }
+            }).start();
+        });
+    }
+
     @PluginMethod
     public void setVolume(PluginCall call) {
         onMain(call, c -> {
@@ -711,6 +1042,124 @@ public class InkwellPlayerPlugin extends Plugin {
             updateSleepWatch(player.isPlaying());
             c.resolve();
         });
+    }
+
+    // ------------------------------------------------------------ shake to restart the sleep timer
+    // While the app asks (a sleep timer running, or just ended): a firm shake — two jolts within
+    // a second — tells the app, which restarts the timer. Works with the screen off.
+    private boolean shakeOn = false;
+    private long jolt1 = 0;
+    private long lastShake = 0;
+    private final SensorEventListener shakeSensor = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            float x = e.values[0], y = e.values[1], z = e.values[2];
+            double g = Math.sqrt(x * x + y * y + z * z) / SensorManager.GRAVITY_EARTH;
+            if (g < 2.3) return;
+            long now = System.currentTimeMillis();
+            if (now - lastShake < 3000) return;
+            if (jolt1 > 0 && now - jolt1 < 1000 && now - jolt1 > 120) {
+                lastShake = now;
+                jolt1 = 0;
+                main.post(() -> notifyListeners("shake", new JSObject(), true));
+            } else jolt1 = now;
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor s, int a) {}
+    };
+
+    @PluginMethod
+    public void setShakeWatch(PluginCall call) {
+        onMain(call, c -> {
+            boolean want = Boolean.TRUE.equals(c.getBoolean("on", false));
+            if (sensors == null) sensors = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
+            Sensor acc = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (want && !shakeOn && acc != null) {
+                sensors.registerListener(shakeSensor, acc, SensorManager.SENSOR_DELAY_GAME);
+                shakeOn = true;
+            } else if (!want && shakeOn) {
+                sensors.unregisterListener(shakeSensor);
+                shakeOn = false;
+            }
+            c.resolve();
+        });
+    }
+
+    /** The quotes for the home-screen widget: { quotes: [{ t, title, author, uid, id }] }. */
+    @PluginMethod
+    public void setQuotes(PluginCall call) {
+        com.getcapacitor.JSArray a = call.getArray("quotes", new com.getcapacitor.JSArray());
+        QuoteWidget.save(getContext(), a.toString());
+        call.resolve();
+    }
+
+    /** The quote widget: { quotes: [{ t, title, author, uid, id, c, cover, s }], opts: { alpha, size, every, buttons } }. */
+    @PluginMethod
+    public void setQuotes(PluginCall call) {
+        com.getcapacitor.JSArray a = call.getArray("quotes", new com.getcapacitor.JSArray());
+        JSObject opts = call.getObject("opts", null);
+        QuoteWidget.save(getContext(), a.toString(), opts == null ? null : opts.toString());
+        call.resolve();
+    }
+
+    /** A short tap you can feel (Settings → Appearance): { ms, amplitude 1–255 }. */
+    @PluginMethod
+    public void haptic(PluginCall call) {
+        int ms = Math.max(1, Math.min(60, call.getInt("ms", 12)));
+        int amp = Math.max(1, Math.min(255, call.getInt("amplitude", 90)));
+        try {
+            android.os.Vibrator v;
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                android.os.VibratorManager vm = (android.os.VibratorManager) getContext().getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                v = vm == null ? null : vm.getDefaultVibrator();
+            } else {
+                v = (android.os.Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (v != null && v.hasVibrator()) {
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(android.os.VibrationEffect.createOneShot(ms, v.hasAmplitudeControl() ? amp : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    v.vibrate(ms);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        call.resolve();
+    }
+
+    /** The headphones / car audio connected now: { outputs: [name] }. */
+    @PluginMethod
+    public void audioOutputs(PluginCall call) {
+        android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        JSObject o = new JSObject();
+        o.put("outputs", am == null ? new com.getcapacitor.JSArray() : names(am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)));
+        call.resolve(o);
+    }
+
+    private void watchRoutes() {
+        android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (am == null || routeWatch != null) return;
+        routeWatch = new android.media.AudioDeviceCallback() {
+            @Override
+            public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] added) {
+                com.getcapacitor.JSArray a = names(added);
+                if (a.length() == 0) return;
+                JSObject o = new JSObject();
+                o.put("added", a);
+                notifyListeners("route", o);
+            }
+
+            @Override
+            public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removed) {
+                com.getcapacitor.JSArray a = names(removed);
+                if (a.length() == 0) return;
+                JSObject o = new JSObject();
+                o.put("removed", a);
+                notifyListeners("route", o);
+            }
+        };
+        am.registerAudioDeviceCallback(routeWatch, main);
     }
 
     @Override

@@ -107,6 +107,17 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_scene_info" />
         </receiver>
 
+        <!-- Home-screen widget: a quote from your highlights, new each day -->
+        <receiver
+            android:name=".QuoteWidget"
+            android:label="@string/widget_quote"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_info" />
+        </receiver>
+
         <!-- Android Auto: shows the app with the book that's playing (see CarLibrary) -->
         <meta-data
             android:name="com.google.android.gms.car.application"
@@ -176,11 +187,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Background audiobook playback with lock-screen / notification controls -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The lock screen Ask button opens Driving mode over the lock screen. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Whisper Notes: your own voice note at a moment of a book (asked for only when you record one). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

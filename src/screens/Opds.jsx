@@ -2,6 +2,7 @@
 // and a tap opens the book in the reader. Your catalogs are kept on this phone only (Settings →
 // Your books → OPDS catalogs); a password never leaves it.
 import { useEffect, useState } from 'preact/hooks';
+import { useStore } from '../lib/store.js';
 import { TopBar, Empty, Cover, toast } from '../components/common.jsx';
 import { Icon } from '../components/icons.jsx';
 import { nav } from '../lib/nav.js';
@@ -12,6 +13,17 @@ import { parseOpds, searchUrl, searchTemplate, authHeader } from '../lib/opds.js
 /** Your catalogs: [{ id, name, url, user, pass }] — on this phone only (not synced). */
 export const opdsCatalogs = persisted('opdsCatalogs', []);
 export const catalogOf = (id) => opdsCatalogs.get().find((c) => c.id === id) || null;
+/** How catalog books are shown: { sort: 'catalog' | 'title' | 'author', mode: 'list' | 'grid' }. */
+const opdsView = persisted('opdsView', { sort: 'catalog', mode: 'list' });
+const SORTS = [
+  ['catalog', 'Catalog order'],
+  ['title', 'Title A–Z'],
+  ['author', 'Author A–Z'],
+];
+const lastFirst = (a) => {
+  const s = String(a || '').split(/\s*(?:&|,(?=\s*\S+\s+\S)|\band\b)\s*/)[0].trim();
+  return s.includes(',') ? s.toLowerCase() : s.split(/\s+/).reverse().join(' ').toLowerCase(); // first author by surname: "Aukes, Rachel & …" → "aukes", "J.N. Chaney" → "chaney j.n."
+};
 
 const hash = (s) => {
   let h = 0;
@@ -84,7 +96,13 @@ export function Opds({ catId, url, title }) {
     nav.push('reader', { book: opdsBook(cat, e) });
   };
   const navs = entries.filter((e) => e.kind === 'nav' && e.url);
+  const view = useStore(opdsView);
   const books = entries.filter((e) => e.kind === 'book');
+  const coll = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+  if (view.sort === 'title') books.sort((a, b) => coll.compare(a.title || '', b.title || ''));
+  else if (view.sort === 'author') books.sort((a, b) => coll.compare(lastFirst(a.author), lastFirst(b.author)) || coll.compare(a.title || '', b.title || ''));
+  const fmt = (e) => (e.file ? e.file.format : e.other?.join(' / ') || 'No file');
+  const cover = (e) => <Cover book={{ uid: 'opds-c:' + e.id, title: e.title, author: e.author, cover: e.cover, kind: 'text' }} />;
   return (
     <div class="screen opds">
       <TopBar title={title || page?.title || cat.name} />
@@ -116,20 +134,53 @@ export function Opds({ catId, url, title }) {
               ))}
             </div>
           )}
-          {books.length > 0 && (
-            <div class="opds-list">
-              {books.map((e) => (
-                <button class="opds-book" onClick={() => open(e)}>
-                  <Cover book={{ uid: 'opds-c:' + e.id, title: e.title, author: e.author, cover: e.cover, kind: 'text' }} />
-                  <span>
-                    <b>{e.title}</b>
-                    {e.author && <small>{e.author}</small>}
-                    <small class="opds-fmt">{e.file ? e.file.format : e.other?.join(' / ') || 'No file'}</small>
-                  </span>
-                </button>
-              ))}
+          {books.length > 1 && (
+            <div class="lib-tools">
+              <label class="lib-pick">
+                <span>Sort</span>
+                <select value={view.sort} onChange={(ev) => opdsView.set((v) => ({ ...v, sort: ev.currentTarget.value }))}>
+                  {SORTS.map(([k, label]) => (
+                    <option value={k}>{label}</option>
+                  ))}
+                </select>
+              </label>
+              <div class="lib-views" role="group" aria-label="Show as">
+                {[
+                  ['list', 'list', 'a list'],
+                  ['grid', 'grid', 'covers'],
+                ].map(([k, icon, label]) => (
+                  <button class={'icon-btn' + (view.mode === k ? ' active' : '')} aria-label={`Show as ${label}`} aria-pressed={view.mode === k} onClick={() => opdsView.set((v) => ({ ...v, mode: k }))}>
+                    <Icon name={icon} size={17} />
+                  </button>
+                ))}
+              </div>
             </div>
           )}
+          {books.length > 0 &&
+            (view.mode === 'grid' ? (
+              <div class="opds-grid">
+                {books.map((e) => (
+                  <button class="opds-tile" onClick={() => open(e)} aria-label={`${e.title}${e.author ? ', ' + e.author : ''}`}>
+                    {cover(e)}
+                    <b>{e.title}</b>
+                    <small>{e.author || fmt(e)}</small>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div class="opds-list">
+                {books.map((e) => (
+                  <button class="opds-book" onClick={() => open(e)}>
+                    {cover(e)}
+                    <span>
+                      <b>{e.title}</b>
+                      {e.author && <small>{e.author}</small>}
+                      <small class="opds-fmt">{fmt(e)}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ))}
           {!entries.length && <Empty icon="library" title="Nothing here">This part of the catalog is empty.</Empty>}
           {nextUrl && (
             <button class="btn ghost-wide" disabled={busy} onClick={loadMore}>

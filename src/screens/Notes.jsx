@@ -3,7 +3,8 @@ import { TopBar, Cover, toast } from '../components/common.jsx';
 import { Icon } from '../components/icons.jsx';
 import { useStore } from '../lib/store.js';
 import { nav } from '../lib/nav.js';
-import { highlights, allHighlights, removeHighlight, toMarkdown } from '../lib/highlights.js';
+import { highlights, allHighlights, removeHighlight, toMarkdown, colorOf } from '../lib/highlights.js';
+import { ColorFilter } from '../components/book-notes.jsx';
 import { available as files, saveTextFile } from '../sources/local.js';
 import { AllBookmarks } from '../components/bookmarks.jsx';
 import { shareQuote } from '../lib/quoteshare.js';
@@ -13,7 +14,9 @@ export function Notes() {
   const all = useStore(highlights);
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('highlights');
-  const list = useMemo(() => allHighlights(q), [all, q]);
+  const [color, setColor] = useState('');
+  const everyOne = useMemo(() => allHighlights(q), [all, q]);
+  const list = useMemo(() => (color ? everyOne.filter((h) => colorOf(h) === color) : everyOne), [everyOne, color]);
   // Grouped by book, books with the newest highlight first.
   const groups = useMemo(() => {
     const m = new Map();
@@ -93,6 +96,7 @@ export function Notes() {
         <>
           <div class="pad">
             <input class="notes-search" type="search" placeholder="Search your highlights" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
+            <ColorFilter list={everyOne} on={color} set={setColor} />
           </div>
           {groups.map(({ book, items }) => (
             <section class="notes-book">
@@ -107,7 +111,7 @@ export function Notes() {
                 </div>
               </div>
               {items.map((h) => (
-                <div class="note-card">
+                <div class={`note-card hl-edge c-${colorOf(h)}`}>
                   <button class="note-quote" onClick={() => nav.push('reader', { book: h.book, at: h.parts[0].a })}>
                     “{h.text}”
                   </button>
@@ -137,7 +141,7 @@ export function Notes() {
               ))}
             </section>
           ))}
-          {!list.length && <p class="muted pad">Nothing matches “{q}”.</p>}
+          {!list.length && <p class="muted pad">{q ? `Nothing matches “${q}”.` : 'No highlights in this colour.'}</p>}
         </>
       )}
       <div class="footer-space" />

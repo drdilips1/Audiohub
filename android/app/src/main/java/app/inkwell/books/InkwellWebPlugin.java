@@ -62,6 +62,48 @@ public class InkwellWebPlugin extends Plugin {
         if (instance != null) instance.notifyListeners("captured", data, true);
     }
 
+    /**
+     * WebDAV (Nextcloud, Synology, pCloud…): a request with any method — PROPFIND lists a folder.
+     * The web view's own requests can't send PROPFIND on Android, so it goes through OkHttp here.
+     * { url, method, headers, body } → { status, text }.
+     */
+    @PluginMethod
+    public void davRequest(PluginCall call) {
+        String url = call.getString("url", "");
+        String method = call.getString("method", "PROPFIND");
+        String body = call.getString("body", null);
+        JSObject hs = call.getObject("headers", new JSObject());
+        new Thread(() -> {
+            try {
+                okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                    .build();
+                okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url);
+                java.util.Iterator<String> keys = hs.keys();
+                String type = "application/xml; charset=utf-8";
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    String v = hs.getString(k);
+                    if (v == null) continue;
+                    if ("content-type".equalsIgnoreCase(k)) type = v;
+                    else rb.header(k, v);
+                }
+                okhttp3.RequestBody rq = body == null ? (method.equals("GET") || method.equals("HEAD") ? null : okhttp3.RequestBody.create(new byte[0], null))
+                    : okhttp3.RequestBody.create(body, okhttp3.MediaType.parse(type));
+                rb.method(method, rq);
+                try (okhttp3.Response res = client.newCall(rb.build()).execute()) {
+                    JSObject out = new JSObject();
+                    out.put("status", res.code());
+                    out.put("text", res.body() != null ? res.body().string() : "");
+                    call.resolve(out);
+                }
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+        }).start();
+    }
+
     @PluginMethod
     public void open(PluginCall call) {
         String url = call.getString("url");

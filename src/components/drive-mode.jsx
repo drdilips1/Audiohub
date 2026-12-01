@@ -10,6 +10,7 @@ import { ask, threadFor, hearing } from '../lib/askbook.js';
 import { mainTitle } from '../lib/match.js';
 import { fmtTime } from '../lib/format.js';
 import { canListen, listen, speakAnswer, stopAnswer, voiceLang, aiVoiceOn } from '../lib/voiceask.js';
+import { haptic } from '../lib/haptics.js';
 
 const MIC = (
   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -37,9 +38,16 @@ const CMD = (
 );
 
 let pendingListen = false;
+// Opened by the lock screen's Ask button (shown over the lock screen): closes itself after the answer.
+let overLock = false;
 /** Open driving mode; `listenNow` starts listening for a question straight away ('scene': for a scene to play). */
-export function openDrive(listenNow = false) {
+export function openDrive(listenNow = false, { lock = false } = {}) {
   pendingListen = listenNow;
+  if (lock) overLock = true;
+  if (nav.state().overlay === 'drive') {
+    if (listenNow) window.dispatchEvent(new CustomEvent('drive-ask'));
+    return;
+  }
   nav.openOverlay('drive');
 }
 
@@ -70,8 +78,15 @@ export function DriveMode() {
     document.addEventListener('visibilitychange', onVis);
     if (pendingListen) setTimeout(() => (pendingListen === 'scene' ? sceneNow() : askNow()), 500);
     pendingListen = false;
+    const again = () => setTimeout(() => askNow(), 300);
+    window.addEventListener('drive-ask', again);
     return () => {
       alive.current = false;
+      window.removeEventListener('drive-ask', again);
+      if (overLock) {
+        overLock = false;
+        player.lockDone();
+      }
       document.removeEventListener('visibilitychange', onVis);
       lock?.release?.().catch(() => {});
       stopAnswer();
@@ -165,6 +180,16 @@ export function DriveMode() {
   const sceneNow = (preset = '') => voice('book', false, null, preset);
   const askNow = () => voice('book');
 
+  // From the lock screen: once the answer is done (and no follow-up), back to the lock screen.
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (!overLock) return;
+    if (phase !== 'idle') return void (wasBusy.current = true);
+    if (!wasBusy.current) return;
+    const t = setTimeout(() => overLock && nav.state().overlay === 'drive' && nav.closeOverlay(), 1500);
+    return () => clearTimeout(t);
+  }, [phase]);
+
   const book = s.book;
   const ch = book ? player.chapters().find((c) => player.globalTime() >= c.start && player.globalTime() < (c.end || Infinity)) : null;
   const status = {
@@ -211,13 +236,13 @@ export function DriveMode() {
 
       {book && (
         <div class="drive-controls">
-          <button onClick={() => player.skip(-30)} aria-label="Back 30 seconds">
+          <button onClick={() => (haptic(), player.skip(-30))} aria-label="Back 30 seconds">
             <SkipIcon seconds={30} size={56} />
           </button>
-          <button class="drive-play" onClick={() => player.toggle()} aria-label={s.playing ? 'Pause' : 'Play'}>
+          <button class="drive-play" onClick={() => (haptic(), player.toggle())} aria-label={s.playing ? 'Pause' : 'Play'}>
             {s.loading ? <span class="spinner" /> : <Icon name={s.playing ? 'pause' : 'play'} size={64} />}
           </button>
-          <button onClick={() => player.skip(30)} aria-label="Forward 30 seconds">
+          <button onClick={() => (haptic(), player.skip(30))} aria-label="Forward 30 seconds">
             <SkipIcon seconds={30} forward size={56} />
           </button>
         </div>

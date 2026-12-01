@@ -12,6 +12,7 @@ import { markNotInterested, markAlreadyRead } from '../lib/taste.js';
 import { readLater, toggleReadLater } from '../lib/readlists.js';
 import { canSendToAbs, sendToAbs, absUploads } from '../lib/absupload.js';
 import { downloads, removeDownload, cancelDownload, fmtBytes } from '../lib/downloads.js';
+import { haptic } from '../lib/haptics.js';
 
 // The book whose sheet is open (not saved).
 let current = null;
@@ -20,7 +21,8 @@ const sheet = { get: () => current, set: (v) => ((current = v), subs.forEach((f)
 export const openBookActions = (book) => book?.uid && sheet.set(book);
 
 /** Long-press handlers for a card: `{ onPointerDown, …, onClickCapture }` (a hold doesn't also open the book). */
-export function longPress(getBook) {
+// `onHold`: what a hold does (the book's actions sheet unless given — Podcasts opens its own menus).
+export function longPress(getBook, onHold = openBookActions) {
   let timer = null;
   let fired = false;
   let start = null;
@@ -32,8 +34,8 @@ export function longPress(getBook) {
       cancel();
       timer = setTimeout(() => {
         fired = true;
-        navigator.vibrate?.(12);
-        openBookActions(getBook());
+        haptic();
+        onHold(getBook());
       }, 480);
     },
     onPointerMove: (e) => start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10 && cancel(),
@@ -177,7 +179,7 @@ export function BookActionsSheet() {
   const setDone = (finished) =>
     progress.set((all) => ({
       ...all,
-      [book.uid]: { ...(all[book.uid] || { book: summarize(book), kind: book.kind }), ...(finished ? { finished: true, percent: 1 } : { finished: false, percent: 0, track: 0, time: 0 }), hidden: false, updatedAt: Date.now() },
+      [book.uid]: { ...(all[book.uid] || { book: summarize(book), kind: book.kind }), ...(finished ? { finished: true, percent: 1, finishedAt: Date.now() } : { finished: false, percent: 0, track: 0, time: 0 }), hidden: false, updatedAt: Date.now() },
     }));
   const canDownload = !ebookOnly(book) && !['loc', 'tts', 'pod', 'sum', 'discover'].includes(book.source) && book.kind !== 'discover';
   return (
@@ -268,9 +270,14 @@ export function BookActionsSheet() {
               <Icon name="list" size={18} /> Remove from Up next
             </button>
           ) : (
-            <button class="menu-item" onClick={act(() => (addUpNext(book), toast(`Up next: ${book.title}`)))}>
-              <Icon name="list" size={18} /> Add to Up next
-            </button>
+            <>
+              <button class="menu-item" onClick={act(() => (addUpNext(book, { first: true }), toast(`Plays next: ${book.title}`)))}>
+                <Icon name="next" size={18} /> Play next
+              </button>
+              <button class="menu-item" onClick={act(() => (addUpNext(book), toast(`Up next: ${book.title}`)))}>
+                <Icon name="list" size={18} /> Add to Up next
+              </button>
+            </>
           ))}
         {!p && (
           <button class="menu-item" onClick={act(() => toast(toggleReadLater(book) ? 'Added to Read later (Library)' : 'Taken off Read later'))}>

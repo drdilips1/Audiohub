@@ -4,6 +4,7 @@
 import { persisted, settings, summarize } from './store.js';
 import * as player from './player.js';
 import { toast } from '../components/common.jsx';
+import { reorder } from './reorder.js';
 
 // [{ id, book (summary), at?: seconds into the book (a passage), label?, addedAt }]
 export const upNext = persisted('upNext', []);
@@ -12,12 +13,19 @@ let sliceTimer = null;
 
 const idOf = (book, at) => `${book.uid}${at != null ? `@${Math.round(at)}` : ''}`;
 
-export function addUpNext(book, { at = null, label = '' } = {}) {
+export function addUpNext(book, { at = null, label = '', first = false } = {}) {
   if (!book?.uid) return false;
   const id = idOf(book, at);
+  const item = { id, book: summarize(book), ...(at != null ? { at, label } : {}), addedAt: Date.now() };
+  // "Play next": to the top of the queue (moved there if it was already in it).
+  if (first) return upNext.set((l) => [item, ...l.filter((x) => x.id !== id)]), true;
   if (upNext.get().some((x) => x.id === id)) return false;
-  upNext.set((l) => [...l, { id, book: summarize(book), ...(at != null ? { at, label } : {}), addedAt: Date.now() }]);
+  upNext.set((l) => [...l, item]);
   return true;
+}
+/** A dragged book to its new place in the queue. */
+export function moveUpNextTo(id, to) {
+  upNext.set((l) => reorder(l, l.findIndex((x) => x.id === id), to));
 }
 export const removeUpNext = (id) => upNext.set((l) => l.filter((x) => x.id !== id));
 export function moveUpNext(id, dir) {

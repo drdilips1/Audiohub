@@ -56,10 +56,28 @@ export function trimStorage() {
 }
 
 /** Storage is full: shrink every cache hard so the important write can go through. */
+// Storage that stays full made every save (progress is saved often) cut all caches to a quarter
+// again and again — book details, Home rows and covers then came from the internet each time
+// (slow Home, 1 Dec). Hard trimming now happens at most every 10 minutes.
+let lastEmergency = 0;
 export function emergencyTrim() {
+  if (Date.now() - lastEmergency < 10 * 60e3) return;
+  lastEmergency = Date.now();
   try {
     for (const [k, b] of Object.entries(BUDGETS)) fit(k, Math.floor(b / 4));
   } catch {}
 }
 
 trimStorage();
+
+/** What the app keeps in this phone's web storage, biggest first: [{ key, size }] (characters ≈ bytes). */
+export function storageReport() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      out.push({ key: k.replace(P, ''), size: (localStorage.getItem(k) || '').length + k.length });
+    }
+  } catch {}
+  return out.sort((a, b) => b.size - a.size);
+}

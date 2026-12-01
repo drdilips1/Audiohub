@@ -11,5 +11,10 @@
     <string name="shortcut_scene">Voice command</string>
     <string name="shortcut_scene_long">Voice: play a book, back 30 s, ask…</string>
     <string name="widget_scene">Voice command</string>
+    <string name="widget_quote">Quote of the day</string>
+    <string name="widget_quote_long">A passage from your highlights, a new one each day</string>
+    <string name="widget_quote_share">Share this quote</string>
+    <string name="widget_quote_next">Another quote</string>
+    <string name="widget_quote_empty">Highlight a passage in any ebook — your quotes show here, a new one each day.</string>
     <string name="widget_scene_long">Say a book, a question, or a command like back 30 seconds</string>
 </resources>

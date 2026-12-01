@@ -20,13 +20,17 @@ import { markNotInterested, notInterested, alreadyRead, isHiddenRec } from '../l
 import { aiOff } from '../lib/ai.js';
 import { isComicBook } from '../lib/comics.js';
 
+const FREE_SOURCES = new Set(['lv', 'ia', 'gba']);
+
 export function Cover({ book, class: cls = '', eager }) {
   // A tall print cover: the square audiobook cover (Apple Books / Audible) instead, once found.
   const [tall, setTall] = useState(false);
   // A cover you chose (your own picture, or one picked in "Find cover") is never swapped.
   const chosen = /^data:/.test(book?.cover || '') || !!(book?.uid && fixFor(book.uid)?.cover && fixFor(book.uid).cover === book.cover);
-  // Ebooks and comics keep their own (tall) cover: a comic has no square audiobook cover to swap in.
-  const square = useSquareCover(book?.kind === 'text' || book?.comic || chosen ? null : book, tall);
+  // Free library books (LibriVox, Internet Archive, Gutenberg audio) come with plain volunteer
+  // covers: the audiobook cover from Apple Books / Audible when one is found, tall or not.
+  const free = FREE_SOURCES.has(book?.source);
+  const square = useSquareCover(book?.kind === 'text' || book?.comic || chosen ? null : book, tall || free);
   const { src, failed: proxyFailed } = useImage(square || cardCover(book?.cover || ''));
   // A tall (or wide) cover is shown whole — not cropped to the square — on a blur of itself.
   const [ratio, setRatio] = useState(0);
@@ -267,8 +271,9 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false })
               }}
             >
               <Icon name="star" size={10} fill /> {rt.rating.toFixed(1)}
-              {/* Short of room (match and summary badge too): just the stars, so nothing is cut off. */}
-              {rt.count > 0 && !(match > 0 && ss) && <small> ({fmtCount(rt.count)})</small>}
+              {/* Short of room: with a match badge, just the stars — the count was cut off
+                  ("4.7 (13…", user, 29 Nov); it's in the tooltip and on the book page. */}
+              {rt.count > 0 && !(match > 0) && !ss && <small> ({fmtCount(rt.count)})</small>}
             </span>
           )}
           {ss && (

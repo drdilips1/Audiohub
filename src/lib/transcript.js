@@ -339,8 +339,38 @@ if (transcriptAvailable) {
   });
   T.addListener('status', (e) => {
     if (e.job !== job) return;
-    set({ status: e.state === 'error' ? 'error' : e.state, error: e.message || '' });
+    // A cloud link that stopped working (TorBox / Real-Debrid links expire; the player keeps its
+    // open stream, a new reader gets an error page): once, with a new link.
+    if (e.state === 'error' && retryWith(e.job)) return;
+    // phase: the step a "loading" is on — 'model' (the speech model) or 'audio' (the book's audio).
+    set({ status: e.state === 'error' ? 'error' : e.state, error: e.message || '', phase: e.state === 'loading' ? e.message || '' : '' });
   });
+}
+
+// Cloud links expire (the player fetches a new one after 20 min); the transcript opens its own
+// connection, so it asks for a new link when the one it has is getting old (user, 1 Dec:
+// "No audio track in this file" and "no answer in 45 s" on TorBox books that played fine).
+const LINK_OK = 10 * 60e3;
+async function freshLink(t, force = false) {
+  if (!t?.resolve || (!force && t.url && t.urlAt && Date.now() - t.urlAt < LINK_OK)) return t?.url;
+  try {
+    const u = await t.resolve();
+    if (u) (t.url = u), (t.urlAt = Date.now());
+  } catch {}
+  return t.url;
+}
+let retried = '';
+function retryWith(failed) {
+  const ps = player.getState();
+  const t = ps.tracks?.[ps.index];
+  if (!t?.resolve || retried === failed) return false;
+  retried = failed;
+  const at = jobStart;
+  freshLink(t, true).then(() => {
+    if (job !== failed) return; // moved on meanwhile
+    startJob(player.getState(), at).then(() => (retried = job));
+  });
+  return true;
 }
 
 async function startJob(ps, at) {
@@ -349,11 +379,12 @@ async function startJob(ps, at) {
   const lang = languageOf(ps.book);
   const m = pickModel(list, lang);
   if (!m) return set({ status: 'no-model', model: null });
+  await freshLink(t);
   if (!t?.url) return set({ status: 'waiting' });
   job = `${state.key}@${Math.round(at)}-${Date.now()}`;
   jobStart = at;
   // Drop what the new job will produce again.
-  set({ segments: state.segments.filter((s) => s.end <= at + 0.5), status: 'loading', error: '', model: m });
+  set({ segments: state.segments.filter((s) => s.end <= at + 0.5), status: 'loading', error: '', phase: 'model', model: m });
   // A start the phone never answered (not even "loading the model"): offer Try again instead of
   // waiting forever. Slow but reporting starts are left to the native side's own limits.
   const mine = job;
@@ -502,14 +533,32 @@ export function followInReader(on) {
 export function heardNow() {
   const ps = player.getState();
   if (!ps.book || state.key !== `${ps.book.uid}#${ps.index}`) return '';
-  const segs = state.segments;
-  let i = segs.findIndex((x) => x.start <= ps.time + 0.5 && x.end >= ps.time - 0.5);
-  if (i < 0) {
-    // Between lines: the last one heard, if it was just now.
-    for (let k = segs.length - 1; k >= 0; k--) if (segs[k].end <= ps.time && ps.time - segs[k].end < 6) (i = k), (k = -1);
+  return heardAt(state.segments, ps.time);
+}
+
+/**
+ * The words heard up to time `t`: the line before and the current line only as far as `t` has got
+ * into it (its words spread evenly over its time). A whole sentence put the reader's light at its
+ * end straight away, where it sat until the next line, then jumped (iPhone, 1 Dec: lines are whole
+ * sentences of up to 18 words). Between lines: the last one heard, if it was just now.
+ */
+export function heardAt(segs, t) {
+  let i = segs.findIndex((x) => x.start <= t + 0.5 && x.end >= t - 0.5);
+  let cur = '';
+  if (i >= 0) {
+    const s = segs[i];
+    const words = String(s.text || '').split(/\s+/).filter(Boolean);
+    const span = s.end - s.start;
+    if (words.length >= 8 && span > 1) {
+      const share = Math.min(1, Math.max(0, (t - s.start) / span));
+      cur = words.slice(0, Math.max(4, Math.ceil(words.length * share) + 1)).join(' ');
+    } else cur = s.text;
+  } else {
+    for (let k = segs.length - 1; k >= 0; k--) if (segs[k].end <= t && t - segs[k].end < 6) (i = k), (k = -1);
+    if (i < 0) return '';
+    cur = segs[i].text;
   }
-  if (i < 0) return '';
-  return [segs[i - 1]?.text, segs[i].text].filter(Boolean).join(' ');
+  return [segs[i - 1]?.text, cur].filter(Boolean).join(' ');
 }
 
 export function stopTranscript() {

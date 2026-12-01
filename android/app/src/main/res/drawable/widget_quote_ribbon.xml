@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quote widget: the bookmark ribbon, tinted with the highlight's colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="46dp"
+    android:viewportWidth="18" android:viewportHeight="46">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0,0 L18,0 L18,46 L9,36 L0,46 Z" />
+</vector>

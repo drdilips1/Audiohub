@@ -6,7 +6,7 @@ import { toast } from './common.jsx';
 import { nav } from '../lib/nav.js';
 import { useStore } from '../lib/store.js';
 import { requestText } from '../lib/http.js';
-import { parseOpds, authHeader } from '../lib/opds.js';
+import { parseOpds, authHeader, isOpds, opdsGuesses } from '../lib/opds.js';
 import { opdsCatalogs } from '../screens/Opds.jsx';
 
 export function OpdsCard() {
@@ -15,17 +15,31 @@ export function OpdsCard() {
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.currentTarget.value });
   const add = async () => {
-    let url = form.url.trim();
-    if (!/^https?:\/\//i.test(url)) url = 'http://' + url;
     setBusy(true);
     try {
-      // Checked before saving: it must answer as a catalog.
-      const page = parseOpds(await requestText(url, { headers: { Accept: 'application/atom+xml, application/opds+json, */*;q=0.5', ...(authHeader(form) || {}) }, timeout: 20000 }), url);
-      if (!page.entries.length && !page.title) throw new Error("That address didn't answer as an OPDS catalog");
+      // Checked before saving: it must answer as a catalog (a web page doesn't count) — and if
+      // you typed the server's web address, the usual catalog addresses on it are tried too.
+      const headers = { Accept: 'application/atom+xml, application/opds+json, */*;q=0.5', ...(authHeader(form) || {}) };
+      let found = null;
+      let lastErr = null;
+      for (const url of opdsGuesses(form.url.trim())) {
+        try {
+          const text = await requestText(url, { headers, timeout: 20000 });
+          if (isOpds(text)) {
+            found = { url, page: parseOpds(text, url) };
+            break;
+          }
+        } catch (e) {
+          lastErr = e;
+          if (/401|403/.test(e.message)) break;
+        }
+      }
+      if (!found) throw lastErr && /401|403/.test(lastErr.message) ? lastErr : new Error("No OPDS catalog at that address — for Calibre's own server it ends in /opds");
+      const { url, page } = found;
       const cat = { id: Date.now().toString(36), name: form.name.trim() || page.title || new URL(url).host, url, user: form.user.trim(), pass: form.pass };
       opdsCatalogs.set((l) => [...l, cat]);
       setForm(null);
-      toast(`Added ${cat.name}`);
+      toast(url === form.url.trim() ? `Added ${cat.name}` : `Added ${cat.name} (catalog found at ${new URL(url).pathname})`);
     } catch (e) {
       toast(/401|403/.test(e.message) ? 'The catalog asked for a sign-in — check the user name and password' : e.message);
     } finally {
@@ -34,7 +48,7 @@ export function OpdsCard() {
   };
   return (
     <div class="opds-card">
-      <p class="muted small">Browse your own ebook server and read its books here: Calibre-Web (address ending /opds), Kavita (its OPDS link from your user settings), Komga (/opds/v1.2/catalog), COPS, or a library's catalog. Kept on this phone only.</p>
+      <p class="muted small">Browse your own ebook server and read its books here: Calibre's content server or Calibre-Web (address ending /opds — the server's web address works too), Kavita (its OPDS link from your user settings), Komga (/opds/v1.2/catalog), COPS, or a library's catalog. Kept on this phone only.</p>
       {list.map((c) => (
         <div class="set-row">
           <div>

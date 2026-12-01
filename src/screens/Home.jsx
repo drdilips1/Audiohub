@@ -34,6 +34,8 @@ import { getDetails } from '../sources/index.js';
 import * as player from '../lib/player.js';
 import { comeBackTo, comeBackDismissed, wantRecap, awayText } from '../lib/resurrect.js';
 import { bookmarks } from '../lib/store.js';
+import { playHistory } from '../lib/history.js';
+import { pickForNow, slotWords, slotNow, dayKey } from '../lib/timeofday.js';
 import { aiOn, aiReady } from '../lib/ai.js';
 import { rollTheme, previousLook } from '../lib/theme.js';
 
@@ -496,6 +498,12 @@ function ContinueRow() {
     const t = setTimeout(() => player.prefetch(p.book, getDetails), 1500);
     return () => clearTimeout(t);
   }, [topUid]);
+  // Which of your books the card shows: swipe it sideways, or tap a dot (user, 1 Dec: dots like the
+  // tab bar's instead of the little covers). Back to the first when the order changes.
+  const [at, setAt] = useState(0);
+  const [dir, setDir] = useState(0);
+  const swipe = useRef(null);
+  useEffect(() => setAt(0), [topUid]);
   // Nothing in progress: "Come back to …" on its own (otherwise it's a line inside the card).
   if (!items.length) return <ComeBackCard />;
   const open = (p) => {
@@ -515,38 +523,62 @@ function ContinueRow() {
       <Icon name="close" size={14} />
     </span>
   );
-  const [[, top], ...rest] = items;
+  const [, first] = items[0];
+  const i = Math.min(at, items.length - 1);
+  const top = items[i][1];
+  const go = (n) => {
+    const k = (n + items.length) % items.length;
+    if (k === i) return;
+    setDir(k > i ? 1 : -1);
+    setAt(k);
+  };
+  const showAll = () =>
+    import('./Library.jsx').then((m) => {
+      m.libView.set((v) => ({ ...v, tab: 'progress', where: 'all', open: true }));
+      nav.tab('library');
+    });
+  // A sideways swipe on the card moves to the next / previous book (not a tap, not a scroll).
+  const down = (e) => (swipe.current = { x: e.clientX, y: e.clientY, moved: false });
+  const up = (e) => {
+    const s0 = swipe.current;
+    if (!s0) return;
+    const dx = e.clientX - s0.x;
+    const dy = e.clientY - s0.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      s0.moved = true;
+      go(i + (dx < 0 ? 1 : -1));
+    }
+  };
   return (
     <section class="continue-section">
       <div class="d-head home-head">
         <span class="d-ico">
           <Icon name="headphones" size={20} />
         </span>
-        <h3>{top.kind === 'text' ? 'Continue reading' : 'Continue listening'}</h3>
-        {/* Your other unfinished books: Library → Continue (no row of them here). */}
-        {rest.length > 0 && (
-          <button
-            class="d-more cont-stack"
-            aria-label={`All ${items.length} books you're in the middle of`}
-            onClick={() =>
-              import('./Library.jsx').then((m) => {
-                m.libView.set((v) => ({ ...v, tab: 'progress', where: 'all', open: true }));
-                nav.tab('library');
-              })
-            }
-          >
-            {/* Your other books as little overlapping covers (+ the rest), not "All 12 →". */}
-            {rest.slice(0, 3).map(([u, p]) => (
-              <Cover key={u} book={p.book} class="cont-mini" />
+        {/* Tap the heading: every book you're in the middle of (Library → Continue). */}
+        <h3 class="cont-title" role="button" tabIndex={0} onClick={showAll} onKeyDown={(e) => e.key === 'Enter' && showAll()}>
+          {first.kind === 'text' ? 'Continue reading' : 'Continue listening'}
+        </h3>
+        {/* One glowing dot per book (like the tab bar's): swipe the card, or tap a dot. */}
+        {items.length > 1 && (
+          <div class="cont-dots" role="tablist" aria-label="Your books in progress">
+            {items.map(([u, p], k) => (
+              <button key={u} role="tab" class={k === i ? 'on' : ''} aria-selected={k === i} aria-label={p.book.title} onClick={() => go(k)} />
             ))}
-            {rest.length > 3 && <b>+{rest.length - 3}</b>}
-          </button>
+          </div>
         )}
       </div>
       {/* One card (user picked A, 28 Nov): the book you were last on, and "Come back to …" as a
           slim line inside it — one style, no capital labels. */}
-      <div class="cont-card">
-        <button class="continue-big" onClick={() => open(top)}>
+      <div class="cont-card" data-own-swipe="1">
+        <button
+          class={'continue-big' + (dir ? (dir > 0 ? ' cont-from-right' : ' cont-from-left') : '')}
+          key={items[i][0]}
+          onPointerDown={down}
+          onPointerUp={up}
+          onPointerCancel={() => (swipe.current = null)}
+          onClick={() => (swipe.current?.moved ? (swipe.current = null) : open(top))}
+        >
           <ContinueCover key={topUidKey(top)} book={top.book} big />
           <div class="continue-big-text">
             <b>{top.book.title}</b>
@@ -562,9 +594,61 @@ function ContinueRow() {
           <Hide p={top} />
         </button>
         <ComeBackCard slim />
+        <NowPick skip={items.slice(0, 1).map(([u]) => u)} />
       </div>
 
     </section>
+  );
+}
+
+// "Not now" on the time-of-day pick: hidden for the rest of that day. uid -> dayKey
+const nowPickHidden = persisted('nowPickHidden', {});
+
+/**
+ * The unfinished book you usually play at this time of day (learned from your play history), as a
+ * slim line in the Continue card. At night it offers the sleep timer you last used (else 30 min).
+ */
+function NowPick({ skip }) {
+  const prog = useStore(progress);
+  const hist = useStore(playHistory);
+  const hidden = useStore(nowPickHidden);
+  const hour = new Date().getHours();
+  const pick = useMemo(() => pickForNow(hist, prog, { skip, hidden }), [prog, hist, hidden, skip.join(), hour]);
+  if (!pick) return null;
+  const night = pick.slot === 'night' && pick.book.kind !== 'text';
+  const go = () => {
+    if (pick.book.kind === 'text') return nav.push('reader', { book: pick.book });
+    nav.openOverlay('player');
+    const started = Promise.resolve(player.openAndPlay(pick.book, getDetails));
+    // After it has started (opening a book could reset the timer).
+    if (night)
+      started.then(() => {
+        const min = settings.get().lastSleepMin || 30;
+        player.setSleep(min);
+        toast(`Sleep timer: ${min} min`);
+      }).catch(() => {});
+  };
+  const p = prog[pick.uid];
+  const left = p?.total ? ` · ${fmtDuration(p.total - p.global)} left` : '';
+  return (
+    <div class="cb-line now-pick">
+      <Cover book={pick.book} class="cb-cover" />
+      <div class="cb-text">
+        <span>
+          <b>{pick.book.title}</b> {slotNow[pick.slot]}?
+        </span>
+        <small>
+          You often play it {slotWords[pick.slot]}
+          {left}
+        </small>
+      </div>
+      <button class="pill small active cb-play" aria-label={night ? 'Play with the sleep timer' : `Play ${pick.book.title}`} onClick={go}>
+        <Icon name={night ? 'moon' : pick.book.kind === 'text' ? 'book' : 'play'} size={14} />
+      </button>
+      <button class="icon-btn cb-x" aria-label="Not now" onClick={() => nowPickHidden.set((h) => ({ ...Object.fromEntries(Object.entries(h).slice(-50)), [pick.uid]: dayKey(Date.now()) }))}>
+        <Icon name="close" size={15} />
+      </button>
+    </div>
   );
 }
 

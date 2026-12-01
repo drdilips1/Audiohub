@@ -95,6 +95,13 @@ public final class ReadAloudEngine {
     private static int failures = 0;
 
     private static final Map<Integer, Future<File>> ready = new HashMap<>();
+    // Word times of pieces read in a Microsoft voice (by the piece's text), for lighting each word.
+    private static final Map<String, List<EdgeTts.Word>> wordTimes = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<String, List<EdgeTts.Word>>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, List<EdgeTts.Word>> e) {
+            return size() > 24;
+        }
+    });
     private static MediaPlayer player;
     private static boolean playerReady = false;
 
@@ -215,6 +222,42 @@ public final class ReadAloudEngine {
 
     public static String title() {
         return title;
+    }
+
+    /** Where the voice is now (main thread): { piece, para, text, ms, dur, words: [[ms, word]] }. */
+    public static com.getcapacitor.JSObject where() {
+        com.getcapacitor.JSObject o = new com.getcapacitor.JSObject();
+        o.put("session", session);
+        o.put("playing", playing);
+        if (pieces.isEmpty()) return o;
+        int i = Math.min(pos, pieces.size() - 1);
+        Piece pc = pieces.get(i);
+        o.put("piece", i);
+        o.put("para", pc.para);
+        o.put("text", pc.text);
+        int ms = 0;
+        int dur = 0;
+        if (player != null && playerReady) {
+            try {
+                ms = player.getCurrentPosition();
+                dur = player.getDuration();
+            } catch (Exception ignored) {
+            }
+        }
+        o.put("ms", ms);
+        o.put("dur", dur);
+        List<EdgeTts.Word> ws = wordTimes.get(pc.text);
+        if (ws != null) {
+            com.getcapacitor.JSArray a = new com.getcapacitor.JSArray();
+            for (EdgeTts.Word w : ws) {
+                com.getcapacitor.JSArray x = new com.getcapacitor.JSArray();
+                x.put(w.ms);
+                x.put(w.text);
+                a.put(x);
+            }
+            o.put("words", a);
+        }
+        return o;
     }
 
     public static int para() {
@@ -469,6 +512,7 @@ public final class ReadAloudEngine {
             ready.clear();
         }
         pieces = new ArrayList<>();
+        wordTimes.clear();
         abandonFocus();
         unregisterNoisy();
         releaseSession();
@@ -631,7 +675,9 @@ public final class ReadAloudEngine {
         if ("edge".equals(engine) && !edgeDown) {
             try {
                 File out = new File(dir, i + ".mp3");
-                byte[] mp3 = EdgeTts.synthesize(text, voice.edgeVoice, 0);
+                List<EdgeTts.Word> words = new ArrayList<>();
+                byte[] mp3 = EdgeTts.synthesize(text, voice.edgeVoice, 0, words);
+                if (!words.isEmpty()) wordTimes.put(text, words);
                 try (FileOutputStream fo = new FileOutputStream(out)) {
                     fo.write(mp3);
                 }

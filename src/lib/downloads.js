@@ -97,7 +97,7 @@ export async function downloadBook(details, { resume = false } = {}) {
             r = { uri: url, size: t.size || 0, local: true, name: decodeURIComponent(url.split('?')[0].split('/').pop() || '') };
             break;
           }
-          const ext = ((EXT.exec(url) || [])[1] || (EXT.exec(t.title || '') || [])[1] || 'mp3').toLowerCase();
+          const ext = (t.ext || (EXT.exec(url) || [])[1] || (EXT.exec(t.title || '') || [])[1] || 'mp3').toLowerCase();
           const name = `${String(i + 1).padStart(3, '0')} - ${safe(t.title).slice(0, 60)}.${ext}`;
           r = { ...(await Native.download({ url, headers: t.headers || {}, name, folder, target, job, mime: MIME[ext] || 'audio/mpeg' })), name };
         } catch (e) {

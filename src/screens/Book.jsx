@@ -1,6 +1,8 @@
 import { metaNow, lookup, metaFixes } from "../lib/meta.js";
+import { catalogIdentity } from "../lib/identity.js";
+import { cantPlay } from "../lib/playable.js";
 import { preferredCopy, preferredFor, setPreferred, judge, workKey } from "../lib/editions.js";
-import { findOwned, localSrc as phoneSrc } from "../sources/index.js";
+import { findOwned, localSrc as phoneSrc, SOURCES } from "../sources/index.js";
 import { BgImage } from "../components/bg-image.jsx";
 import { BookBookmarks } from '../components/bookmarks.jsx';
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -22,6 +24,10 @@ import {
 import { library, progress, toggleLibrary, useStore } from "../lib/store.js";
 import { readLater, toggleReadLater } from "../lib/readlists.js";
 import { namesIn } from "../lib/people.js";
+import { BookSearch } from "../components/book-search.jsx";
+import { DetailsTable } from "../components/book-details.jsx";
+import { SplitSheet, CombineSheet } from "../components/remake-sheets.jsx";
+import { canRemake, phoneTracks, madeBook, undoMade, phoneBook } from "../lib/madebooks.js";
 import { BookTags } from "../components/book-tags.jsx";
 import { Publisher, useAudibleFacts } from "../components/publisher.jsx";
 import { fmtDuration, fmtTime } from "../lib/format.js";
@@ -60,6 +66,7 @@ import {
 } from "../lib/downloads.js";
 import { sourceAddons } from "../sources/sourceaddons.js";
 import * as player from "../lib/player.js";
+import { sameWork } from "../lib/works.js";
 import { usePlayerBasics, useCoverColor } from "../components/player-ui.jsx";
 import { RelatedRows } from "../components/related.jsx";
 import { openExternal } from "../sources/summaries.js";
@@ -88,25 +95,45 @@ export function Book({ book: initial }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(false);
-  // A comic's page: no Goodreads / Audible lookups (they'd find a novel or an audiobook of the name).
-  const gr = useGoodreads(initial.comic ? null : book);
+  // A book from your server / cloud / phone under its catalogue name, for ratings, the
+  // description, Ask and source matches — as the same book opened from Discover has them.
+  const [meta, setMeta] = useState(() => metaNow(initial));
+  useEffect(() => {
+    let alive = true;
+    if (["abs", "tb", "rd", "loc", "ad", "pm", "dl", "addon"].includes(initial.source) && initial.kind !== "text")
+      lookup(initial).then((m) => alive && m && setMeta(m), () => {});
+    return () => (alive = false);
+  }, [initial.uid]);
+  const ident = catalogIdentity(book, meta);
+  const gr = useGoodreads(initial.comic ? null : ident);
+  // Free copies and your other copies for a library book too (Discover books get them above).
+  useEffect(() => {
+    if (initial.kind === "discover" || ident === book) return;
+    let alive = true;
+    findEditions(ident).then((e) => alive && setEditions(e), () => {});
+    return () => (alive = false);
+  }, [initial.uid, ident.title]);
   const [editions, setEditions] = useState(null);
   const allProgress = useStore(progress);
   const ps = usePlayerBasics();
   // Audible's narrator and studio, for copies that don't know them (a phone M4B).
-  const facts = useAudibleFacts(book);
+  const facts = useAudibleFacts(ident);
   // Whether the big rating line already shows Audible's stars (then "Source: Audible" adds none).
-  const heroAudible = !!useRatings(book).audible || (book.source === "au" && book.rating > 0);
+  const heroAudible = !!useRatings(ident).audible || (book.source === "au" && book.rating > 0);
   const narrator = book.narrator || facts.narrator;
   const [filesOpen, setFilesOpen] = useState(false);
   const color = useCoverColor(book);
   const isCurrent = ps.book?.uid === book.uid;
+  // Another copy of this book playing (TorBox while you look at the Audible page): the big
+  // button is Pause / Play for it, not "Resume" (user, 29 Nov).
+  const playingThis = isCurrent || (!!ps.book && sameWork(ps.book, book));
   const [hcStatus, setHcStatus] = useState(null);
   const [listenBusy, setListenBusy] = useState(false);
   const [showParts, setShowParts] = useState(null);
   const [qbBusy, setQbBusy] = useState(false);
   const [kindleBusy, setKindleBusy] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [tool, setTool] = useState(null); // search | split | combine (from the ⋯ menu)
   useStore(qb.qbitSent);
   const dl = useStore(downloads)[initial.uid];
 
@@ -142,6 +169,32 @@ export function Book({ book: initial }) {
     return () => (alive = false);
   }, [initial.uid]);
 
+  // A book of yours (phone, server, cloud) that is plainly a catalogue book: its page shows the
+  // catalogue's details too — real author, narrator, description, year, genres, series, rating —
+  // like the same book opened from Discover (user, 1 Dec: "Hero" by "The Secret" from Library).
+  const merged = useRef("");
+  useEffect(() => {
+    if (!meta || loading || merged.current === initial.uid) return;
+    const id = catalogIdentity(book, meta);
+    if (id === book) return;
+    merged.current = initial.uid;
+    setBook((b) => ({
+      ...b,
+      title: id.title,
+      author: id.author,
+      narrator: b.narrator || meta.narrator || "",
+      description: b.description || meta.description || "",
+      year: b.year || meta.year || "",
+      genres: b.genres?.length ? b.genres : meta.genres || [],
+      series: b.series || meta.series || "",
+      publisher: b.publisher || meta.publisher || "",
+      metaSource: b.metaSource || meta.source || "",
+      asin: b.asin || meta.asin,
+      rating: b.rating || meta.rating || 0,
+      ratings: b.ratings || meta.ratings || 0,
+    }));
+  }, [meta, loading, initial.uid]);
+
   // Details you edited by hand (⋯ → Edit title, author, narrator): shown at once.
   useEffect(
     () =>
@@ -152,7 +205,7 @@ export function Book({ book: initial }) {
     [initial.uid],
   );
   const listen = (opts) => {
-    if (isCurrent && !opts) return player.toggle();
+    if (playingThis && !opts) return player.toggle();
     nav.openOverlay("player");
     // The copy you chose to play first (Your copies): that one, exactly.
     const pref = preferredFor(book);
@@ -171,7 +224,8 @@ export function Book({ book: initial }) {
   const canRead = book.kind === "text" && (book.readUrl || cloudEpub || book.ebookUrl || /#ebook$/.test(book.uid));
   // A comic is pictures: no Listen (read aloud) and no questions about its text.
   const comic = isComicBook(book, savedEbooks.get());
-  const prog = allProgress[canRead ? readBook.uid : initial.uid];
+  // The copy that's loaded in the player (another source of this book): its place and time left.
+  const prog = canRead ? allProgress[readBook.uid] : (playingThis && !isCurrent && allProgress[ps.book.uid]) || allProgress[initial.uid];
   const tracks = book.tracks || [];
   const partsOpen = showParts ?? false;
   const pct = prog ? Math.round((prog.percent || 0) * 100) : 0;
@@ -179,9 +233,9 @@ export function Book({ book: initial }) {
   // What Sources search with: a cloud / phone file's tidy title and author (found or picked —
   // "The Selfish Gene Unabridged 2_005" with no author is "The Selfish Gene", Richard Dawkins),
   // so its results aren't all "loose matches".
-  const found = metaNow(book) || metaNow(initial);
+  const found = metaNow(book) || metaNow(initial) || meta;
   const fileNamed = ["tb", "rd", "loc", "addon"].includes(book.source);
-  const srcTitle = searchTitle((found?.fixed || fileNamed) && found?.title ? found.title : book.title);
+  const srcTitle = searchTitle(ident !== book ? ident.title : (found?.fixed || fileNamed) && found?.title ? found.title : book.title);
   const srcAuthor = ((found?.fixed || !book.author) && found?.author ? found.author : book.author || "").split(",")[0].trim();
 
   return (
@@ -216,7 +270,7 @@ export function Book({ book: initial }) {
           {book.source !== "pod" && book.source !== "sum" && <HeroPills book={book} />}
           <h1>{splitTitle(book).main}</h1>
           {splitTitle(book).sub && <p class="book-sub">{splitTitle(book).sub}</p>}
-          <HeroFacts book={book} tracks={tracks} />
+          <HeroFacts book={book} rate={ident} tracks={tracks} />
           {/* Where the title, cover and description came from — with the details, a tap opens the
               book there (was "Details from Audible" at the end of About; user, 28 Nov). */}
           {book.metaSource && (
@@ -297,11 +351,11 @@ export function Book({ book: initial }) {
               <span class="spinner" />
             ) : (
               <Icon
-                name={isCurrent && ps.playing ? "pause" : "play"}
+                name={playingThis && ps.playing ? "pause" : "play"}
                 size={18}
               />
             )}
-            {isCurrent && ps.playing
+            {playingThis && ps.playing
               ? "Pause"
               : pct > 0 && !prog.finished
                 ? prog.total > 0
@@ -446,6 +500,10 @@ export function Book({ book: initial }) {
           />
         )}
       </Description>
+
+      {/* The people (round photos) and the book's details, under About. */}
+      {/* The round-photo people row repeated the names at the top ("By / Read by"; user, 1 Dec): gone. */}
+      {book.source !== "pod" && book.source !== "sum" && <BookInfo book={book} meta={found} facts={facts} tracks={tracks} />}
 
       {/* Files, home server and the summary side by side in one row of tiles (before: three
           different-looking rows between Resume and your place). */}
@@ -673,8 +731,19 @@ export function Book({ book: initial }) {
           onFixed={(f) => setBook((b) => ({ ...b, ...f }))}
           hcStatus={hcStatus}
           setHcStatus={setHcStatus}
+          onTool={(t) => (setMenu(false), setTool(t))}
         />
       )}
+      {tool === "search" && (
+        <div class="sheet-backdrop" onClick={() => setTool(null)}>
+          <div class="sheet" onClick={(e) => e.stopPropagation()}>
+            <div class="sheet-handle" />
+            <SearchSheet book={book} close={() => setTool(null)} />
+          </div>
+        </div>
+      )}
+      {tool === "split" && <SplitSheet book={book} onClose={() => setTool(null)} />}
+      {tool === "combine" && <CombineSheet book={book} onClose={() => setTool(null)} />}
     </div>
   );
 }
@@ -821,7 +890,7 @@ function CopiesCheck({ book }) {
           <div class={"cc-copy" + (chosen ? " on" : "") + (lastUid === c.uid ? " last" : "")}>
             {lastUid === c.uid && <span class="avail-last">Last played</span>}
             <div class="cc-top">
-              <b>{WHERE[c.source] || c.addonName || "Copy"}</b>
+              <b>{WHERE[c.source] || c.addonName || SOURCES[c.source]?.short || SOURCES[c.source]?.name || "Copy"}</b>
               <button class={"cc-radio" + (chosen ? " on" : "")} aria-label="Play this copy first" onClick={() => (setPreferred(book, c), toast(`Play uses ${WHERE[c.source] || "this copy"} for this book`))} />
             </div>
             <small class="cc-meta">{[c.narrator && `Read by ${c.narrator}`, j.len > 0 && hm(j.len), c.format].filter(Boolean).join(" · ") || "Length not known yet"}</small>
@@ -837,7 +906,8 @@ function CopiesCheck({ book }) {
               {TAG[j.tag] && <span class={"cc-tag " + TAG[j.tag][1]}>{TAG[j.tag][0]}</span>}
               {j.otherNarrator && <span class="cc-tag">OTHER NARRATOR</span>}
               {c.partsCheck?.missing?.length > 0 && <span class="cc-tag">PART{c.partsCheck.missing.length > 1 ? "S" : ""} {c.partsCheck.missing.slice(0, 3).join(", ")} MISSING</span>}
-              {chosen && copies.length > 1 && <span class="cc-tag">PLAYS FIRST</span>}
+              {chosen && copies.length > 1 && !cantPlay(c) && <span class="cc-tag">PLAYS FIRST</span>}
+              {cantPlay(c) && <span class="cc-tag bad">CAN'T PLAY · {cantPlay(c).toUpperCase()}</span>}
             </div>
             {note && <small class="cc-note">{note}</small>}
           </div>
@@ -989,8 +1059,8 @@ function HeroPills({ book }) {
   );
 }
 
-function HeroFacts({ book, tracks }) {
-  const { goodreads, audible } = useRatings(book.comic ? null : book);
+function HeroFacts({ book, rate = book, tracks }) {
+  const { goodreads, audible } = useRatings(book.comic ? null : rate);
   // When the lookups don't answer (busy, offline): the book's own catalogue stars (Audible results carry them).
   const own = !goodreads && !audible && book.rating > 0 ? { rating: Number(book.rating), count: Number(book.ratings) || 0 } : null;
   const kind = book.source === "pod" ? "Podcast" : isComicBook(book, savedEbooks.get()) ? (book.direction === "rtl" ? "Manga" : "Comic") : book.kind === "text" ? "Ebook" : "Audiobook";
@@ -1110,8 +1180,23 @@ function GoodreadsCard({ gr, inside = false }) {
 }
 
 /** ⋯ More: the things you need now and then — fix details, Hardcover shelf, web page. */
-function BookMenu({ book, onClose, onFixed, hcStatus, setHcStatus }) {
+/** The search sheet with the Back button closing it. */
+function SearchSheet({ book, close }) {
+  useBackClose(true, close);
+  return <BookSearch book={book} close={close} />;
+}
+
+/** The details table (with where you have the book). */
+function BookInfo({ book, meta, facts, tracks }) {
+  const where = useWhere(book.uid);
+  return <DetailsTable book={book} meta={meta} facts={facts} tracks={tracks} where={where} />;
+}
+
+function BookMenu({ book, onClose, onFixed, hcStatus, setHcStatus, onTool }) {
   useBackClose(true, onClose);
+  const audio = book.kind !== "text" && book.source !== "pod" && book.source !== "sum";
+  const made = madeBook(book.uid);
+  const remake = audio && canRemake(book);
   return (
     <div class="sheet-backdrop" onClick={onClose}>
       <div class="sheet book-menu" onClick={(e) => e.stopPropagation()}>
@@ -1161,6 +1246,35 @@ function BookMenu({ book, onClose, onFixed, hcStatus, setHcStatus }) {
               ))}
             </div>
           </div>
+        )}
+        {audio && (
+          <button class="menu-item" onClick={() => onTool("search")}>
+            <Icon name="search" size={18} /> Search in this book
+          </button>
+        )}
+        {remake && (
+          <button class="menu-item" onClick={() => onTool("combine")}>
+            <Icon name="plus" size={18} /> Combine with other books…
+          </button>
+        )}
+        {remake && (phoneTracks(book) || []).length > 1 && (
+          <button class="menu-item" onClick={() => onTool("split")}>
+            <Icon name="list" size={18} /> Split into books…
+          </button>
+        )}
+        {made && made.how !== "rss" && (
+          <button
+            class="menu-item"
+            onClick={() => {
+              const back = phoneBook(made.from[0]);
+              undoMade(book.uid);
+              toast(made.how === "join" ? "Back to separate books" : "Back to one book");
+              onClose();
+              if (back) nav.replace("book", { book: back });
+            }}
+          >
+            <Icon name="back" size={18} /> {made.how === "join" ? "Undo combine" : "Undo split (back to one book)"}
+          </button>
         )}
         {book.link && (
           <button

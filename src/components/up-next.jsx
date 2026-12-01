@@ -2,17 +2,53 @@
 import { Icon } from './icons.jsx';
 import { Cover } from './common.jsx';
 import { useStore } from '../lib/store.js';
-import { upNext, removeUpNext, moveUpNext, playUpNext, startPlan } from '../lib/upnext.js';
+import { useRef, useState } from 'preact/hooks';
+import { upNext, removeUpNext, moveUpNext, moveUpNextTo, playUpNext, startPlan } from '../lib/upnext.js';
+import { dropIndex } from '../lib/reorder.js';
 import { fmtTime } from '../lib/format.js';
 
 export function UpNextList({ onPlay }) {
   const list = useStore(upNext);
+  // Dragging a book by its handle: { id, from, startY, dy, row } (row = one row's height + gap).
+  const [drag, setDrag] = useState(null);
+  const box = useRef(null);
   if (!list.length)
-    return <p class="muted small pad-s">Nothing lined up. Press and hold a book → Add to Up next, or press and hold a bookmark to queue that passage — it plays when the current book ends.</p>;
+    return <p class="muted small pad-s">Nothing lined up. Press and hold a book → Add to Up next (or Play next), or press and hold a bookmark to queue that passage — it plays when the current book ends.</p>;
+  const to = drag ? dropIndex(drag.from, drag.dy, drag.row, list.length) : -1;
+  const start = (e, x, i) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const li = box.current?.children[i];
+    setDrag({ id: x.id, from: i, startY: e.clientY, dy: 0, row: (li?.offsetHeight || 60) + 6 });
+  };
+  const move = (e) => drag && setDrag({ ...drag, dy: e.clientY - drag.startY });
+  const end = () => {
+    if (!drag) return;
+    if (to !== drag.from) moveUpNextTo(drag.id, to);
+    setDrag(null);
+  };
+  // While dragging: the dragged row follows the finger, the rows it passes make room.
+  const shift = (i) => {
+    if (!drag) return 0;
+    if (i === drag.from) return drag.dy;
+    if (drag.from < i && i <= to) return -drag.row;
+    if (to <= i && i < drag.from) return drag.row;
+    return 0;
+  };
   return (
-    <ol class="upnext-list">
+    <ol class={'upnext-list' + (drag ? ' dragging' : '')} ref={box}>
       {list.map((x, i) => (
-        <li key={x.id}>
+        <li key={x.id} class={drag?.id === x.id ? 'lifted' : ''} style={drag ? { transform: `translateY(${shift(i)}px)` } : undefined}>
+          <button
+            class="icon-btn upnext-grip"
+            aria-label="Drag to move"
+            onPointerDown={(e) => start(e, x, i)}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={() => setDrag(null)}
+          >
+            <Icon name="grip" size={16} />
+          </button>
           <button class="upnext-main" onClick={() => (playUpNext(x), onPlay?.())}>
             <Cover book={x.book} />
             <span>

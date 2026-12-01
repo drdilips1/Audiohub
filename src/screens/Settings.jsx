@@ -3,6 +3,10 @@ import { webSearches } from '../lib/comics.js';
 import { openReaderScreen, openInApp } from '../sources/summaries.js';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { OpdsCard } from '../components/opds-card.jsx';
+import { CloudDrivesCard } from '../components/cloud-drives-card.jsx';
+import * as cd from '../sources/clouddrive.js';
+import * as hn from '../sources/homenzb.js';
+import * as player from '../lib/player.js';
 import { createContext } from 'preact';
 import { nav, useBackClose } from '../lib/nav.js';
 import { GROUPS, groupOf, soloGroup } from '../lib/settingsgroups.js';
@@ -36,11 +40,17 @@ import { APP_VERSION } from '../components/update.jsx';
 import { ReportCard, SupportLinks } from '../components/report.jsx';
 import { PROVIDERS, clearMetaCache } from '../lib/meta.js';
 import { AccountCard, NameRow, VoicesCard, DownloadsCard, FindOrderCard } from './settings-extra.jsx';
+import { storageReport } from '../lib/storage-trim.js';
 import { UpdateCard, updateAvailable } from '../components/update.jsx';
 import * as qb from '../sources/qbit.js';
 import { QbitListActions } from '../components/qbit-actions.jsx';
 import { TrackerCard } from './Tracker.jsx';
+import { nativeExtras } from '../lib/engine.js';
+import { LOCK_BUTTONS, LOCK_DEFAULT, toggleLock } from '../lib/lockbuttons.js';
 import { pickTorrentFile } from '../lib/torrentfile.js';
+import { haptic, hasLevels, HAPTIC_LEVELS, platform } from '../lib/haptics.js';
+import { RIBBON } from '../lib/quotewidget.js';
+import { HL_COLORS } from '../lib/highlights.js';
 
 // Which sections are open; kept while the app runs so going back to Settings keeps them.
 const openSections = new Set();
@@ -182,7 +192,169 @@ function UsenetCard() {
           {busy === 'ix' ? <span class="spinner" /> : <Icon name="plus" size={16} />} Add indexer
         </button>
       </form>
-      <p class="muted small">Indexer results are sent to TorBox's Usenet downloader (connect TorBox above), then play like any TorBox book.</p>
+      <p class="muted small">Indexer results are sent to TorBox's Usenet downloader (connect TorBox above), then play like any TorBox book — or home, below.</p>
+      <HomeNzbCard />
+    </>
+  );
+}
+
+// Names for the biggest things kept in web storage (the rest by their own key).
+const STORE_NAMES = { cloudDrives: 'Cloud folders and home shares', metaCache: 'Book details cache', podcastFeeds: 'Podcast feeds', playHistory: 'Play history', progress: 'Listening progress', library: 'Your library', rowCache: 'Home rows', squareCovers: 'Cover lookups', coverFrames2: 'Cover shapes', madeBooks: 'Combined / feed books', ratingsCache: 'Ratings cache', transcriptCache: 'Live text cache', xray: 'Story helper', aiCache: 'AI answers', bookmarks: 'Bookmarks', highlights: 'Highlights' };
+/** Settings → Data: what fills this phone's web storage (about 5 MB), biggest first (1 Dec). */
+function StorageUse() {
+  const [list] = useState(() => storageReport());
+  const total = list.reduce((a, x) => a + x.size, 0);
+  const LIMIT = 5_000_000;
+  const mb = (n) => (n < 1e5 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(n / 1e6).toFixed(1)} MB`);
+  const top = list.slice(0, 5);
+  const rest = total - top.reduce((a, x) => a + x.size, 0);
+  const full = total > LIMIT * 0.85;
+  return (
+    <div class="store-use">
+      <b>Space used on this phone</b>
+      <div class={'home-prog' + (full ? ' warn' : '')}>
+        <i style={{ width: `${Math.min(100, (total / LIMIT) * 100)}%` }} />
+      </div>
+      <small class="muted">
+        {mb(total)} of about 5 MB{full ? ' — nearly full, so caches get cleared (this slows Home)' : ''}
+      </small>
+      {top.map((x) => (
+        <div class="store-k">
+          <span>{STORE_NAMES[x.key] || x.key}</span>
+          <em>{mb(x.size)}</em>
+        </div>
+      ))}
+      {rest > 0 && (
+        <div class="store-k">
+          <span>Everything else</span>
+          <em>{mb(rest)}</em>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Usenet → your own SABnzbd / NZBGet; finished books show up in a home share you pick (Batch 7). */
+function HomeNzbCard() {
+  const c = useStore(hn.homeNzb);
+  const sent = useStore(hn.homeSent).items || [];
+  const d = useStore(cd.drives);
+  const [form, setForm] = useState(null);
+  const [busy, setBusy] = useState('');
+  useEffect(() => {
+    hn.refreshHome().catch(() => {});
+    hn.watchHome(toast);
+  }, []);
+  const places = [...(d.smbs || []).map((x) => ({ k: 'smb:' + x.id, name: `${x.name} (home share)` })), ...(d.webdavs || []).map((x) => ({ k: 'wd:' + x.id, name: `${x.name} (WebDAV)` }))];
+  const f = form || c;
+  const set = (patch) => setForm({ ...f, ...patch });
+  const play = async (item) => {
+    setBusy(item.id);
+    try {
+      const b = await hn.bookFor(item);
+      if (!b) throw new Error('Not found in that place yet — scan it in Cloud storage');
+      const { getDetails } = await import('../sources/index.js');
+      nav.openOverlay('player');
+      player.playBook(await getDetails(b), { exact: true });
+    } catch (e) {
+      toast(e.message);
+    }
+    setBusy('');
+  };
+  const STATE = { queued: 'Waiting', downloading: 'Downloading', working: 'Unpacking', done: 'Done', failed: 'Failed' };
+  return (
+    <>
+      <b class="set-sub">Home downloader (SABnzbd / NZBGet)</b>
+      <form
+        class="set-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const next = { ...f, url: f.url.trim(), lanUrl: f.lanUrl.trim(), apikey: (f.apikey || '').trim(), user: (f.user || '').trim(), category: (f.category || '').trim() };
+          const prev = hn.homeNzb.get();
+          hn.homeNzb.set(next);
+          setBusy('test');
+          try {
+            toast(`${await hn.testHome()} — connected`);
+            setForm(null);
+          } catch (err) {
+            hn.homeNzb.set(prev);
+            toast(err.message);
+          }
+          setBusy('');
+        }}
+      >
+        <div class="chips">
+          {Object.entries(hn.KINDS).map(([k, name]) => (
+            <button type="button" class={'pill small' + (f.kind === k ? ' active' : '')} onClick={() => set({ kind: k })}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <input value={f.lanUrl} placeholder={`Address on home Wi-Fi (e.g. http://192.168.1.20:${f.kind === 'nzbget' ? 6789 : 8080})`} inputMode="url" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => set({ lanUrl: e.currentTarget.value })} />
+        <input value={f.url} placeholder="Address away from home (Tailscale), optional" inputMode="url" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => set({ url: e.currentTarget.value })} />
+        {f.kind === 'nzbget' ? (
+          <>
+            <input value={f.user} placeholder="ControlUsername" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => set({ user: e.currentTarget.value })} />
+            <input type="password" value={f.pass} placeholder="ControlPassword (kept on this phone)" onInput={(e) => set({ pass: e.currentTarget.value })} />
+          </>
+        ) : (
+          <input type="password" value={f.apikey} placeholder="API key (Config → General; kept on this phone)" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => set({ apikey: e.currentTarget.value })} />
+        )}
+        <input value={f.category} placeholder="Category (e.g. audiobooks)" autocapitalize="off" autocorrect="off" spellcheck={false} onInput={(e) => set({ category: e.currentTarget.value })} />
+        <label class="muted small">Finished books show up in</label>
+        <select value={f.dest} onChange={(e) => set({ dest: e.currentTarget.value })}>
+          <option value="">Nowhere here (Audiobookshelf picks them up)</option>
+          {places.map((p) => (
+            <option value={p.k}>{p.name}</option>
+          ))}
+        </select>
+        {!places.length && <p class="muted small">Add the share your downloader saves into under Cloud storage (Home shares), then tick its finished folder.</p>}
+        <div class="btn-row">
+          {hn.homeOn() && (
+            <button type="button" class="btn ghost" onClick={() => confirm(`Remove ${hn.homeName()}?`) && (hn.homeNzb.set({ kind: 'sab', url: '', lanUrl: '', apikey: '', user: '', pass: '', category: 'audiobooks', dest: '' }), setForm(null))}>
+              Remove
+            </button>
+          )}
+          <button class="btn primary" disabled={busy === 'test' || !(f.lanUrl.trim() || f.url.trim()) || (f.kind === 'nzbget' ? !(f.user || '').trim() : !(f.apikey || '').trim())}>
+            {busy === 'test' ? <span class="spinner" /> : 'Save and test'}
+          </button>
+        </div>
+      </form>
+      {sent.length > 0 && (
+        <>
+          <b class="set-sub">Sent home</b>
+          {sent.slice(0, 10).map((x) => (
+            <div class="set-row">
+              <div>
+                <b>{x.title}</b>
+                <small>
+                  {STATE[x.state] || x.state}
+                  {x.state === 'downloading' && x.sizeMB ? ` · ${Math.round(x.sizeMB - x.leftMB)} MB of ${Math.round(x.sizeMB)} MB` : ''}
+                  {x.note ? ` · ${x.note}` : ''}
+                </small>
+                {x.state === 'downloading' && (
+                  <div class="home-prog">
+                    <i style={{ width: `${Math.min(100, x.pct || 0)}%` }} />
+                  </div>
+                )}
+              </div>
+              {x.state === 'done' && c.dest && (
+                <button class="pill small active" disabled={!!busy} onClick={() => play(x)}>
+                  {busy === x.id ? <span class="spinner small" /> : <Icon name="play" size={14} />} Play
+                </button>
+              )}
+              {x.state === 'failed' && (
+                <button class="pill small" disabled={!!busy} onClick={() => hn.sendHome(x.nzb, x.title).then(() => toast('Sent again'), (e) => toast(e.message))}>
+                  Retry
+                </button>
+              )}
+            </div>
+          ))}
+          <button class="link-btn" onClick={() => hn.homeSent.set({ items: sent.filter((x) => x.state !== 'done' && x.state !== 'failed') })}>
+            Clear finished
+          </button>
+        </>
+      )}
     </>
   );
 }
@@ -903,6 +1075,47 @@ function AiKey({ p, saved }) {
       </div>
       {state && state !== 'ok' && <p class="err small">{state}</p>}
     </div>
+  );
+}
+
+/** Settings → Appearance → Quote widget (the home-screen "Quote of the day"). */
+function QuoteWidgetRows({ st }) {
+  const from = st.qwFrom || 'all';
+  return (
+    <>
+      <div class="set-row column">
+        <div>
+          <b>Quote widget</b>
+          <small>
+            {platform === 'ios'
+              ? 'A quote from your highlights on your home screen: touch and hold the home screen → + → Audiohub → Quote of the day.'
+              : 'A quote from your highlights on your home screen: touch and hold the home screen → Widgets → Audiohub → Quote of the day (wide or small).'}
+          </small>
+        </div>
+      </div>
+      {platform === 'android' && <Stepper label="See-through" value={st.qwAlpha ?? 5} options={[0, 5, 15, 30, 50]} fmt={(v) => v + '%'} onChange={(v) => settings.patch({ qwAlpha: v })} />}
+      <Stepper label="Text size" value={st.qwSize || 'm'} options={['s', 'm', 'l']} fmt={(v) => ({ s: 'Small', m: 'Medium', l: 'Large' })[v]} onChange={(v) => settings.patch({ qwSize: v })} />
+      <div class="set-row">
+        <b>Quotes from</b>
+        <div class="chips">
+          <button class={'pill small' + (from === 'all' ? ' active' : '')} onClick={() => settings.patch({ qwFrom: 'all' })}>
+            All
+          </button>
+          {HL_COLORS.map(([c, label]) => (
+            <button class={'pill small' + (from === c ? ' active' : '')} aria-label={`${label} highlights only`} title={`${label} highlights only`} onClick={() => settings.patch({ qwFrom: c })}>
+              <span style={{ display: 'inline-block', width: '14px', height: '14px', borderRadius: '50%', background: RIBBON[c], verticalAlign: 'middle' }} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <Stepper label="New quote" value={st.qwEvery || 'day'} options={['day', '3h', '1h']} fmt={(v) => ({ day: 'Each day', '3h': 'Every 3 hours', '1h': 'Each hour' })[v]} onChange={(v) => settings.patch({ qwEvery: v })} />
+      <Toggle
+        label="Share and Another quote buttons"
+        hint={platform === 'ios' ? 'On the medium widget (Another quote needs iOS 17)' : 'On the wide widget'}
+        on={st.qwButtons !== false}
+        onChange={(v) => settings.patch({ qwButtons: v })}
+      />
+    </>
   );
 }
 
@@ -1711,6 +1924,9 @@ export function Settings() {
       <Section icon="server" title="Audiobookshelf" keys="server files library abs sign in">
         <AbsCard />
       </Section>
+      <Section icon="cloud" title="Cloud storage" keys="cloud storage webdav dropbox nextcloud owncloud synology pcloud koofr box drive smb samba nas share home shared folder qnap windows">
+        <CloudDrivesCard />
+      </Section>
       <Section icon="library" title="OPDS catalogs" keys="opds calibre calibre-web kavita komga cops ebook server catalog library">
         <OpdsCard />
       </Section>
@@ -1746,7 +1962,7 @@ export function Settings() {
       ))}
       <PreferredDebrid />
       {!STORE && (
-        <Section icon="cloud" title="Usenet (Easynews, indexers)" keys="usenet easynews newznab nzb nzbgeek ninja ninjacentral treasure maps indexer german">
+        <Section icon="cloud" title="Usenet (Easynews, indexers)" keys="usenet easynews newznab nzb nzbgeek ninja ninjacentral treasure maps indexer german sabnzbd nzbget home downloader">
           <UsenetCard />
         </Section>
       )}
@@ -1780,7 +1996,7 @@ export function Settings() {
       <Section icon="download" title="Storage" keys="storage space size room clear cache gb mb full phone">
         <StorageCard />
       </Section>
-      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain">
+      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote">
         <div class="set-row column">
           <div>
             <b>Mode</b>
@@ -1881,13 +2097,50 @@ export function Settings() {
         {st.nightMode !== false && (
           <Stepper label="Night ends" value={st.nightTo ?? 6} options={[5, 6, 7, 8]} fmt={(v) => `${v} am`} onChange={(v) => settings.patch({ nightTo: v })} />
         )}
+        <Toggle
+          label="Taps you can feel"
+          hint={`A small tap on play / pause, skips, bookmarks and long-press menus${hasLevels ? '' : ' (iPhone uses its own tap strength)'}`}
+          on={st.haptics !== false}
+          onChange={(v) => (settings.patch({ haptics: v }), v && haptic(st.hapticLevel ?? 1))}
+        />
+        {st.haptics !== false && hasLevels && (
+          <Stepper label="Tap strength" value={st.hapticLevel ?? 1} options={[0, 1, 2, 3]} fmt={(v) => HAPTIC_LEVELS[v][0]} onChange={(v) => (settings.patch({ hapticLevel: v }), haptic(v))} />
+        )}
+        {(platform === 'android' || platform === 'ios') && <QuoteWidgetRows st={st} />}
       </Section>
 
-      <Section icon="headphones" title="Playback" keys="skip speed sleep timer silence boost car">
-        <Stepper label="Skip back" value={st.skipBack} options={[5, 10, 15, 30]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipBack: v })} />
+      <Section icon="headphones" title="Playback" keys="skip speed sleep timer silence boost car pause rewind">
+        <Stepper label="Skip back" value={st.skipBack} options={[5, 10, 15, 30, 60]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipBack: v })} />
         <Stepper label="Skip forward" value={st.skipForward} options={[10, 15, 30, 45, 60]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipForward: v })} />
         <Toggle label="Scenes: find the exact spot" hint="After jumping to a scene you asked for, the app listens to a few seconds with live text and moves to the scene's own sentence (about 15 seconds more). Off: it stays at its first estimate." on={st.sceneCorrect !== false} onChange={(v) => settings.patch({ sceneCorrect: v })} />
-        <Toggle label="Back a little when you carry on" hint="5 seconds after a call or a notification paused the book, 30 seconds after a pause of a couple of hours or more — so you don't lose the thread" on={st.resumeRewind !== false} onChange={(v) => settings.patch({ resumeRewind: v })} />
+        <Toggle label="Back a little when you carry on" hint="So you don't lose the thread: how far back it starts after a short pause, a longer one and a day or more" on={st.resumeRewind !== false} onChange={(v) => settings.patch({ resumeRewind: v })} />
+        {st.resumeRewind !== false && (
+          <>
+            <Stepper label="Paused under 5 min" value={st.rewindShort ?? 5} options={[0, 3, 5, 10]} fmt={(v) => (v ? v + 's' : 'none')} onChange={(v) => settings.patch({ rewindShort: v, rewindDay: st.rewindDay ?? 15, rewindLong: st.rewindLong ?? 60 })} />
+            <Stepper label="Under a day" value={st.rewindDay ?? 15} options={[0, 10, 15, 30]} fmt={(v) => (v ? v + 's' : 'none')} onChange={(v) => settings.patch({ rewindShort: st.rewindShort ?? 5, rewindDay: v, rewindLong: st.rewindLong ?? 60 })} />
+            <Stepper label="A day or more" value={st.rewindLong ?? 60} options={[0, 30, 60, 120]} fmt={(v) => (!v ? 'none' : v >= 60 ? v / 60 + ' min' : v + 's')} onChange={(v) => settings.patch({ rewindShort: st.rewindShort ?? 5, rewindDay: st.rewindDay ?? 15, rewindLong: v })} />
+          </>
+        )}
+        <Toggle label="Start at a pause in speech" hint="Android: after a pause (and the rewind you set), steps back to the narrator's last breath, so it never starts mid-word" on={st.startAtPause !== false} onChange={(v) => settings.patch({ startAtPause: v })} />
+        {nativeExtras && (
+          <div class="set-row lock-pick">
+            <div>
+              <b>Lock-screen buttons</b>
+              <small>Up to 3 next to back · play · forward, on the lock screen, the notification and in the car. Ask opens Driving mode over the lock screen.</small>
+              <div class="chips">
+                {LOCK_BUTTONS.map(([id, label]) => {
+                  const cur = Array.isArray(st.lockButtons) ? st.lockButtons : LOCK_DEFAULT;
+                  return (
+                    <button class={'pill small' + (cur.includes(id) ? ' active' : '')} aria-pressed={cur.includes(id)} onClick={() => settings.patch({ lockButtons: toggleLock(cur, id) })}>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+        <Toggle label="Shake to restart the sleep timer" hint="Android: while the sleep timer runs, or up to 2 minutes after it paused the book, a firm shake starts it again" on={st.shakeSleep !== false} onChange={(v) => settings.patch({ shakeSleep: v })} />
         <Toggle label="Skip credits" hint="Opening and end credits and the publisher's intro are skipped when their chapter starts (going back to one on purpose plays it)" on={st.skipCredits !== false} onChange={(v) => settings.patch({ skipCredits: v })} />
         <Toggle label="Play Up next by itself" hint="When a book ends, the next one in Up next starts (press and hold a book → Add to Up next)" on={st.upNextAuto !== false} onChange={(v) => settings.patch({ upNextAuto: v })} />
       </Section>
@@ -1915,6 +2168,7 @@ export function Settings() {
 
       <Section icon="database" title="Data">
         <BackupRow />
+        <StorageUse />
         <div class="set-row">
           <b>Network cache</b>
           <button

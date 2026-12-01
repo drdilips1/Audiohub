@@ -153,7 +153,9 @@ export function summarize(book) {
   // The first chapter / file name: the real title when a server's title is wrong ("Richard
   // Dawkin" for The Selfish Gene) — kept so another copy can be found while the server is down.
   const part0 = String(book.chaptersMeta?.[0]?.title || book.tracks?.[0]?.title || book.part0 || '').slice(0, 120);
-  return { uid, source, kind, title, author, cover, year, duration, ...direct, ...(part0 ? { part0 } : {}) };
+  // A podcast episode: its feed and audio link, so Continue can play it again (issue #15).
+  const pod = source === 'pod' ? { ...(book.feedUrl ? { feedUrl: book.feedUrl } : {}), ...(book.tracks?.[0]?.url || book.epUrl ? { epUrl: book.tracks?.[0]?.url || book.epUrl } : {}) } : {};
+  return { uid, source, kind, title, author, cover, year, duration, ...direct, ...pod, ...(part0 ? { part0 } : {}) };
 }
 
 export function toggleLibrary(book) {

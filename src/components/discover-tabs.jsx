@@ -308,9 +308,12 @@ const FAV_GENRES = [
   ['🕉', 'Spirituality', 'Spirituality & Consciousness'],
 ];
 const genrePick = persisted('discGenre', 'Psychology & Human Behavior');
+// How a genre's books are ordered: top rated (stars steadied by how many rated) or best match.
+const genreOrder = persisted('discGenreOrder', 'rated');
 /** Genres: your favourites first, then every genre, as one row of chips — the books right under. */
 function Genres() {
   const want = useStore(genrePick);
+  const order = useStore(genreOrder);
   const favs = FAV_GENRES.map(([icon, label, name]) => ({ icon, label, g: GENRES.find((x) => x.name === name) })).filter((x) => x.g);
   const rest = GENRES.filter((g) => !favs.some((f) => f.g.name === g.name)).map((g) => ({ icon: '', label: g.name.replace(/\u2011/g, '-'), g }));
   const all = [...favs, ...rest];
@@ -335,12 +338,19 @@ function Genres() {
         ))}
       </div>
       <p class="d-hint">
-        Best match first ·{' '}
+        <button class={'link-btn' + (order === 'rated' ? ' on' : '')} onClick={() => genreOrder.set('rated')}>
+          Top rated
+        </button>
+        {' · '}
+        <button class={'link-btn' + (order === 'match' ? ' on' : '')} onClick={() => genreOrder.set('match')}>
+          Best match
+        </button>
+        {' · '}
         <button class="link-btn" onClick={() => nav.push('browse', { genre: cur.g })}>
           everything in {cur.label} →
         </button>
       </p>
-      {!items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <Grid items={tagged(items)} /> : <p class="muted">Nothing here right now — try another genre.</p>}
+      {!items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <Grid items={tagged(order === 'rated' ? [...items].sort(byRating) : items)} /> : <p class="muted">Nothing here right now — try another genre.</p>}
     </section>
   );
 }

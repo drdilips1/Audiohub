@@ -6,7 +6,7 @@ import { STORE } from './edition.js';
 
 export const GROUPS = [
   { id: 'account', hue: '#5b7cfa', icon: 'user', title: 'Account & sync', sections: ['Account & sync', 'Web app'] },
-  { id: 'books', hue: '#14b8a6', icon: 'library', title: 'Your books', band: 'Where your books are', sections: ['Your files on this phone', 'Audiobookshelf', 'OPDS catalogs', 'Home server (qBittorrent)', 'Tracker', 'Torrent app'] },
+  { id: 'books', hue: '#14b8a6', icon: 'library', title: 'Your books', band: 'Where your books are', sections: ['Your files on this phone', 'Audiobookshelf', 'Cloud storage', 'OPDS catalogs', 'Home server (qBittorrent)', 'Tracker', 'Torrent app'] },
   { id: 'cloud', hue: '#3b82f6', icon: 'cloud', title: STORE ? 'Your cloud services' : 'Cloud & Usenet', band: 'Where your books are', sections: ['Default debrid', 'Default cloud service', 'TorBox', 'Real-Debrid', '*debrid', 'Usenet (Easynews, indexers)'] },
   { id: 'finding', hue: '#8b5cf6', icon: 'search', title: 'Finding books', band: 'Where your books are', sections: ['Finding your books', 'Addons', 'Sources', 'Metadata providers'] },
   { id: 'playback', hue: '#ec4899', icon: 'headphones', title: 'Playback', band: 'The app', sections: ['Playback'] },

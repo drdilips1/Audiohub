@@ -1,10 +1,11 @@
 // This book's notes, inside the reader and the player: ebook highlights (with your notes)
 // and audiobook bookmarks / transcript quotes — including those made in the other form
 // of the same book (its audiobook while reading, its ebook while listening).
+import { useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { toast } from './common.jsx';
 import { bookmarks, highlights, useStore } from '../lib/store.js';
-import { forWork, removeHighlight, updateHighlight } from '../lib/highlights.js';
+import { forWork, removeHighlight, updateHighlight, HL_COLORS, colorOf } from '../lib/highlights.js';
 import { sameWork } from '../lib/works.js';
 import { nav } from '../lib/nav.js';
 import { shareQuote } from '../lib/quoteshare.js';
@@ -18,16 +19,36 @@ function shareHighlight(h) {
     .catch((e) => toast(e.message));
 }
 
+/** All / one colour: only the colours in `list` (none when there's just one colour). */
+export function ColorFilter({ list, on, set }) {
+  const used = HL_COLORS.filter(([c]) => list.some((h) => colorOf(h) === c));
+  if (used.length < 2 && !on) return null;
+  return (
+    <div class="hl-filter" role="group" aria-label="Show colour">
+      <button class={'pill small' + (!on ? ' active' : '')} onClick={() => set('')}>
+        All
+      </button>
+      {used.map(([c, name]) => (
+        <button class={`pill small hl-chip c-${c}` + (on === c ? ' active' : '')} aria-pressed={on === c} onClick={() => set(on === c ? '' : c)}>
+          <i /> {name} <span class="lib-count">{list.filter((h) => colorOf(h) === c).length}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Ebook highlights of this book (any copy). `onOpen(h)` goes to one; else opens the reader there. */
 export function HighlightCards({ book, onOpen, title }) {
   useStore(highlights);
-  const list = forWork(book, sameWork).sort((a, b) => (a.home === b.home ? a.parts[0].a - b.parts[0].a : a.elsewhere ? 1 : -1));
-  if (!list.length) return null;
+  const [color, setColor] = useState('');
+  const every = forWork(book, sameWork).sort((a, b) => (a.home === b.home ? a.parts[0].a - b.parts[0].a : a.elsewhere ? 1 : -1));
+  if (!every.length) return null;
+  const list = color ? every.filter((h) => colorOf(h) === color) : every;
   const open = (h) => (onOpen ? onOpen(h) : nav.push('reader', { book: h.book, at: h.parts[0].a }));
   const cards = list.map((h) => {
     const uid = h.home || h.book?.uid || book.uid;
     return (
-      <div class="note-card">
+      <div class={`note-card hl-edge c-${colorOf(h)}`}>
         <button class="note-quote" onClick={() => open(h)}>
           “{short(h.text, 400)}”
         </button>
@@ -59,6 +80,7 @@ export function HighlightCards({ book, onOpen, title }) {
   return (
     <>
       {title && <h4 class="section-label">{title}</h4>}
+      <ColorFilter list={every} on={color} set={setColor} />
       {cards}
     </>
   );

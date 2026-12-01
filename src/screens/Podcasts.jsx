@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from '../components/icons.jsx';
 import { toast, Empty, TopBar, AskButton } from '../components/common.jsx';
+import { longPress } from '../components/book-actions.jsx';
+import { useBackClose } from '../lib/nav.js';
+import { getDetails } from '../sources/index.js';
 import { useStore, progress, useStoreKey, useSelect, persisted } from '../lib/store.js';
 import { nav } from '../lib/nav.js';
 import { fmtDuration } from '../lib/format.js';
@@ -36,15 +39,37 @@ function passes(ep, f, dls, prog = progress.get()) {
   if (f === 'unplayed') return !pod.isPlayed(ep);
   return true;
 }
-function EpisodeFilters({ value, onChange, extra = [] }) {
+/** One "Filter & Sort" pill ("Unplayed · Newest"); tap it for the choices. */
+function FilterSort({ value, onChange, oldest, onOrder, base = 'All' }) {
+  const [open, setOpen] = useState(false);
+  const label = value === 'all' ? base : FILTERS.find(([k]) => k === value)?.[1];
   return (
-    <div class="chips ep-filters">
-      {[...extra, ...FILTERS].map(([k, label]) => (
-        <button class={'pill small' + (value === k ? ' active' : '')} onClick={() => onChange(k)}>
-          {label}
-        </button>
-      ))}
-    </div>
+    <>
+      <button class={'pill small pod-fs' + (open ? ' active' : '')} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="sliders" size={14} /> {label} · {oldest ? 'Oldest' : 'Newest'}
+      </button>
+      {open && (
+        <div class="pod-fs-panel">
+          <div class="chips ep-filters">
+            {FILTERS.map(([k, l]) => (
+              <button class={'pill small' + (value === k ? ' active' : '')} onClick={() => onChange(k)}>
+                {k === 'all' ? base : l}
+              </button>
+            ))}
+          </div>
+          <div class="chips ep-filters">
+            {[
+              [false, 'Newest first'],
+              [true, 'Oldest first'],
+            ].map(([o, l]) => (
+              <button class={'pill small' + (!!oldest === o ? ' active' : '')} onClick={() => onOrder(o)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -111,14 +136,13 @@ export function playEpisode(ep, podcast) {
   player.playBook(pod.asBook(ep, podcast));
 }
 
-/** One episode: play, queue, download, mark played, show notes. */
+/** One episode: tap plays one you've started (else opens its menu); Up next, Download and ⋯ on the row; hold for the menu too. */
 export function EpisodeRow({ ep, podcast, showShow = false }) {
   const p = useStore(pod.podcasts);
   const prog = useStoreKey(progress, ep.uid);
   const dl = useStore(downloads)[ep.uid];
   const ps = usePlayer();
-  const [open, setOpen] = useState(false);
-  const vote = useStore(pod.episodeVotes)[ep.uid];
+  const [menu, setMenu] = useState(false);
   const played = !!p.played[ep.uid] || !!prog?.finished;
   const queued = p.queue.some((q) => q.uid === ep.uid);
   const current = ps.book?.uid === ep.uid;
@@ -127,13 +151,37 @@ export function EpisodeRow({ ep, podcast, showShow = false }) {
   const art = ep.image || ep.podcast?.cover || podcast?.cover;
   const showName = ep.podcast?.title || ep.show || podcast?.title || '';
   const meta = [showShow && showName, ep.duration ? (left > 60 ? `${fmtDuration(left)} left` : fmtDuration(ep.duration)) : '', ago(ep.date), dl?.status === 'done' ? 'Downloaded' : dl?.status === 'downloading' ? 'Downloading…' : ''].filter(Boolean);
+  const hold = longPress(() => ep, () => setMenu(true));
+  const tap = () => (current ? nav.openOverlay('player') : pct > 0 ? playEpisode(ep, podcast) : setMenu(true));
   return (
     <div class={'ep ep2' + (played ? ' played' : '') + (current ? ' current' : '')}>
-      <div class="ep-main" onClick={() => setOpen(!open)}>
+      <div class="ep-main" {...hold} onClick={tap}>
         {art ? <Thumb class="ep-art" src={art} size={120} /> : <div class="ep-art ep-art-ph">{showName[0] || '♪'}</div>}
         <div class="ep-text">
           <b>{ep.title}</b>
           <small>{meta.join(' · ')}</small>
+          <div class="ep-tools" onClick={(e) => e.stopPropagation()}>
+            <button class={'icon-btn' + (queued ? ' on' : '')} aria-label={queued ? 'In Up next — take it off' : 'Add to Up next'} onClick={() => (queued ? (pod.dequeue(ep.uid), toast('Taken off Up next')) : (pod.enqueue(ep, podcast || ep.podcast), toast('Added to Up next')))}>
+              <Icon name={queued ? 'check' : 'list'} size={19} />
+            </button>
+            {canDownload && (
+              <button
+                class={'icon-btn' + (dl?.status === 'done' ? ' on' : '')}
+                aria-label={dl?.status === 'done' ? 'Downloaded' : 'Download'}
+                disabled={dl?.status === 'downloading' || dl?.status === 'done'}
+                onClick={() =>
+                  downloadBook(pod.asBook(ep, podcast || ep.podcast))
+                    .then(() => toast('Episode downloaded'))
+                    .catch((e) => toast(e.message))
+                }
+              >
+                {dl?.status === 'downloading' ? <span class="spinner small" /> : <Icon name={dl?.status === 'done' ? 'check' : 'download'} size={19} />}
+              </button>
+            )}
+            <button class="icon-btn" aria-label="More" onClick={() => setMenu(true)}>
+              <Icon name="dots" size={19} />
+            </button>
+          </div>
         </div>
         <button
           class={'ep-ring' + (played ? ' done' : '')}
@@ -147,48 +195,179 @@ export function EpisodeRow({ ep, podcast, showShow = false }) {
           </svg>
         </button>
       </div>
-      {open && (
-        <div class="ep-actions ep2-actions">
-          <button class={'pill small' + (queued ? ' active' : '')} onClick={() => (queued ? pod.dequeue(ep.uid) : (pod.enqueue(ep, podcast || ep.podcast), toast('Added to Up next')))}>
-            <Icon name={queued ? 'check' : 'list'} size={14} /> {queued ? 'In Up next' : 'Up next'}
-          </button>
-          {canDownload && dl?.status !== 'done' && (
-            <button
-              class="pill small"
-              disabled={dl?.status === 'downloading'}
-              onClick={() =>
-                downloadBook(pod.asBook(ep, podcast || ep.podcast))
-                  .then(() => toast('Episode downloaded'))
-                  .catch((e) => toast(e.message))
-              }
-            >
-              <Icon name="download" size={14} /> Download
-            </button>
-          )}
-          <button class="pill small" onClick={() => pod.markPlayed(ep, !played)}>
-            <Icon name="check" size={14} /> {played ? 'Mark unplayed' : 'Mark played'}
-          </button>
+      {menu && <EpisodeMenu ep={ep} podcast={podcast} close={() => setMenu(false)} />}
+    </div>
+  );
+}
+
+const showOf = (ep, podcast) => {
+  const sh = podcast || ep.podcast;
+  if (sh?.feedUrl) return sh;
+  return { feedUrl: ep.feedUrl, title: ep.show || sh?.title || '', cover: ep.image || '' };
+};
+
+/** An episode's menu (⋯ or hold): taste, Play next, Mark played, the show, notes, share. */
+function EpisodeMenu({ ep, podcast, close }) {
+  const p = useStore(pod.podcasts);
+  const vote = useStore(pod.episodeVotes)[ep.uid];
+  useStoreKey(progress, ep.uid);
+  const [full, setFull] = useState(false);
+  useBackClose(true, close);
+  const show = showOf(ep, podcast);
+  const played = pod.isPlayed(ep);
+  const subscribed = p.subs.some((x) => x.feedUrl === show.feedUrl);
+  const art = ep.image || show.cover;
+  const act = (fn) => () => (close(), fn());
+  return (
+    <div class="sheet-backdrop" onClick={close}>
+      <div class="sheet book-actions ep-menu" onClick={(e) => e.stopPropagation()}>
+        <div class="sheet-handle" />
+        <div class="ba-book">
+          {art ? <Thumb class="ep-art" src={art} size={120} /> : <div class="ep-art ep-art-ph">♪</div>}
+          <span>
+            <b>{ep.title}</b>
+            {show.feedUrl && (
+              <button class="ep-menu-show" onClick={act(() => nav.push('podcast', { show }))}>
+                {show.title || 'The show'} ›
+              </button>
+            )}
+          </span>
         </div>
-      )}
-      {open && (
-        <div class="ep-votes">
+        <div class="ba-taste">
           <button class={'pill small' + (vote === 1 ? ' active' : '')} onClick={() => pod.voteEpisode(ep, 1)}>
-            👍 Liked it
+            Liked it
           </button>
           <button class={'pill small' + (vote === -1 ? ' active' : '')} onClick={() => pod.voteEpisode(ep, -1)}>
-            👎 Not for me
-          </button>
-          <button class={'pill small' + (vote === 'no' ? ' active' : '')} onClick={() => (pod.voteEpisode(ep, 'no'), vote !== 'no' && toast('Hidden from new episodes'))}>
-            Not interested
+            Not for me
           </button>
         </div>
-      )}
-      {open && ep.notes && <p class="ep-notes">{ep.notes}</p>}
+        <button class="menu-item" onClick={act(() => (pod.enqueue(ep, show, { next: true }), toast('Plays next')))}>
+          <Icon name="next" size={18} /> Play next
+        </button>
+        <button class="menu-item" onClick={act(() => (pod.markPlayed(ep, !played), toast(played ? 'Marked unplayed' : 'Marked played')))}>
+          <Icon name="check" size={18} /> {played ? 'Mark unplayed' : 'Mark played'}
+        </button>
+        {show.feedUrl && (
+          <button class="menu-item" onClick={act(() => nav.push('podcast', { show }))}>
+            <Icon name="podcast" size={18} /> Go to show
+          </button>
+        )}
+        {ep.notes && (
+          <button class="menu-item" onClick={() => setFull(!full)}>
+            <Icon name="text" size={18} /> {full ? 'Shorter notes' : 'Show notes'}
+          </button>
+        )}
+        <button class="menu-item" onClick={() => pod.shareEpisode(ep, show).then((r) => r === 'copied' && toast('Link copied'))}>
+          <Icon name="external" size={18} /> Share episode
+        </button>
+        <button class="menu-item" onClick={act(() => (pod.voteEpisode(ep, 'no'), vote !== 'no' && toast('Hidden from new episodes')))}>
+          <Icon name="close" size={18} /> {vote === 'no' ? 'Show in new episodes again' : 'Hide this episode'}
+        </button>
+        {subscribed && (
+          <button
+            class="menu-item danger"
+            onClick={act(() => window.confirm(`Stop following ${show.title || 'this show'}?`) && (pod.unsubscribe(show.feedUrl), toast('Unsubscribed')))}
+          >
+            <Icon name="trash" size={18} /> Not interested in this show
+          </button>
+        )}
+        {ep.notes && (
+          <p class="ep-notes ep-menu-notes" onClick={() => setFull(!full)}>
+            {full || ep.notes.length <= 280 ? ep.notes : ep.notes.slice(0, 280) + '…'}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Hold a show's cover: open it, mark all played, its settings, unsubscribe. */
+function ShowMenu({ show, close }) {
+  useBackClose(true, close);
+  const act = (fn) => () => (close(), fn());
+  return (
+    <div class="sheet-backdrop" onClick={close}>
+      <div class="sheet book-actions" onClick={(e) => e.stopPropagation()}>
+        <div class="sheet-handle" />
+        <div class="ba-book">
+          {show.cover ? <Thumb class="ep-art" src={show.cover} size={120} /> : <div class="ep-art ep-art-ph">{show.title?.[0]}</div>}
+          <span>
+            <b>{show.title}</b>
+            {show.author && <small>{show.author}</small>}
+          </span>
+        </div>
+        <button class="menu-item" onClick={act(() => nav.push('podcast', { show }))}>
+          <Icon name="podcast" size={18} /> Open show
+        </button>
+        <button class="menu-item" onClick={act(() => toast(pod.markAllPlayed(show.feedUrl) ? 'All episodes marked played' : 'Open the show once first, then try again'))}>
+          <Icon name="check" size={18} /> Mark all played
+        </button>
+        <button class="menu-item" onClick={act(() => nav.push('podcast', { show, settings: true }))}>
+          <Icon name="settings" size={18} /> Show settings
+        </button>
+        <button class="menu-item danger" onClick={act(() => window.confirm(`Unsubscribe from ${show.title}?`) && (pod.unsubscribe(show.feedUrl), toast('Unsubscribed')))}>
+          <Icon name="trash" size={18} /> Unsubscribe
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A show's cover in "Your shows": tap opens it, hold for its menu. */
+function StripShow({ sh, n }) {
+  const [menu, setMenu] = useState(false);
+  return (
+    <>
+      <button class="pod-strip-show" {...longPress(() => sh, () => setMenu(true))} onClick={() => nav.push('podcast', { show: sh })}>
+        {sh.cover ? <Thumb src={sh.cover} size={180} /> : <div class="show-ph">{sh.title?.[0]}</div>}
+        {n > 0 && <span class="pod-new">{n > 9 ? '9+' : n}</span>}
+        <small>{sh.title}</small>
+      </button>
+      {menu && <ShowMenu show={sh} close={() => setMenu(false)} />}
+    </>
+  );
+}
+
+/** A show you're part-way through: tap plays, the show's name opens the show. */
+function ContinueCard({ x, ep, show }) {
+  const play = () => {
+    if (ep) return playEpisode(ep, ep.podcast);
+    nav.openOverlay('player');
+    player.openAndPlay(x.book, getDetails);
+  };
+  return (
+    <div class="d-card pod-now">
+      <button class="pod-now-art-btn" aria-label={`Play ${x.book.title}`} onClick={play}>
+        {x.book.cover ? <Thumb class="pod-now-art" src={x.book.cover} size={300} /> : <div class="pod-now-art ep-art-ph">♪</div>}
+      </button>
+      <div class="pod-now-m">
+        {show?.feedUrl ? (
+          <button class="pod-now-show" onClick={() => nav.push('podcast', { show })}>
+            Continue · {x.book.author}
+          </button>
+        ) : (
+          <em>Continue · {x.book.author}</em>
+        )}
+        <button class="pod-now-title" onClick={play}>
+          {x.book.title}
+        </button>
+        <div class="pod-now-foot">
+          <div class="d-prog">
+            <i style={{ width: `${Math.round((x.percent || 0) * 100)}%` }} />
+          </div>
+          <span>{x.total ? `${fmtDuration(Math.max(0, x.total - (x.global || x.time || 0)))} left` : ''}</span>
+        </div>
+      </div>
+      <button class="d-play" aria-label="Play" onClick={play}>
+        <Icon name="play" size={18} />
+      </button>
     </div>
   );
 }
 
 const podTab = persisted('podTab', 'listen');
+// New episodes: which ones and in what order (one Filter & Sort pill).
+const podListOpts = persisted('podListOpts', { f: 'all', old: false });
 const PTABS = [
   ['listen', 'Listen'],
   ['shows', 'Shows'],
@@ -205,6 +384,7 @@ export function Podcasts() {
   const [searching, setSearching] = useState(false);
   const [latest, setLatest] = useState(null);
   const [charts, setCharts] = useState(null);
+  const loadCharts = () => pod.top().then(setCharts).catch((e) => setCharts(Object.assign([], { error: e.message })));
   const [busy, setBusy] = useState(false);
   const fileRef = useRef();
 
@@ -223,7 +403,7 @@ export function Podcasts() {
   }, [p.subs.length]);
   useEffect(() => {
     if (p.subs.length) return;
-    pod.top().then(setCharts).catch(() => setCharts([]));
+    loadCharts();
   }, [p.subs.length]);
   // Search: podcast names, or subscribe directly when a feed address is pasted.
   useEffect(() => {
@@ -235,7 +415,7 @@ export function Podcasts() {
       pod
         .search(term)
         .then((r) => alive && setResults(r))
-        .catch(() => alive && setResults([]))
+        .catch((e) => alive && setResults(Object.assign([], { error: e.message })))
         .finally(() => alive && setSearching(false));
     }, 350);
     return () => {
@@ -245,12 +425,15 @@ export function Podcasts() {
   }, [q]);
 
   const isFeed = /^https?:\/\//i.test(q.trim());
-  const [epFilter, setEpFilter] = useState('all');
+  const listOpts = useStore(podListOpts);
+  const epFilter = listOpts.f;
+  const setEpFilter = (f) => podListOpts.set((o) => ({ ...o, f }));
   const dls = useStore(downloads);
   useSelect(progress, progSig);
   const prog = progress.get();
   useStore(pod.episodeVotes);
-  const unplayed = (latest || []).filter((e) => !pod.isPlayed(e) && !pod.isHidden(e) && passes(e, epFilter, dls, prog)).slice(0, 25);
+  const unplayedAll = (latest || []).filter((e) => !pod.isPlayed(e) && !pod.isHidden(e) && passes(e, epFilter, dls, prog));
+  const unplayed = (listOpts.old ? unplayedAll.reverse() : unplayedAll).slice(0, 25);
   const picks = latest ? pod.recommendedEpisodes(latest, prog) : [];
 
   const tab = useStore(podTab);
@@ -261,15 +444,24 @@ export function Podcasts() {
     const k = e.feedUrl || e.podcast?.feedUrl || '';
     if (k) newBy[k] = (newBy[k] || 0) + 1;
   }
-  // The episode you're part-way through.
-  const nowEp = (() => {
+  // Episodes you're part-way through: one card per show, the one you played last.
+  const going = (() => {
+    const seen = new Set();
+    const out = [];
     const cur = Object.entries(prog)
-      .filter(([, x]) => x?.book?.source === 'pod' && !x.finished && (x.time || x.global || 0) > 30)
-      .sort((x, y) => (y[1].updatedAt || 0) - (x[1].updatedAt || 0))[0];
-    if (!cur) return null;
-    const [uid, x] = cur;
-    const ep = (latest || []).find((e) => e.uid === uid) || p.queue.find((e) => e.uid === uid);
-    return { uid, x, ep };
+      .filter(([, x]) => x?.book?.source === 'pod' && !x.finished && !x.hidden && (x.time || x.global || 0) > 30)
+      .sort((x, y) => (y[1].updatedAt || 0) - (x[1].updatedAt || 0));
+    for (const [uid, x] of cur) {
+      const ep = (latest || []).find((e) => e.uid === uid) || pod.findEpisode(uid);
+      const feedUrl = x.book.feedUrl || ep?.feedUrl || p.subs.find((s) => s.title === x.book.author)?.feedUrl || '';
+      const key = feedUrl || x.book.author || uid;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const show = p.subs.find((s) => s.feedUrl === feedUrl) || (feedUrl ? { feedUrl, title: x.book.author } : null);
+      out.push({ uid, x, ep, show });
+      if (out.length >= 4) break;
+    }
+    return out;
   })();
   const queueSecs = p.queue.reduce((t, e) => t + (e.duration || 0), 0);
   const [shortLen, setShortLen] = useState('20');
@@ -278,8 +470,8 @@ export function Podcasts() {
     .filter((e) => (shortLen === '20' ? e.duration < 20 * 60 : shortLen === '45' ? e.duration >= 20 * 60 && e.duration < 45 * 60 : e.duration >= 45 * 60))
     .slice(0, 6);
   useEffect(() => {
-    if (tab !== 'discover' || charts) return;
-    pod.top().then(setCharts).catch(() => setCharts([]));
+    if (tab !== 'discover' || (charts && !charts.error)) return;
+    loadCharts();
   }, [tab]);
   const Head = ({ icon, title, onMore, more = 'See all' }) => (
     <div class="d-head">
@@ -361,7 +553,7 @@ export function Podcasts() {
         <section class="d-sec">
           <Head icon="search" title="Results" />
           <ShowGrid shows={results} />
-          {!results.length && <p class="muted">No podcasts found.</p>}
+          {!results.length && <p class="muted">{results.error || 'No podcasts found.'}</p>}
         </section>
       ) : (
         <>
@@ -375,25 +567,11 @@ export function Podcasts() {
 
           {tab === 'listen' && (
             <>
-              {nowEp && (
-                <section class="d-sec">
-                  <Head icon="headphones" title="Now listening" />
-                  <button class="d-card pod-now" onClick={() => (nowEp.ep ? playEpisode(nowEp.ep, nowEp.ep.podcast) : nav.openOverlay('player'))}>
-                    {nowEp.x.book.cover ? <Thumb class="pod-now-art" src={nowEp.x.book.cover} size={300} /> : <div class="pod-now-art ep-art-ph">♪</div>}
-                    <div class="pod-now-m">
-                      <em>{nowEp.x.book.author}</em>
-                      <b>{nowEp.x.book.title}</b>
-                      <div class="pod-now-foot">
-                        <div class="d-prog">
-                          <i style={{ width: `${Math.round((nowEp.x.percent || 0) * 100)}%` }} />
-                        </div>
-                        <span>{nowEp.x.total ? `${fmtDuration(Math.max(0, nowEp.x.total - (nowEp.x.global || nowEp.x.time || 0)))} left` : ''}</span>
-                      </div>
-                    </div>
-                    <span class="d-play">
-                      <Icon name="play" size={18} />
-                    </span>
-                  </button>
+              {going.length > 0 && (
+                <section class="d-sec pod-going">
+                  {going.map((g) => (
+                    <ContinueCard key={g.uid} x={g.x} ep={g.ep} show={g.show} />
+                  ))}
                 </section>
               )}
               {p.subs.length > 0 && (
@@ -401,11 +579,7 @@ export function Podcasts() {
                   <Head icon="podcast" title="Your shows" onMore={() => podTab.set('shows')} />
                   <div class="pod-strip">
                     {p.subs.map((sh) => (
-                      <button class="pod-strip-show" onClick={() => nav.push('podcast', { show: sh })}>
-                        {sh.cover ? <Thumb src={sh.cover} size={180} /> : <div class="show-ph">{sh.title?.[0]}</div>}
-                        {newBy[sh.feedUrl] > 0 && <span class="pod-new">{newBy[sh.feedUrl] > 9 ? '9+' : newBy[sh.feedUrl]}</span>}
-                        <small>{sh.title}</small>
-                      </button>
+                      <StripShow key={sh.feedUrl} sh={sh} n={newBy[sh.feedUrl]} />
                     ))}
                   </div>
                 </section>
@@ -427,7 +601,7 @@ export function Podcasts() {
               {p.subs.length > 0 ? (
                 <section class="d-sec">
                   <Head icon="sparkle" title="New episodes" />
-                  <EpisodeFilters value={epFilter} onChange={setEpFilter} />
+                  <FilterSort value={epFilter} onChange={setEpFilter} oldest={listOpts.old} onOrder={(old) => podListOpts.set((o) => ({ ...o, old }))} base="Unplayed" />
                   {latest === null ? (
                     <p class="muted">
                       <span class="spinner small" /> Checking your podcasts…
@@ -513,7 +687,18 @@ export function Podcasts() {
               )}
               <section class="d-sec">
                 <Head icon="grid" title="Top podcasts" />
-                {charts === null ? <p class="muted">Loading…</p> : <ShowGrid shows={charts} />}
+                {charts === null ? (
+                  <p class="muted">Loading…</p>
+                ) : charts.length ? (
+                  <ShowGrid shows={charts} />
+                ) : (
+                  <p class="muted">
+                    {charts.error || 'No top podcasts right now.'}{' '}
+                    <button class="link-btn" onClick={() => (setCharts(null), loadCharts())}>
+                      Try again
+                    </button>
+                  </p>
+                )}
               </section>
             </>
           )}
@@ -545,12 +730,13 @@ export function ShowGrid({ shows, small }) {
 }
 
 /** A show: subscribe, description, all episodes. */
-export function Podcast({ show }) {
+export function Podcast({ show, settings: openSettings = false }) {
   const p = useStore(pod.podcasts);
   const [feed, setFeed] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('all');
+  const prefs = useStore(pod.showPrefs)[show.feedUrl] || {};
   const subscribed = p.subs.some((s) => s.feedUrl === show.feedUrl);
   useEffect(() => {
     let alive = true;
@@ -565,9 +751,14 @@ export function Podcast({ show }) {
   useSelect(progress, progSig);
   const prog = progress.get();
   const [shown, setShown] = useState(40);
-  const [showSet, setShowSet] = useState(false);
-  const hasPrefs = !!useStore(pod.showPrefs)[show.feedUrl];
-  const eps = (feed?.episodes || []).filter((e) => passes(e, filter, dls, prog));
+  const [showSet, setShowSet] = useState(openSettings);
+  const hasPrefs = !!(prefs.speed || prefs.intro || prefs.outro || prefs.autoDl);
+  // Newest / oldest first, played ones hidden, and the next one plays by itself: kept per show.
+  const hidePlayed = !prefs.showPlayed;
+  useStore(pod.podcasts);
+  const all = (feed?.episodes || []).filter((e) => passes(e, filter, dls, prog) && (!hidePlayed || !pod.isPlayed(e)));
+  const eps = prefs.oldest ? [...all].reverse() : all;
+  const playedOut = hidePlayed && !eps.length && (feed?.episodes || []).some((e) => passes(e, filter, dls, prog));
   return (
     <div class="screen podcast">
       <TopBar title={info.title} />
@@ -575,7 +766,8 @@ export function Podcast({ show }) {
         {info.cover && <Thumb src={info.cover} size={400} />}
         <div>
           <h2>{info.title}</h2>
-          <p class="muted">{info.author}</p>
+          <p class="muted">{[info.author, feed?.episodes?.length ? `${feed.episodes.length}${feed.episodes.length >= 120 ? '+' : ''} episodes` : ''].filter(Boolean).join(' · ')}</p>
+          <div class="pod-hero-btns">
           <button
             class={'btn ' + (subscribed ? 'outline' : 'primary')}
             disabled={busy}
@@ -593,17 +785,24 @@ export function Podcast({ show }) {
           >
             {busy ? <span class="spinner small" /> : <Icon name={subscribed ? 'check' : 'plus'} size={16} />} {subscribed ? 'Subscribed' : 'Subscribe'}
           </button>
+          <button class={'icon-btn pod-gear' + (hasPrefs || showSet ? ' on' : '')} aria-label="Show settings" aria-expanded={showSet} onClick={() => setShowSet(!showSet)}>
+            <Icon name="settings" size={18} />
+          </button>
+          </div>
         </div>
       </div>
-      {info.description && <p class="pad pod-desc">{info.description.slice(0, 600)}</p>}
-      <div class="pad-x">
-        <button class={'pill small' + (hasPrefs ? ' active' : '')} onClick={() => setShowSet(!showSet)}>
-          <Icon name="settings" size={14} /> Show settings{hasPrefs ? ' · on' : ''}
-        </button>
-      </div>
       {showSet && <ShowSettings feedUrl={show.feedUrl} />}
-      <div class="pad-x">
-        <EpisodeFilters value={filter} onChange={setFilter} extra={[['unplayed', 'Unplayed']]} />
+      {info.description && <p class="pad pod-desc">{info.description.slice(0, 600)}</p>}
+      <div class="pad-x pod2 pod-show-opts">
+        <div class="pod-show-row">
+          <FilterSort value={filter} onChange={setFilter} oldest={prefs.oldest} onOrder={(o) => pod.setShowPref(show.feedUrl, { oldest: o })} />
+          <label class="pod-check">
+            <input type="checkbox" checked={hidePlayed} onChange={(e) => pod.setShowPref(show.feedUrl, { showPlayed: !e.currentTarget.checked })} /> Hide played
+          </label>
+        </div>
+        <label class="pod-check">
+          <input type="checkbox" checked={!prefs.noAutoNext} onChange={(e) => pod.setShowPref(show.feedUrl, { noAutoNext: !e.currentTarget.checked })} /> Play the next episode when one ends
+        </label>
       </div>
       <section class="pad">
         {error ? (
@@ -624,7 +823,7 @@ export function Podcast({ show }) {
             )}
           </>
         ) : (
-          <p class="muted">No episodes match this filter.</p>
+          <p class="muted">{playedOut ? "You've played them all — untick Hide played to see them." : 'No episodes match this filter.'}</p>
         )}
       </section>
       <div class="footer-space" />

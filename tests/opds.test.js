@@ -50,3 +50,41 @@ describe('OPDS catalogs', () => {
     expect(authHeader({})).toBeUndefined();
   });
 });
+
+import { isOpds, opdsGuesses } from '../src/lib/opds.js';
+describe('finding the catalog', () => {
+  it("a web page isn't a catalog; a feed or OPDS 2 JSON is", () => {
+    expect(isOpds('<!DOCTYPE html><html><head><title>calibre</title></head></html>')).toBe(false);
+    expect(isOpds('<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>calibre</title></feed>')).toBe(true);
+    expect(isOpds('{"metadata":{"title":"x"},"navigation":[]}')).toBe(true);
+    expect(isOpds('{"hello":1}')).toBe(false);
+  });
+  it("tries Calibre's /opds when you give the server's web address", () => {
+    const g = opdsGuesses('http://65.90.11.61:8080');
+    expect(g[0]).toBe('http://65.90.11.61:8080/');
+    expect(g).toContain('http://65.90.11.61:8080/opds');
+    expect(opdsGuesses('65.90.11.61:8080/opds')[0]).toBe('http://65.90.11.61:8080/opds');
+  });
+});
+
+describe("Calibre's own content server", () => {
+  const feed = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>By Newest</title>
+<entry><title>Annihilation</title><author><name>J.N. Chaney</name></author><id>urn:uuid:1</id>
+<link type="application/epub+zip" href="/get/epub/12/calibre" rel="http://opds-spec.org/acquisition"/>
+<link type="image/jpeg" href="/get/cover/12/calibre" rel="http://opds-spec.org/cover"/>
+<link type="image/jpeg" href="/get/thumb/12/calibre" rel="http://opds-spec.org/thumbnail"/></entry></feed>`;
+  it('finds its covers and the EPUB', () => {
+    const [b] = parseOpds(feed, 'http://65.90.11.61:8080/opds/navcatalog/4f').entries;
+    expect(b.cover).toBe('http://65.90.11.61:8080/get/cover/12/calibre');
+    expect(b.file).toEqual({ url: 'http://65.90.11.61:8080/get/epub/12/calibre', format: 'EPUB' });
+  });
+});
+
+import { isCloudEbook } from '../src/lib/epub.js';
+describe('a catalog book opens as an ebook download', () => {
+  it('is counted as a downloadable ebook (it used to open as a Gutenberg text: blank)', () => {
+    expect(isCloudEbook({ uid: 'opds:abc', ebookUrl: 'http://x/get/epub/1/lib' })).toBe(true);
+    expect(isCloudEbook({ uid: 'opds:abc' })).toBe(false);
+    expect(isCloudEbook({ uid: 'gb:123' })).toBe(false);
+  });
+});

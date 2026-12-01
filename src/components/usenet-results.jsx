@@ -1,5 +1,5 @@
 // Usenet on a book page: Easynews books (play straight away) and your indexers' NZBs (sent to
-// TorBox's Usenet downloader, then they play like any TorBox book). In a box like the sources.
+// TorBox's Usenet downloader, then they play like any TorBox book; or home to SABnzbd / NZBGet). In a box like the sources.
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { toast } from './common.jsx';
@@ -52,14 +52,29 @@ export function UsenetResults({ title, author, book }) {
   // with neither, TorBox — its message says to connect it).
   const [nzbTo, setNzbTo] = useState(['torbox']);
   useEffect(() => {
-    Promise.all([import('../sources/debrid.js'), import('../sources/moredebrid.js')]).then(([c, m]) => {
+    Promise.all([import('../sources/debrid.js'), import('../sources/moredebrid.js'), import('../sources/homenzb.js')]).then(([c, m, h]) => {
       const to = [c.tbConnected() && 'torbox', m.moreConnected('premiumize') && 'premiumize'].filter(Boolean);
-      setNzbTo(to.length ? to : ['torbox']);
+      const cloudTo = to.length ? to : h.homeOn() ? [] : ['torbox'];
+      setNzbTo([...cloudTo, ...(h.homeOn() ? ['home'] : [])]);
     });
   }, []);
-  const NAME = { torbox: 'TorBox', premiumize: 'Premiumize' };
+  const NAME = { torbox: 'TorBox', premiumize: 'Premiumize', home: 'Home' };
   const sendNzb = async (r, to = 'torbox') => {
     setBusy(r.nzb + to);
+    if (to === 'home') {
+      try {
+        const h = await import('../sources/homenzb.js');
+        await h.sendHome(r.nzb, book?.title || cleanTitle(r.title));
+        h.watchHome(toast);
+        const d = await h.destOf();
+        toast(`Sent to ${h.homeName()}${d ? ` — it shows in ${d.name} when it's done` : ' — Settings → Usenet shows how it goes'}`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy('');
+      }
+      return;
+    }
     try {
       const out =
         to === 'premiumize'
@@ -129,7 +144,7 @@ export function UsenetResults({ title, author, book }) {
                   <div class="usenet-to">
                     {nzbTo.map((to) => (
                       <button class="pill small" disabled={!!busy} onClick={() => sendNzb(x.r, to)}>
-                        {busy === x.r.nzb + to ? <span class="spinner small" /> : <Icon name="download" size={14} />} {NAME[to]}
+                        {busy === x.r.nzb + to ? <span class="spinner small" /> : <Icon name={to === 'home' ? 'home' : 'download'} size={14} />} {NAME[to]}
                       </button>
                     ))}
                   </div>

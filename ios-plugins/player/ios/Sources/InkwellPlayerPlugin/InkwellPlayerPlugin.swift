@@ -3,6 +3,9 @@ import Capacitor
 import AVFoundation
 import MediaPlayer
 import UIKit
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 /// The audiobook player on iPhone / iPad, with the same calls and events as the Android player
 /// (InkwellPlayerPlugin.java), so the app's player code works as it is.
@@ -26,10 +29,13 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setVolume", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setSkips", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "lastPlace", returnType: CAPPluginReturnPromise),
         // Android-only extras: accepted, nothing to do here.
         CAPPluginMethod(name: "setSkipSilence", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBoost", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setSleepDetect", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setSleepDetect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setQuotes", returnType: CAPPluginReturnPromise)
     ]
 
     private var player: AVQueuePlayer?
@@ -46,6 +52,13 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var skipBack: Double = 15
     private var nowInfo: [String: Any] = [:]
     private var remoteReady = false
+    /// Your place, kept by the player itself. With the screen locked iOS pauses the app's own
+    /// code, so the app saved nothing while the book played on: the next day (the app closed
+    /// overnight) it opened where the screen went off, an hour or more back (user, 29 Nov).
+    private var placeKey = ""
+    private var placeBase = 0
+    private var placeSavedAt: Double = 0
+    private static let placeStore = "inkwellLastPlace"
 
     // MARK: setup
 
@@ -59,9 +72,17 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         timeObserver = p.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { [weak self] _ in
             self?.emit("progress")
             self?.updateNowPlaying()
+            if self?.player?.timeControlStatus == .playing { self?.savePlace() }
         }
         statusObserver = p.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.emit("state"); self?.updateNowPlaying() }
+            DispatchQueue.main.async {
+                self?.emit("state"); self?.updateNowPlaying()
+                if self?.player?.timeControlStatus == .paused { self?.savePlace(force: true) }
+            }
+        }
+        // Leaving the app, the screen going off, the app being closed: keep the place now.
+        for name in [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification, UIApplication.willTerminateNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(keepPlaceNow), name: name, object: nil)
         }
         NotificationCenter.default.addObserver(self, selector: #selector(itemEnded(_:)), name: .AVPlayerItemDidPlayToEndTime, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
@@ -128,8 +149,12 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         let position = call.getDouble("position") ?? 0
         let autoplay = call.getBool("autoplay") ?? true
         let mime = call.getString("mime")
+        let key = call.getString("bookId") ?? ""
+        let part = call.getInt("part") ?? 0
         rate = Float(call.getDouble("rate") ?? 1)
         DispatchQueue.main.async {
+            self.placeKey = key
+            self.placeBase = part
             self.headers = h
             let p = self.ensurePlayer()
             self.activateSession()
@@ -196,6 +221,7 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             self.wantPlay = false
             self.player?.pause()
+            self.savePlace(force: true)
             self.emit("state")
             call.resolve()
         }
@@ -253,9 +279,59 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// The place the player kept: { bookId, part, time, at (ms) }, or {} if none.
+    @objc func lastPlace(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.savePlace(force: true)
+            call.resolve(UserDefaults.standard.dictionary(forKey: InkwellPlayerPlugin.placeStore) ?? [:])
+        }
+    }
+
+    @objc private func keepPlaceNow() {
+        DispatchQueue.main.async { self.savePlace(force: true) }
+    }
+
+    /// Every 10 s while playing, and at once on pause / leaving the app.
+    private func savePlace(force: Bool = false) {
+        guard !placeKey.isEmpty, let item = player?.currentItem else { return }
+        let now = Date().timeIntervalSince1970
+        if !force && now - placeSavedAt < 10 { return }
+        let pos = CMTimeGetSeconds(item.currentTime())
+        guard pos.isFinite, pos > 1 else { return }
+        placeSavedAt = now
+        UserDefaults.standard.set(["bookId": placeKey, "part": placeBase + currentIndex(), "time": pos, "at": now * 1000], forKey: InkwellPlayerPlugin.placeStore)
+    }
+
     @objc func setSkipSilence(_ call: CAPPluginCall) { call.resolve() }
     @objc func setBoost(_ call: CAPPluginCall) { call.resolve() }
     @objc func setSleepDetect(_ call: CAPPluginCall) { call.resolve() }
+
+    /// A tap you can feel: iPhone uses its own light tap (the app's strengths are Android's).
+    @objc func haptic(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        call.resolve()
+    }
+
+    /// The quote widget's quotes and settings ({ quotes: [{ t, title, author, uid, id, c, cover, s }],
+    /// opts }), kept in the app group the widget reads (AltStore renames the group: ALTAppGroups).
+    @objc func setQuotes(_ call: CAPPluginCall) {
+        let quotes = call.getArray("quotes") ?? []
+        let opts = call.getObject("opts") ?? [:]
+        let groups = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String]) ?? []
+        let group = groups.first ?? "group.app.inkwell.books"
+        // (JSONSerialization crashes rather than throws on what it can't write: check first.)
+        if JSONSerialization.isValidJSONObject(quotes), JSONSerialization.isValidJSONObject(opts),
+           let d = UserDefaults(suiteName: group),
+           let q = try? JSONSerialization.data(withJSONObject: quotes),
+           let o = try? JSONSerialization.data(withJSONObject: opts) {
+            d.set(q, forKey: "quotes")
+            d.set(o, forKey: "opts")
+        }
+        #if canImport(WidgetKit)
+        if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+        #endif
+        call.resolve()
+    }
 
     // MARK: events
 
@@ -354,11 +430,12 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         c.pauseCommand.addTarget { [weak self] _ in
             self?.wantPlay = false
             self?.player?.pause()
+            self?.savePlace(force: true)
             return .success
         }
         c.togglePlayPauseCommand.addTarget { [weak self] _ in
             guard let self = self, let p = self.player else { return .commandFailed }
-            if p.timeControlStatus == .paused { self.wantPlay = true; p.playImmediately(atRate: self.rate) } else { self.wantPlay = false; p.pause() }
+            if p.timeControlStatus == .paused { self.wantPlay = true; p.playImmediately(atRate: self.rate) } else { self.wantPlay = false; p.pause(); self.savePlace(force: true) }
             return .success
         }
         c.skipForwardCommand.preferredIntervals = [NSNumber(value: skipForward)]
@@ -368,6 +445,17 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         // Next / previous track buttons (car, some headphones): the same skips, as on Android.
         c.nextTrackCommand.addTarget { [weak self] _ in self?.skip(self?.skipForward ?? 30, "next"); return .success }
         c.previousTrackCommand.addTarget { [weak self] _ in self?.skip(-(self?.skipBack ?? 15), "previous"); return .success }
+        // Speed button on the lock screen / Control Center: the app sets it (and keeps it per book).
+        c.changePlaybackRateCommand.supportedPlaybackRates = [0.8, 1, 1.25, 1.5, 1.75, 2]
+        c.changePlaybackRateCommand.isEnabled = true
+        c.changePlaybackRateCommand.addTarget { [weak self] e in
+            guard let self = self, let e = e as? MPChangePlaybackRateCommandEvent else { return .commandFailed }
+            self.rate = e.playbackRate
+            if let p = self.player, p.timeControlStatus != .paused || self.wantPlay { p.rate = self.rate }
+            self.updateNowPlaying()
+            self.notifyListeners("remote", data: ["action": "speed", "rate": Double(e.playbackRate)])
+            return .success
+        }
         c.changePlaybackPositionCommand.addTarget { [weak self] e in
             guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             self?.player?.seek(to: CMTime(seconds: e.positionTime, preferredTimescale: 600))

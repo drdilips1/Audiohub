@@ -4,7 +4,12 @@ import { Capacitor } from '@capacitor/core';
 // delegated to an engine (native Media3 on Android, <audio> on the web).
 import * as stats from './stats.js';
 import { catchUpFor } from './resume.js';
+import { pauseBefore } from './speechpause.js';
+import { LOCK_DEFAULT, nextSpeed, speedLabel, nextSleep, sleepLabel, chapterStep, cleanEq, isFlat } from './lockbuttons.js';
 import { createEngine } from './engine.js';
+import { adoptPlace } from './nativeplace.js';
+import { explainFormatError, friendlyError } from './formaterror.js';
+import { canPlay, markCantPlay } from './playable.js';
 import { progress, bookmarks, settings, summarize, persisted, removeBookmark } from './store.js';
 import { syncProgress, switchTracks, closeSession, serverPlace, mirrorPlace, connected as absConnected } from '../sources/audiobookshelf.js';
 import { fetchStatus } from '../sources/debrid.js';
@@ -13,10 +18,12 @@ import { otherCopyProgress, sameWork } from './works.js';
 import { estimateDuration, copyPlace, partByPercent, fitted } from './place.js';
 import { samePhoneBook } from './match.js';
 import { localCfg } from '../sources/local.js';
-import { fixFor } from './meta.js';
+import { fixFor, coverNow } from './meta.js';
 
 /** The cover the app shows for a book (your pick, a phone book's own) — for the lock screen too. */
-const artworkOf = (b) => fixFor(b?.uid)?.cover || (b?.source === 'loc' && (localCfg.get().books || []).find((x) => x.uid === b.uid)?.cover) || b?.cover || '';
+// …else the cover the app shows for it (found by the details lookup — a phone book without a
+// picture in its folder showed one everywhere but on the lock screen; user, 1 Dec).
+const artworkOf = (b) => fixFor(b?.uid)?.cover || (b?.source === 'loc' && (localCfg.get().books || []).find((x) => x.uid === b.uid)?.cover) || b?.cover || coverNow(b) || '';
 
 // The lock screen's cover: a small picture handed over as data, not an address. A cover on your
 // Audiobookshelf (http://192.168…, signed in) or any plain-http host never showed there (the
@@ -135,7 +142,7 @@ async function otherCopy(b) {
 }
 async function otherCopyNamed(b, findOwned, localSrc, matches, t) {
   if (!t) return null;
-  const same = (x) => x && x.uid !== b.uid && !rescueTried.has(x.uid) && x.kind !== 'text' && matches(t, `${x.title || ''} ${x.rawName || ''}`);
+  const same = (x) => x && x.uid !== b.uid && !rescueTried.has(x.uid) && x.kind !== 'text' && canPlay(x) && matches(t, `${x.title || ''} ${x.rawName || ''}`);
   const o = await findOwned(b).catch(() => null);
   // Real-Debrid failing: your TorBox copy is the closest match (same files), so it goes first.
   const tb = b.source === 'rd' ? o?.cloud?.find((x) => x.source === 'tb' && same(x)) : null;
@@ -370,7 +377,7 @@ const handlers = {
     // Back after a break: a few seconds again, so the sentence you were in isn't lost
     // (5 s after a call or a notification, 30 s after a pause of hours). Not after a jump.
     if (on) catchUp();
-    else if (state.book && !paused) paused = { at: Date.now(), g: globalTime(), call: !!state.interrupted };
+    else if (state.book && !paused) paused = listenBefore({ at: Date.now(), g: globalTime(), call: !!state.interrupted });
     set({ playing: on, ...(on ? { loading: false, error: null, phase: '', interrupted: false } : {}) });
     if (on) clearTimeout(resumeTimer), clearTimeout(stallTimer), (stallTimer = null);
     if (!on) saveProgress(true), stats.tick(false);
@@ -405,7 +412,7 @@ const handlers = {
     if (state.loading) set({ loading: false, phase: '' });
   },
   interrupted(on) {
-    if (on && state.book) paused = { at: paused?.at || Date.now(), g: paused?.g ?? globalTime(), call: true };
+    if (on && state.book) paused = paused ? { ...paused, call: true } : listenBefore({ at: Date.now(), g: globalTime(), call: true });
     if (on) set({ playing: false, loading: false, phase: '', interrupted: true });
     else set({ interrupted: false });
   },
@@ -441,15 +448,24 @@ const handlers = {
     const token = loadToken;
     if (isAbs(state.book) && (await trySwitch())) return;
     if (token !== loadToken) return; // something else started loading meanwhile
+    // The file's format can't be read: this copy won't be picked again, and the safety net
+    // below goes straight to another copy.
+    if (/PARSING_CONTAINER|format can't be played/i.test(String(msg)) && state.book) {
+      const ft = state.tracks[state.index];
+      markCantPlay(state.book.uid, explainFormatError(msg, ft?.name || ft?.url || '').split('.')[0]);
+    }
     if (await recover(msg)) return;
     if (token !== loadToken) return;
+    const t = state.tracks[state.index];
+    msg = friendlyError(msg, { source: state.book?.source, file: t?.name || t?.url || '' });
     set({ loading: false, playing: false, phase: '', error: msg });
     checkCloud(state.index, state.time, msg);
   },
-  remote(action) {
+  remote(action, e = {}) {
     const s = settings.get();
     if (action === 'next') skip(s.skipForward || 30);
     else if (action === 'previous') skip(-(s.skipBack || 15));
+    else lockButton(action, e);
   },
 };
 const engine = createEngine(handlers);
@@ -475,6 +491,8 @@ export function applyAudio() {
   const boost = prefOf(state.book).boost;
   engine.setSkipSilence?.(!!s.skipSilence)?.catch?.(() => {});
   engine.setBoost?.(boost ?? s.boost ?? 0)?.catch?.(() => {});
+  engine.setEq?.(eqFor(state.book))?.catch?.(() => {});
+  engine.setLeveling?.(prefOf(state.book).leveling ?? s.leveling ?? 0)?.catch?.(() => {});
 }
 applyAudio();
 // The skip lengths, also for the car's and headset's skip buttons (the phone does those itself).
@@ -491,8 +509,64 @@ settings.subscribe(sendSkips);
 export function setAudio(patch) {
   settings.patch(patch);
   if ('boost' in patch) savePref({ boost: patch.boost });
+  if ('leveling' in patch) savePref({ leveling: patch.leveling });
   applyAudio();
 }
+
+// The 10-band equalizer (Android): this book's own curve, else the one for all books.
+export function eqFor(book) {
+  const own = prefOf(book).eq;
+  return cleanEq(own || settings.get().eq);
+}
+/** Set the equalizer for this book (`all`: the default for every book without its own). */
+export function setEq(gains, all = false) {
+  const g = cleanEq(gains);
+  if (all) {
+    settings.patch({ eq: isFlat(g) ? null : g });
+    savePref({ eq: undefined });
+  } else savePref({ eq: g });
+  applyAudio();
+}
+
+// --- lock-screen buttons (Android) ---------------------------------------------------------
+let lockSleepStep = null;
+function lockButton(action, e) {
+  if (action === 'speed') return setRate(e.rate > 0 ? +e.rate : nextSpeed(state.rate));
+  if (action === 'sleep') {
+    if (!state.sleepUntil && !state.sleepEndOfTrack) lockSleepStep = null;
+    lockSleepStep = nextSleep(lockSleepStep);
+    return setSleep(lockSleepStep);
+  }
+  if (action === 'bookmark') return addBookmark();
+  if (action === 'nextch' || action === 'prevch') {
+    const c = chapterStep(chapters(), globalTime(), action === 'nextch' ? 1 : -1);
+    if (!c) return;
+    if (c.track != null) jumpTo(c.track);
+    else seekGlobal(c.start);
+    return;
+  }
+  // Ask with the app on screen: Driving mode, listening.
+  if (action === 'ask') import('../components/drive-mode.jsx').then((m) => m.openDrive(true)).catch(() => {});
+}
+/** Driving mode opened over the lock screen closed: back to the lock screen. */
+export const lockDone = () => engine.lockDone?.()?.catch?.(() => {});
+let lockSent = '';
+function sendLock() {
+  if (!engine.setLockButtons) return;
+  const s = settings.get();
+  const buttons = Array.isArray(s.lockButtons) ? s.lockButtons : LOCK_DEFAULT;
+  const o = { buttons, speed: speedLabel(state.rate), sleep: sleepLabel(state) };
+  const key = JSON.stringify(o);
+  if (key === lockSent) return;
+  lockSent = key;
+  engine.setLockButtons(o)?.catch?.(() => {});
+}
+setTimeout(() => {
+  sendLock();
+  settings.subscribe(sendLock);
+  subscribe(sendLock);
+  setInterval(sendLock, 60e3); // the sleep minutes left
+});
 
 // Per-show podcast settings: own speed, skip the intro / the outro.
 let showPrefsFor = () => null;
@@ -587,7 +661,7 @@ async function loadTrack(i, startAt = 0, autoplay = true) {
       rate: state.rate,
       headers: t.headers,
       // The lock screen: the book's title (not the file's name, "…ness - George Loewenstein.mp3").
-      meta: { title: b.title || t.title, artist: b.author || '', album: b.title, artwork: art, bookId: b.uid, ...(t.mime ? { mime: t.mime } : {}) },
+      meta: { title: b.title || t.title, artist: b.author || '', album: b.title, artwork: art, bookId: b.uid, part: i, ...(t.mime ? { mime: t.mime } : {}) },
     });
     if (!autoplay) set({ loading: false, phase: '' });
     // A downloaded file that never starts (it sat on "Connecting…" for ever — user, 28 Nov):
@@ -621,7 +695,7 @@ async function loadTrack(i, startAt = 0, autoplay = true) {
     if (token !== loadToken) return;
     if (await recover(e.message)) return;
     if (token !== loadToken) return;
-    set({ loading: false, playing: false, phase: '', error: e.message || 'Playback failed' });
+    set({ loading: false, playing: false, phase: '', error: friendlyError(e.message || 'Playback failed', { source: state.book?.source }) });
   }
 }
 
@@ -776,7 +850,7 @@ export async function openAndPlay(book, getDetails, opts) {
     return playBook(details, opts);
   } catch (e) {
     if (await playOtherCopy(book, e, opts)) return;
-    set({ loading: false, phase: '', error: e.message || String(e) });
+    set({ loading: false, phase: '', error: friendlyError(e.message || String(e), { source: state.book?.source }) });
   }
 }
 
@@ -835,7 +909,7 @@ const NO_PHONE_SWAP = new Set(['loc', 'pod', 'tts', 'sum', 'ss', 'url']);
 /** This book in your "On this phone" folders (same title and author), with its details. */
 async function phoneCopy(book) {
   const { localCfg, localUrl } = await import('../sources/local.js');
-  const books = (localCfg.get().books || []).filter((b) => b && b.kind !== 'text' && b.uid !== book.uid);
+  const books = (localCfg.get().books || []).filter((b) => b && b.kind !== 'text' && b.uid !== book.uid && canPlay(b));
   if (!books.length) return null;
   const m = await import('./match.js');
   const hit = books.find((c) => sameWork(c, book)) || books.find((c) => samePhoneBook(book, c));
@@ -983,7 +1057,12 @@ export async function playBook(details, { index, time, globalStart, percent, aut
     }
     if (g != null) ({ i, t } = locate(g));
     // Gentle rewind when resuming after a break.
-    if (resume && index == null && time == null && Date.now() - saved.updatedAt > 5 * 60e3) t = Math.max(0, t - 10);
+    if (resume && index == null && time == null) {
+      const st = settings.get();
+      const own = st.rewindShort != null || st.rewindDay != null || st.rewindLong != null;
+      const back = own ? catchUpFor({ at: saved.updatedAt }, Date.now(), st) : Date.now() - saved.updatedAt > 5 * 60e3 ? 10 : 0;
+      if (back > 0) t = Math.max(0, t - back);
+    }
     // Back after two weeks or more: the player offers a recap (fiction: characters too).
     const away = resume && saved.updatedAt ? Math.floor((Date.now() - saved.updatedAt) / 86400e3) : 0;
     set({ awayDays: away >= 14 ? away : 0 });
@@ -1003,7 +1082,7 @@ export async function playBook(details, { index, time, globalStart, percent, aut
     }
   } catch (e) {
     if (await playOtherCopy(details, e, { index, time, globalStart, autoplay })) return;
-    set({ loading: false, phase: '', error: e.message || String(e) });
+    set({ loading: false, phase: '', error: friendlyError(e.message || String(e), { source: state.book?.source }) });
   }
 }
 
@@ -1043,6 +1122,19 @@ let resumeTimer = null;
 
 // Where and when the book stopped, and whether a call / notification stopped it.
 let paused = null;
+
+// Start at a pause in speech (Settings → Playback, on unless turned off; Android): on pausing, the
+// loudness of the stretch before is read in the background, so resuming can step back to the
+// narrator's last breath before where it would start.
+function listenBefore(p) {
+  const st = settings.get();
+  if (!engine.levels || st.startAtPause === false || !(state.time > 1)) return p;
+  const own = [st.rewindShort, st.rewindDay, st.rewindLong].filter((x) => x != null);
+  const span = Math.min(65, Math.max(30, ...own)) + 5;
+  const t = state.time;
+  return { ...p, index: state.index, t, levels: engine.levels({ from: Math.max(0, t - span), to: t }).catch(() => null) };
+}
+
 function catchUp() {
   const p = paused;
   paused = null;
@@ -1050,10 +1142,22 @@ function catchUp() {
   // Only where it stopped: after you've moved (a jump, a chapter, another book) it plays from there.
   if (Math.abs(globalTime() - p.g) > 3) return;
   const back = catchUpFor(p, Date.now(), settings.get());
+  const target = Math.max(0, state.time - back);
   if (back > 0 && state.time > 1) {
-    seekTo(Math.max(0, state.time - back));
+    seekTo(target);
     window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: `⏪ Back ${back} s to pick up the thread` }));
   }
+  // Then to the breath just before (up to 4 s more; 3 s when there was no rewind).
+  if (!p.levels || Date.now() - p.at < 1500) return;
+  const book = state.book;
+  const asked = Date.now();
+  p.levels.then((lv) => {
+    if (!lv || state.book !== book || state.index !== p.index) return;
+    const at = pauseBefore(lv, target, { back: back > 0 ? 4 : 3 });
+    // Still about where it started (allowing for the moment it took): step back to the breath.
+    const drift = (Date.now() - asked) / 1000 + 1;
+    if (at != null && at < target && state.time >= target - 0.5 && state.time <= target + drift + 1) seekTo(at);
+  });
 }
 
 export function toggle() {
@@ -1150,6 +1254,9 @@ export function setSleep(mode) {
   if (mode === 'track') set({ sleepUntil: null, sleepEndOfTrack: true, sleepChapterEnd: chapterEnd });
   else if (!mode) set({ sleepUntil: null, sleepEndOfTrack: false, sleepChapterEnd: null });
   else set({ sleepUntil: Date.now() + mode * 60e3, sleepEndOfTrack: false, sleepChapterEnd: null });
+  // Shake to restart: on with a timer of minutes, off otherwise.
+  if (typeof mode === 'number' && mode > 0) (lastSleepMin = mode), settings.get().lastSleepMin !== mode && settings.patch({ lastSleepMin: mode }); // also Home's bedtime pick
+  watchShake(typeof mode === 'number' && mode > 0);
 }
 
 /** Add details to the book that's playing (e.g. chapters fetched afterwards). */
@@ -1250,6 +1357,7 @@ function saveProgress(force = false) {
       total,
       percent: total ? Math.min(1, g / total) : 0,
       finished: !!finished,
+      finishedAt: finished ? p[uid]?.finishedAt || now : undefined,
       updatedAt: now,
       book: summarize(state.book),
     },
@@ -1307,15 +1415,62 @@ function fadeOutAndPause() {
   if (state.book?.uid) driftedOff.set({ [state.book.uid]: { g: globalTime(), at: Date.now() } });
   set({ sleepUntil: null });
   let step = 0;
-  const iv = setInterval(() => {
+  clearInterval(fadeIv);
+  fadeIv = setInterval(() => {
     step++;
     engine.setVolume(Math.max(0, 1 - step / 20));
     if (step >= 20) {
-      clearInterval(iv);
+      clearInterval(fadeIv);
+      fadeIv = null;
       engine.pause();
       engine.setVolume(1);
+      // A shake in the next 2 minutes still brings it back.
+      sleptAt = Date.now();
+      clearTimeout(shakeOffTimer);
+      shakeOffTimer = setTimeout(() => watchShake(false), 120e3);
     }
   }, 150);
 }
 
+// Shake the phone to restart the sleep timer (Smart AudioBook Player style; Android): while
+// the timer runs, as it fades out, and up to 2 minutes after it paused the book.
+let lastSleepMin = 0;
+let fadeIv = null;
+let sleptAt = 0;
+let shakeOffTimer = null;
+function watchShake(on) {
+  engine.setShakeWatch?.(!!on && settings.get().shakeSleep !== false);
+}
+handlers.shake = () => {
+  if (settings.get().shakeSleep === false || !lastSleepMin || !state.book) return;
+  const fading = !!fadeIv;
+  const justSlept = sleptAt && Date.now() - sleptAt < 120e3;
+  if (!state.sleepUntil && !fading && !justSlept) return;
+  if (fading) {
+    clearInterval(fadeIv);
+    fadeIv = null;
+    engine.setVolume(1);
+  }
+  sleptAt = 0;
+  clearTimeout(shakeOffTimer);
+  setSleep(lastSleepMin);
+  if (!state.playing) engine.play();
+  window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: `😴 Sleep timer restarted: ${lastSleepMin} min` }));
+};
+
 document.addEventListener('visibilitychange', () => saveProgress(true));
+// iPhone: the place the player kept with the screen locked (the app's code was asleep and
+// saved nothing) — taken over on opening / coming back, when it's newer than the app's.
+async function adoptNativePlace() {
+  if (!IOS || !engine.lastPlace) return;
+  const place = await engine.lastPlace().catch(() => null);
+  const uid = place?.bookId;
+  // The book that's loaded right now keeps its own (live) place.
+  if (!uid || state.book?.uid === uid) return;
+  const next = adoptPlace(progress.get()[uid], place);
+  if (next) progress.set((p) => ({ ...p, [uid]: next }));
+}
+if (IOS) {
+  setTimeout(adoptNativePlace, 500);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && adoptNativePlace());
+}

@@ -1,0 +1,11 @@
+{
+  "name": "inkwell-smb-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iPhone: home shares (SMB, a NAS or a computer's shared folder) for Audiohub — the same calls as the Android InkwellSmb plugin (list, serve). Added to the app only by the iPhone build (.github/workflows/audiohub-ios.yml).",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

@@ -10,6 +10,9 @@ import * as player from '../lib/player.js';
 import { persisted } from '../lib/store.js';
 import { aiReady, recap, characters, position } from '../lib/ai.js';
 import { speak, stopSpeaking } from '../lib/tts.js';
+import { bookTextBefore } from '../lib/transcript.js';
+import { chunks } from '../lib/storyguide.js';
+import { StoryGuide } from './story-guide.jsx';
 
 /** Characters for the current position, shared with the transcript (tap a name). */
 export const knownCharacters = persisted('knownCharacters', { uid: '', at: -1, list: [] });
@@ -17,8 +20,11 @@ export const knownCharacters = persisted('knownCharacters', { uid: '', at: -1, l
 export function StorySheet({ close, start = '' }) {
   const [tab, setTab] = useState('recap');
   if (!aiReady()) {
+    // No AI key: the people and places from this book's ebook up to where you are, when it has one.
+    const text = bookTextBefore(player.globalTime(), 5e6);
     return (
       <div class="story">
+        {text.split(/\s+/).length > 400 && <StoryGuide load={() => ({ texts: chunks(text), starts: [] })} upTo="Up to where you are" />}
         <h3>
           <Icon name="ai" size={18} /> Story helper
         </h3>

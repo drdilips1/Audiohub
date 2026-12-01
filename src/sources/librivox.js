@@ -1,6 +1,7 @@
 // LibriVox — volunteer-read public-domain audiobooks. Results link to their
 // Internet Archive mirror (better covers + track metadata) when available.
 import { getJson, qs } from '../lib/http.js';
+import { librivoxReaders } from '../lib/mergemeta.js';
 import { parseLength, stripHtml } from '../lib/format.js';
 import { cover as iaCover } from './archive.js';
 
@@ -63,5 +64,5 @@ export async function details(book) {
     duration: parseLength(s.playtime),
     index: i,
   }));
-  return { ...book, ...b, uid: book.uid, source: book.source, tracks, link: raw.url_librivox };
+  return { ...book, ...b, uid: book.uid, source: book.source, tracks, link: raw.url_librivox, narrator: librivoxReaders(raw.sections) || book.narrator || '' };
 }
