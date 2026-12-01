@@ -35,7 +35,7 @@ const ALL_STEPS = [
     icon: 'check',
     title: 'Lighter on the battery, and better',
     bold: 'All over the app.',
-    text: 'Much less battery with the screen off: nothing is drawn while you can’t see it. The Microsoft voices no longer read a paragraph’s first line and jump on. On iPhone, Home no longer slides sideways while you swipe a row, and your place is kept when you listened with the screen locked. The player says why a file can’t play (WMA, Audible files) or which place didn’t answer, and copies that can’t play are never picked. A quote-of-the-day widget for the home screen.',
+    text: 'Much less battery with the screen off: nothing is drawn while you can’t see it. The Microsoft voices no longer read a paragraph’s first line and jump on. On iPhone, Home no longer slides sideways while you swipe a row, and your place is kept when you listened with the screen locked. The player says why a file can’t play (WMA, Audible files) or which place didn’t answer,, copies that can’t play are never picked, and a copy that’s gone plays another copy of the book instead of an error. A quote-of-the-day widget for the home screen.',
   },
 ];
 // The store edition: no torrent card, and no book sites named.

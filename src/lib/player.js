@@ -15,6 +15,7 @@ import { syncProgress, switchTracks, closeSession, serverPlace, mirrorPlace, con
 import { fetchStatus } from '../sources/debrid.js';
 import { applyLocal, isDownloaded, downloads } from './downloads.js';
 import { otherCopyProgress, sameWork } from './works.js';
+import { shouldTryOtherCopy, switchingLine } from './fallback.js';
 import { estimateDuration, copyPlace, partByPercent, fitted } from './place.js';
 import { samePhoneBook } from './match.js';
 import { localCfg } from '../sources/local.js';
@@ -178,8 +179,25 @@ async function recover(msg = '') {
   }
   if (rescue.step <= 1) {
     rescue.step = 2;
-    rescueTried.add(b.uid);
     const g = globalTime();
+    // The downloaded files of this book won't play (deleted from the phone): the same book,
+    // streamed from where it came from, at the same point.
+    if (b.offline && downloads.get()[b.uid]?.status === 'done') {
+      forgetDownload(b.uid);
+      try {
+        const { getDetails } = await import('../sources/index.js');
+        set({ loading: true, error: null, phase: 'The downloaded files are gone — streaming it instead…' });
+        const d = await getDetails({ ...b, tracks: undefined, offline: undefined });
+        rescuing = true;
+        await playBook(d, { globalStart: g, percent: progress.get()[b.uid]?.percent });
+        return true;
+      } catch {
+        rescuing = false;
+      }
+    }
+    rescueTried.add(b.uid);
+    // Set when a cloud copy is being downloaded again (not done here yet): another copy plays meanwhile.
+    let refetching = null;
     // A Real-Debrid book: your Audiobookshelf copy first (checked like "Already on your
     // Audiobookshelf"), then the same torrent from TorBox (instant when TorBox has it).
     if (b.source === 'rd') {
@@ -214,8 +232,11 @@ async function recover(msg = '') {
       }
     }
     const alt = await otherCopy(b).catch(() => null);
-    if (!alt && b.source === 'abs') {
-      const inst = await instantCopy(b, 'Your server isn’t answering').catch(() => null);
+    // No copy of your own: one ready to stream from your sources (your server down, or the
+    // cloud copy downloading again).
+    // (Any copy that's gone — removed from TorBox or inactive there too — not just a server that's down.)
+    if (!alt && (refetching || shouldTryOtherCopy(b, msg))) {
+      const inst = await instantCopy(b, refetching || (b.source === 'abs' ? 'Your server isn’t answering' : 'This copy isn’t available any more')).catch(() => null);
       if (inst) {
         rescuing = true;
         await playBook(inst.details, { globalStart: g, percent: progress.get()[b.uid]?.percent });
@@ -855,13 +876,15 @@ export async function openAndPlay(book, getDetails, opts) {
 }
 
 /**
- * Your Audiobookshelf server (or the place the book is from) can't be reached: play
- * another copy of the same book — on the phone, downloaded, or in TorBox / Real-Debrid —
- * from the same place, instead of stopping at an error.
+ * The copy you tapped won't open — your server is down, it's gone from your TorBox, its file was
+ * deleted, its source says "not available": play another copy of the same book (on the phone,
+ * downloaded, your Audiobookshelf, TorBox / Real-Debrid, else one ready in your sources) from the
+ * same place, instead of stopping at an error. Before, only a server that was down or a network
+ * error got this; anything else ended at a red "Can't play" while other copies were there.
  */
-async function playOtherCopy(book, err, opts = {}) {
-  const msg = String(err?.message || err || '');
-  if (!book?.uid || !(book.source === 'abs' || /timed out|time out|reach|network|failed to fetch|offline|ECONN|50[234]/i.test(msg))) return false;
+async function playOtherCopy(book, err, opts = {}, tries = 0) {
+  if (tries > 3 || !shouldTryOtherCopy(book, err)) return false;
+  rescueTried.add(book.uid); // never back to the copy that just failed
   try {
     const { localCfg } = await import('../sources/local.js');
     const { findOwned, getDetails } = await import('../sources/index.js');
@@ -878,7 +901,7 @@ async function playOtherCopy(book, err, opts = {}) {
       copy = near.find((c) => c && c.uid !== book.uid && sameWork(c, named) && !rescueTried.has(c.uid));
       if (!copy) {
         const o = await findOwned({ title, author: book.author || '' }).catch(() => null);
-        copy = (o?.cloud || []).find((c) => c.kind !== 'text' && c.uid !== book.uid && sameWork(c, named) && !rescueTried.has(c.uid));
+        copy = [...(o?.server || []), ...(o?.cloud || [])].find((c) => c.kind !== 'text' && c.uid !== book.uid && sameWork(c, named) && !rescueTried.has(c.uid));
       }
       if (copy) break;
     }
@@ -891,8 +914,8 @@ async function playOtherCopy(book, err, opts = {}) {
       return true;
     }
     rescueTried.add(copy.uid);
-    const where = { loc: 'on this phone', tb: 'in TorBox', rd: 'in Real-Debrid' }[copy.source] || (downloads.get()[copy.uid] ? 'downloaded' : 'another copy');
-    set({ loading: true, error: null, phase: `${book.source === 'abs' ? 'Your server isn’t answering' : 'That copy isn’t available'} — playing your copy ${where}…` });
+    const where = { loc: 'on this phone', tb: 'in TorBox', rd: 'in Real-Debrid', abs: 'on your Audiobookshelf' }[copy.source] || (downloads.get()[copy.uid] ? 'downloaded' : 'another copy');
+    set({ loading: true, error: null, phase: switchingLine(book, where) });
     const d = await getDetails(copy);
     const g = opts.globalStart ?? (opts.index == null && opts.time == null ? progress.get()[book.uid]?.global : undefined);
     rescuing = true;
@@ -900,7 +923,8 @@ async function playOtherCopy(book, err, opts = {}) {
     return true;
   } catch {
     rescuing = false;
-    return false;
+    // That copy wouldn't open either: the next one (each tried copy is remembered, so no loop).
+    return playOtherCopy(book, err, opts, tries + 1);
   }
 }
 
@@ -923,24 +947,36 @@ async function phoneCopy(book) {
   const d = await getDetails(hit);
   if (!d?.tracks?.length) return null;
   // Deleted since the last folder scan? Open the first file (2 bytes); if it's gone, stream as before.
-  const u = d.tracks[0].url;
-  if (u) {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 2000);
-    try {
-      const r = await fetch(/^(content|file):/.test(u) ? localUrl(u) : u, { headers: { Range: 'bytes=0-1' }, signal: ctl.signal });
-      if (!r.ok) {
-        note(`“${hit.title}”: file check answered ${r.status} — streaming instead`);
-        return null;
-      }
-    } catch (e) {
-      note(`“${hit.title}”: file check failed (${e.message}) — streaming instead`);
-      return null;
-    } finally {
-      clearTimeout(t);
-    }
+  if (!(await fileThere(d.tracks[0].url, localUrl))) {
+    note(`“${hit.title}”: its file isn't there any more — streaming instead`);
+    return null;
   }
   return d;
+}
+
+/**
+ * Is this file on the phone still there? Opens 2 bytes of it (2 s at most). True for no URL or a
+ * file that isn't on the phone; false when it's gone or didn't answer. `sure`: false only when the
+ * phone said it isn't there (a slow answer counts as there — a download is never dropped for that).
+ */
+async function fileThere(u, toUrl = null, sure = false) {
+  if (!u || !/^(content|file|capacitor|blob):|_capacitor_/.test(u)) return true;
+  if (!toUrl) toUrl = (await import('../sources/local.js')).localUrl;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 2000);
+  try {
+    const r = await fetch(/^(content|file):/.test(u) ? toUrl(u) : u, { headers: { Range: 'bytes=0-1' }, signal: ctl.signal });
+    return r.ok;
+  } catch {
+    return sure;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/** A download whose files are gone: shown as needing to be downloaded again, and not used. */
+function forgetDownload(uid) {
+  downloads.set((all) => (all[uid] ? { ...all, [uid]: { ...all[uid], status: 'error', done: 0, error: 'Its files were deleted from the phone — download it again' } } : all));
 }
 
 // A part missing from the book's numbering (its book check found it): said when the player
@@ -972,7 +1008,13 @@ export async function playBook(details, { index, time, globalStart, percent, aut
   if (!rescuing) rescueTried.clear();
   const wasRescue = rescuing;
   rescuing = false;
-  if (details && !details.offline && isDownloaded(details.uid)) details = applyLocal(details);
+  if (details && !details.offline && isDownloaded(details.uid)) {
+    const local = applyLocal(details);
+    // Its files deleted since (in My Files, or by a cleaner app): stream it from where it came from,
+    // and the download shows as needing to be done again — not a "can't play" on a gone file.
+    if (await fileThere(local.tracks?.[0]?.url, null, true)) details = local;
+    else forgetDownload(details.uid);
+  }
   // The same book is also on this phone ("On this phone" folders): play that, not the cloud.
   if (!wasRescue && !exact && details && !details.offline && !NO_PHONE_SWAP.has(details.source) && details.kind !== 'text') {
     const phone = await phoneCopy(details).catch(() => null);

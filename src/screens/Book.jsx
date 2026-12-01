@@ -207,6 +207,9 @@ export function Book({ book: initial }) {
   const listen = (opts) => {
     if (playingThis && !opts) return player.toggle();
     nav.openOverlay("player");
+    // This copy's details didn't load: asked once more, and if it still won't open, the player
+    // plays another copy of the book (never a red "Can't play" while other copies are there).
+    if (error) return player.openAndPlay(initial, getDetails, opts);
     // The copy you chose to play first (Your copies): that one, exactly.
     const pref = preferredFor(book);
     if (pref && pref.uid !== book.uid)
@@ -671,7 +674,7 @@ export function Book({ book: initial }) {
           book={book}
         />
       )}
-      {((book.kind === "audio" && OTHER_SOURCES.has(book.source)) ||
+      {((book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))) ||
         book.kind === "text") &&
         sourceAddons().length > 0 &&
         !loading && (
