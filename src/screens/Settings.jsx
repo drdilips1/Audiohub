@@ -1996,7 +1996,7 @@ export function Settings() {
       <Section icon="download" title="Storage" keys="storage space size room clear cache gb mb full phone">
         <StorageCard />
       </Section>
-      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur">
+      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur shadow animation motion effects">
         <div class="set-row column">
           <div>
             <b>Mode</b>
@@ -2010,40 +2010,43 @@ export function Settings() {
             ))}
           </div>
         </div>
-        <div class="set-row column">
+        {/* Effects: each off unless you turn it on — the app stays light and smooth on any phone. */}
+        <label class="set-row">
           <div>
-            <b>Motion</b>
-            <small>Small animations: the cover breathing while it plays, play ⇄ pause, a ripple on skip, a moon for the sleep timer. Gentle follows your phone's "reduce motion".</small>
+            <b>Animations</b>
+            <small>The cover breathing while it plays, play ⇄ pause, a ripple on skip, a moon for the sleep timer. Off keeps the app still and light.</small>
           </div>
-          <div class="chips">
-            {[
-              ['off', 'Off'],
-              ['gentle', 'Gentle'],
-              ['full', 'Full'],
-            ].map(([m, label]) => (
-              <button class={'pill small' + ((st.motion || 'gentle') === m ? ' active' : '')} onClick={() => settings.patch({ motion: m })}>
-                {label}
-              </button>
-            ))}
+          <input type="checkbox" class="switch" checked={(st.motion || 'off') !== 'off'} onChange={(e) => settings.patch({ motion: e.currentTarget.checked ? 'gentle' : 'off' })} />
+        </label>
+        {(st.motion || 'off') !== 'off' && (
+          <div class="set-row">
+            <small>How much</small>
+            <div class="chips">
+              {[
+                ['gentle', 'Gentle'],
+                ['full', 'Full'],
+              ].map(([m, label]) => (
+                <button class={'pill small' + (st.motion === m ? ' active' : '')} onClick={() => settings.patch({ motion: m })}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        <div class="set-row column">
+        )}
+        <label class="set-row">
           <div>
-            <b>Lighter look</b>
-            <small>For a smoother app on a slower phone: no glass blur, no endless animations, plainer shadows. Auto turns it on for phones with little memory.</small>
+            <b>Glass blur</b>
+            <small>Frosted, see-through tab bar, sheets and player. Pretty, but the costliest thing to draw on a slower phone.</small>
           </div>
-          <div class="chips">
-            {[
-              ['auto', 'Auto'],
-              ['on', 'On'],
-              ['off', 'Off'],
-            ].map(([m, label]) => (
-              <button class={'pill small' + ((st.lite || 'auto') === m ? ' active' : '')} onClick={() => settings.patch({ lite: m })}>
-                {label}
-              </button>
-            ))}
+          <input type="checkbox" class="switch" checked={!!st.effects?.blur} onChange={(e) => settings.patch({ effects: { ...st.effects, blur: e.currentTarget.checked } })} />
+        </label>
+        <label class="set-row">
+          <div>
+            <b>Shadows</b>
+            <small>Soft shadows under cards, covers, sheets and buttons.</small>
           </div>
-        </div>
+          <input type="checkbox" class="switch" checked={!!st.effects?.shadows} onChange={(e) => settings.patch({ effects: { ...st.effects, shadows: e.currentTarget.checked } })} />
+        </label>
         <div class="set-row column">
           <div>
             <b>Finish</b>

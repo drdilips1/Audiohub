@@ -14307,19 +14307,30 @@ html[data-motion='off'] .home .continue-big.cont-from-right, html[data-motion='o
   color: var(--muted);
 }
 
-/* Lighter look (Settings → Appearance; Auto on weaker phones): no glass blur, nothing endlessly
-   animating, plainer shadows — the costly parts to draw on a slow phone. */
-html[data-lite] *,
-html[data-lite] *::before,
-html[data-lite] *::after {
+/* Effects (Settings → Appearance), off unless switched on: no glass blur, no shadows. Animations
+   follow html[data-motion]. The costly parts to draw on a slow phone stay out by default. */
+html:not([data-fx-blur]) *,
+html:not([data-fx-blur]) *::before,
+html:not([data-fx-blur]) *::after {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  animation-iteration-count: 1 !important;
-  text-shadow: none !important;
 }
-html[data-lite] .card,
-html[data-lite] .sheet,
-html[data-lite] .cover,
-html[data-lite] .pill {
+/* Drop shadows only (text shadows that keep titles readable on covers, rings that show focus, and the bars that mark what's selected, stay). */
+html:not([data-fx-shadows]) {
+  --shadow: none;
+  --lift: none;
+  --lift-hi: none;
+}
+html:not([data-fx-shadows]) :is(.cover, .book-card, .book-card-cover, .cover-tile, .hero, .hero-cover, .fp-art, .mini-player, .mini-cover, .tabbar, .sheet, .card, .pill, .tile, .lh-stats, .follow-audio):not(:focus-visible) {
   box-shadow: none !important;
+}
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+  animation-iteration-count: 1 !important;
+}
+/* Rows far off screen aren't laid out or drawn until you scroll near them. */
+.row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
 }

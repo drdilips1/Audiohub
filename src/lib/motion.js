@@ -6,19 +6,15 @@
 import { settings } from './store.js';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Lighter look (Settings → Appearance): no glass blur, no endless animations, plainer shadows —
-// the UI lagged "no matter what I do" on a weaker phone (r/Audiohubapp, 1 Dec). Auto: on for
-// phones with little memory or few cores.
-const weakPhone = () => typeof navigator !== 'undefined' && ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
-/** Whether the lighter look is on now. */
-export function liteNow() {
-  const l = settings.get().lite || 'auto';
-  return l === 'on' || (l === 'auto' && !!weakPhone());
-}
+// Effects (Settings → Appearance), each its own switch and all off unless you turn them on:
+// glass blur, shadows and animations are the costly parts to draw — the UI lagged "no matter
+// what I do" on a phone (r/Audiohubapp, 1 Dec), so the light look is the default.
+/** Whether an effect is switched on: 'blur' | 'shadows'. */
+export const effectOn = (k) => !!settings.get().effects?.[k];
 /** 'off' | 'gentle' | 'full' — what the app does now. */
 export function motionLevel() {
-  if (liteNow()) return 'off';
-  const m = settings.get().motion || 'gentle';
+  // Animations are off unless switched on (then Gentle or Full).
+  const m = settings.get().motion || 'off';
   if (m === 'off') return 'off';
   if (m === 'gentle' && reduced()) return 'off';
   return m;
@@ -27,8 +23,10 @@ const apply = () => {
   if (typeof document === 'undefined') return;
   const el = document.documentElement;
   el.dataset.motion = motionLevel();
-  if (liteNow()) el.dataset.lite = '1';
-  else delete el.dataset.lite;
+  for (const k of ['blur', 'shadows']) {
+    if (effectOn(k)) el.dataset['fx' + k[0].toUpperCase() + k.slice(1)] = '1';
+    else delete el.dataset['fx' + k[0].toUpperCase() + k.slice(1)];
+  }
 };
 if (typeof document !== 'undefined') {
   apply();

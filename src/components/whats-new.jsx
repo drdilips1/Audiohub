@@ -34,8 +34,8 @@ const ALL_STEPS = [
   {
     icon: 'headphones',
     title: 'Your own files, first',
-    bold: 'Home → Your files. Settings → Appearance → Lighter look.',
-    text: 'Home has a Your files section: audiobooks in your phone folders and your downloads. Offline, Home shows only your own books instead of suggestions that can’t load. Phone audiobooks keep their own cover, made square (the whole cover on a soft blur of itself) instead of cropped or swapped. Audiobooks packed as .zip / .rar in TorBox or Real-Debrid are unpacked on the phone and play. On a slower phone, Lighter look (on by itself for phones with little memory) drops the glass blur and endless animations for a smoother app.',
+    bold: 'Home → Your files. Settings → Appearance for animations and effects.',
+    text: 'Home has a Your files section: audiobooks in your phone folders and your downloads. Offline, Home shows only your own books instead of suggestions that can’t load. Phone audiobooks keep their own cover, made square (the whole cover on a soft blur of itself) instead of cropped or swapped. Audiobooks packed as .zip / .rar in TorBox or Real-Debrid are unpacked on the phone and play. The app is now light by default — smoother on any phone: animations, glass blur and shadows are off, each with its own switch in Settings → Appearance if you’d like them back.',
   },
   {
     icon: 'check',
