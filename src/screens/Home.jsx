@@ -14,6 +14,7 @@ import { ia, gb, ol, absSrc, addonSrc, cloud, localSrc, hc, gr, enabled, sourceO
 import { Fragment } from 'preact';
 import { sameWork } from '../lib/works.js';
 import { FollowRow } from '../components/follow-row.jsx';
+import { downloads } from '../lib/downloads.js';
 import { progress, settings, addons, abs, debrid, hardcover, goodreads, useStore, persisted, library, toggleLibrary, hideFromContinue } from '../lib/store.js';
 import { greeting, firstName, fmtDuration, hiResCover } from '../lib/format.js';
 import { MORE, moreConnected, moreLibrary } from '../sources/moredebrid.js';
@@ -833,6 +834,7 @@ export function Home() {
   const grData = useStore(goodreads);
   const [addonRows, setAddonRows] = useState([]);
   const [editing, setEditing] = useState(false);
+  const offline = !useOnline();
   useEffect(() => {
     if (!enabled('addon')) return setAddonRows([]);
     addonSrc.catalogRows().then(setAddonRows).catch(() => setAddonRows([]));
@@ -856,7 +858,8 @@ export function Home() {
           <Row title="Recently added" subtitle="Audiobookshelf" icon="server" cacheKey="absRecent" load={absSrc.recent} deps={[absCfg.token, absCfg.libraryId]} onMore={() => nav.push('shelf', { title: 'Audiobookshelf', subtitle: 'Your whole library', load: absSrc.all })} showErrors emptyText={absSrc.emptyHint} />
         </>
       ),
-    loc: localSrc.connected() && enabled('loc') && <Row title="On this phone" subtitle="Audiobooks in your folders" icon="headphones" cacheKey="loc" load={audioOnly(localSrc.library)} deps={[localCfg.scannedAt]} onMore={() => nav.push('shelf', { title: 'On this phone', subtitle: 'Audiobooks in your folders', load: audioOnly(localSrc.library) })} emptyText="No audiobooks found in your folder." />,
+    // Shown under Your files when that section is on (not twice).
+    loc: localSrc.connected() && enabled('loc') && homeHidden(st).includes('mine') && <Row title="On this phone" subtitle="Audiobooks in your folders" icon="headphones" cacheKey="loc" load={audioOnly(localSrc.library)} deps={[localCfg.scannedAt]} onMore={() => nav.push('shelf', { title: 'On this phone', subtitle: 'Audiobooks in your folders', load: audioOnly(localSrc.library) })} emptyText="No audiobooks found in your folder." />,
     tb: cloud.tbConnected() && enabled('tb') && <Row title="Your TorBox" subtitle="Audiobooks in your cloud" icon="download" cacheKey="tb" load={audioOnly(cloud.torboxLibrary)} deps={[deb.torbox, deb.showMusic]} onMore={() => nav.push('shelf', { title: 'Your TorBox', subtitle: 'Audiobooks in your TorBox cloud', load: audioOnly(cloud.torboxLibrary) })} showErrors emptyText="No audiobooks in your TorBox yet." />,
     rd: cloud.rdConnected() && enabled('rd') && <Row title="Your Real-Debrid" subtitle="Audiobooks in your cloud" icon="download" cacheKey="rd" load={audioOnly(cloud.realdebridLibrary)} deps={[deb.realdebrid, deb.showMusic]} onMore={() => nav.push('shelf', { title: 'Your Real-Debrid', subtitle: 'Audiobooks in your Real-Debrid cloud', load: audioOnly(cloud.realdebridLibrary) })} showErrors emptyText="No audiobooks in your Real-Debrid yet." />,
     // AllDebrid, Premiumize, Debrid-Link: a row each, like TorBox and Real-Debrid.
@@ -931,8 +934,9 @@ export function Home() {
       </header>
       <Greeting me={me} />
 
-      {homeOrder(st).map((id) => {
-        if (homeHidden(st).includes(id)) return null;
+      {offline && <p class="home-offline">You’re offline — showing your own books</p>}
+      {homeOrder(st, offline).map((id) => {
+        if (homeHidden(st).includes(id) && !(offline && id === 'mine')) return null;
         switch (id) {
           case 'hero':
             return <Hero key={id} />;
@@ -946,6 +950,8 @@ export function Home() {
             );
           case 'upnext':
             return <UpNextRow key={id} />;
+          case 'mine':
+            return <YourFiles key={id} />;
           case 'plan':
             return <PlanRow key={id} />;
           case 'rec':
@@ -1006,6 +1012,7 @@ function Greeting({ me }) {
 const HOME_SECTIONS = [
   ['hero', 'Banner', 'Picked for you, top rated, your server & cloud'],
   ['continue', 'Continue', 'What you’re listening to and reading'],
+  ['mine', 'Your files', 'Audiobooks in your phone folders and downloads — first when you’re offline'],
   ['upnext', 'Up next', 'Books lined up to play next'],
   ['plan', 'Listen for…', '10 / 30 / 60-minute plans from your books'],
   ['rec', 'Recommended for you', 'From your listening and ratings'],
@@ -1013,10 +1020,42 @@ const HOME_SECTIONS = [
   ['top', 'Top titles this month', 'Best sellers in your topics'],
   ['sources', 'Your services', 'Audiobookshelf, phone, TorBox, Real-Debrid, Hardcover… (their order: Settings → Sources)'],
 ];
-const homeOrder = (st) => {
+// Offline (r/Audiohubapp, 1 Dec: "I'd rather see my local files on the home page"): your own
+// books only — Continue, your files, Up next — instead of suggestions that can't load.
+const OFFLINE_HOME = ['continue', 'mine', 'upnext', 'plan'];
+const homeOrder = (st, offline = false) => {
   const saved = (st.homeOrder || []).filter((id) => HOME_SECTIONS.some(([k]) => k === id));
-  return [...saved, ...HOME_SECTIONS.map(([k]) => k).filter((k) => !saved.includes(k))];
+  const all = [...saved, ...HOME_SECTIONS.map(([k]) => k).filter((k) => !saved.includes(k))];
+  return offline ? OFFLINE_HOME.filter((id) => all.includes(id)) : all;
 };
+
+/** The phone's own connection state (false: offline), kept up to date. */
+function useOnline() {
+  const [on, setOn] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  useEffect(() => {
+    const up = () => setOn(true);
+    const down = () => setOn(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => (window.removeEventListener('online', up), window.removeEventListener('offline', down));
+  }, []);
+  return on;
+}
+
+/** Your own files: audiobooks in your phone folders, and books downloaded to the phone. */
+function YourFiles() {
+  const localCfg = useStore(localSrc.localCfg);
+  const dls = useStore(downloads);
+  const saved = Object.values(dls || {}).filter((d) => d?.status === 'done' && d.book && d.book.kind !== 'text').map((d) => d.book);
+  const phone = localSrc.connected() && enabled('loc');
+  if (!phone && !saved.length) return null;
+  return (
+    <>
+      {phone && <Row title="On this phone" subtitle="Audiobooks in your folders" icon="headphones" cacheKey="loc" load={audioOnly(localSrc.library)} deps={[localCfg.scannedAt]} onMore={() => nav.push('shelf', { title: 'On this phone', subtitle: 'Audiobooks in your folders', load: audioOnly(localSrc.library) })} emptyText="No audiobooks found in your folder." />}
+      {saved.length > 0 && <Row title="Downloaded" subtitle="Saved on this phone · plays offline" icon="download" items={saved} />}
+    </>
+  );
+}
 const homeHidden = (st) => st.homeHidden || [];
 
 function HomeEditor({ onClose }) {
