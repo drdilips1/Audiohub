@@ -1996,7 +1996,7 @@ export function Settings() {
       <Section icon="download" title="Storage" keys="storage space size room clear cache gb mb full phone">
         <StorageCard />
       </Section>
-      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote">
+      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur">
         <div class="set-row column">
           <div>
             <b>Mode</b>
@@ -2022,6 +2022,23 @@ export function Settings() {
               ['full', 'Full'],
             ].map(([m, label]) => (
               <button class={'pill small' + ((st.motion || 'gentle') === m ? ' active' : '')} onClick={() => settings.patch({ motion: m })}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="set-row column">
+          <div>
+            <b>Lighter look</b>
+            <small>For a smoother app on a slower phone: no glass blur, no endless animations, plainer shadows. Auto turns it on for phones with little memory.</small>
+          </div>
+          <div class="chips">
+            {[
+              ['auto', 'Auto'],
+              ['on', 'On'],
+              ['off', 'Off'],
+            ].map(([m, label]) => (
+              <button class={'pill small' + ((st.lite || 'auto') === m ? ' active' : '')} onClick={() => settings.patch({ lite: m })}>
                 {label}
               </button>
             ))}

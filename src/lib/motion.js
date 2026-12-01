@@ -6,14 +6,30 @@
 import { settings } from './store.js';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Lighter look (Settings → Appearance): no glass blur, no endless animations, plainer shadows —
+// the UI lagged "no matter what I do" on a weaker phone (r/Audiohubapp, 1 Dec). Auto: on for
+// phones with little memory or few cores.
+const weakPhone = () => typeof navigator !== 'undefined' && ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+/** Whether the lighter look is on now. */
+export function liteNow() {
+  const l = settings.get().lite || 'auto';
+  return l === 'on' || (l === 'auto' && !!weakPhone());
+}
 /** 'off' | 'gentle' | 'full' — what the app does now. */
 export function motionLevel() {
+  if (liteNow()) return 'off';
   const m = settings.get().motion || 'gentle';
   if (m === 'off') return 'off';
   if (m === 'gentle' && reduced()) return 'off';
   return m;
 }
-const apply = () => typeof document !== 'undefined' && (document.documentElement.dataset.motion = motionLevel());
+const apply = () => {
+  if (typeof document === 'undefined') return;
+  const el = document.documentElement;
+  el.dataset.motion = motionLevel();
+  if (liteNow()) el.dataset.lite = '1';
+  else delete el.dataset.lite;
+};
 if (typeof document !== 'undefined') {
   apply();
   settings.subscribe(apply);
