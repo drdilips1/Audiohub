@@ -59,6 +59,8 @@ public class InkwellPlayerPlugin extends Plugin {
     private ExoPlayer player;
     private MediaSession session;
     private boolean ticking = false;
+    /** The app is out of sight (MainActivity): report the place every 3 s instead of 0.5 s. */
+    static volatile boolean away = false;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -69,7 +71,7 @@ public class InkwellPlayerPlugin extends Plugin {
             }
             emitProgress();
             if (player.isPlaying()) {
-                main.postDelayed(this, 500);
+                main.postDelayed(this, away ? 3000 : 500);
             } else {
                 ticking = false;
             }

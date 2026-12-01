@@ -262,7 +262,7 @@ function emit() {
   };
   // Screen hidden (app in the background, the car playing): animation frames never come, so
   // everything listening (the car, Up next, saving) would wait until the app is opened.
-  if (typeof document !== 'undefined' && document.hidden) Promise.resolve().then(run);
+  if (typeof document !== 'undefined' && (document.hidden || document.documentElement.dataset.away)) Promise.resolve().then(run);
   else {
     requestAnimationFrame(run);
     setTimeout(run, 300); // hidden before the frame came: still delivered

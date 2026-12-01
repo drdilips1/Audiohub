@@ -170,6 +170,7 @@ public final class EdgeTts {
 
         final ByteArrayOutputStream audio = new ByteArrayOutputStream();
         final long[] lastAudio = {0};
+        final boolean[] ended = {false};
         final CountDownLatch done = new CountDownLatch(1);
         final Throwable[] failure = {null};
         final Response[] failedResponse = {null};
@@ -196,6 +197,7 @@ public final class EdgeTts {
             @Override
             public void onMessage(WebSocket webSocket, String msg) {
                 if (msg.contains("Path:turn.end")) {
+                    ended[0] = true;
                     webSocket.close(1000, null);
                     done.countDown();
                 }
@@ -236,7 +238,7 @@ public final class EdgeTts {
                 synchronized (audio) {
                     last = audio.size() > 0 ? lastAudio[0] : 0;
                 }
-                if (last > 0 && now - last > 3500) {
+                if (last > 0 && now - last > 6000) {
                     ws.close(1000, null);
                     break;
                 }
@@ -272,6 +274,9 @@ public final class EdgeTts {
             bytes = audio.toByteArray();
         }
         if (bytes.length == 0) throw new IOException("The voice service returned no audio");
+        // Cut off before "turn.end" (a slow or stalling connection): on the first go, ask again
+        // instead of playing only the paragraph's first line and jumping on (r/Audiohubapp, 1 Dec).
+        if (!ended[0] && timeoutSec <= 10) throw new IOException("The voice service stopped early");
         return bytes;
     }
 }

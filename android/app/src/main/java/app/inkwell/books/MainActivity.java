@@ -51,14 +51,34 @@ public class MainActivity extends BridgeActivity {
      * second go.
      */
     @Override
+    public void onStart() {
+        super.onStart();
+        away(false);
+    }
+
+    @Override
     public void onStop() {
         super.onStop();
+        away(true);
         android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable keep = () -> {
             if (InkwellPlayerPlugin.wantsAwake()) InkwellPlayerPlugin.wake();
         };
         h.postDelayed(keep, 400);
         h.postDelayed(keep, 2000);
+    }
+
+    /**
+     * Out of sight (screen off or another app): the page is kept "shown" for the car and the
+     * player, so its animations would keep drawing unseen and drain the battery. Tell it, so it
+     * stops them (html[data-away]); the player also reports its place less often meanwhile.
+     */
+    private void away(boolean gone) {
+        InkwellPlayerPlugin.away = gone;
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null)
+                getBridge().getWebView().evaluateJavascript(gone ? "document.documentElement.dataset.away='1'" : "delete document.documentElement.dataset.away", null);
+        } catch (Exception ignored) {}
     }
 
     /**

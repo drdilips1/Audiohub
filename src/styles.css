@@ -69,6 +69,9 @@ body {
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
+  /* iOS: a swipe that reaches a row's end must not pan the whole page sideways. */
+  overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 button {
   font: inherit;
@@ -481,6 +484,7 @@ h3 {
   padding: 4px 20px 14px;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 .row-scroll::-webkit-scrollbar {
   display: none;
@@ -13668,3 +13672,12 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .opds-form-btns .btn { flex: 1; }
 .opds-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .opds-chips .pill { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Out of sight (screen off / another app, set by the Android app): the page is kept "shown" for
+   the player and the car, so stop every animation instead of drawing it unseen. */
+html[data-away] *,
+html[data-away] *::before,
+html[data-away] *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
