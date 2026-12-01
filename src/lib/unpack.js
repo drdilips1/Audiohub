@@ -20,9 +20,9 @@ const mb = (n) => `${(n / 1048576).toFixed(0)} MB`;
 
 /** Topic → the book as a download on the phone, then playing. `files`: [{ url, name }] (direct links). */
 export async function unpackAndPlay(r, files, { uid: ownUid = '' } = {}) {
-  if (!canUnpack()) throw new Error('Archives (.zip / .rar) can’t be unpacked here — try another post');
+  if (!canUnpack()) throw new Error('Archives (.zip / .rar) can’t be unpacked here');
   const key = r.key;
-  const uid = ownUid || `mob:${String(key).split(':').pop()}`;
+  const uid = ownUid || `unz:${String(key).split(':').pop()}`;
   const job = `unpack:${uid}:${Date.now()}`;
   patch(key, { phase: 'download', pct: 0, text: 'Downloading…', error: '' });
   const sub = Native.addListener('unpackProgress', (e) => {
