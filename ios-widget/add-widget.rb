@@ -1,5 +1,5 @@
 # Adds the "Quote of the day" widget extension (ios-widget/QuoteWidget) to the iOS project that
-# `npx cap add ios` generated, and embeds it in the app. Run by audiohub-ios.yml from inkwell/:
+# `npx cap add ios` generated, and embeds it in the app. Run by ios.yml:
 #   ruby ios-widget/add-widget.rb ios/App/App.xcodeproj
 # The workflow copies ios-widget/QuoteWidget to ios/App/QuoteWidget and
 # ios-widget/App.entitlements to ios/App/App/App.entitlements first.
@@ -21,7 +21,7 @@ widget.frameworks_build_phase.files.to_a.each { |f| f.file_ref&.remove_from_proj
 widget.build_configurations.each do |c|
   s = c.build_settings
   s['PRODUCT_NAME'] = '$(TARGET_NAME)'
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'app.inkwell.books.QuoteWidget'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'app.audiohub.player.QuoteWidget'
   s['INFOPLIST_FILE'] = 'QuoteWidget/Info.plist'
   s['GENERATE_INFOPLIST_FILE'] = 'NO'
   s['CODE_SIGN_ENTITLEMENTS'] = 'QuoteWidget/QuoteWidget.entitlements'

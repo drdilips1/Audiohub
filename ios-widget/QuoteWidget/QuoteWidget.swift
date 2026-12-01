@@ -16,7 +16,7 @@ enum QuoteStore {
         if let g = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first { return g }
         let appURL = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
         if let b = Bundle(url: appURL), let g = (b.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first { return g }
-        return "group.app.inkwell.books"
+        return "group.app.audiohub.player"
     }
     static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
 

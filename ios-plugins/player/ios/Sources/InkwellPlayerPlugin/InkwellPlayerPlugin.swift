@@ -318,7 +318,7 @@ public class InkwellPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         let quotes = call.getArray("quotes") ?? []
         let opts = call.getObject("opts") ?? [:]
         let groups = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String]) ?? []
-        let group = groups.first ?? "group.app.inkwell.books"
+        let group = groups.first ?? "group.app.audiohub.player"
         // (JSONSerialization crashes rather than throws on what it can't write: check first.)
         if JSONSerialization.isValidJSONObject(quotes), JSONSerialization.isValidJSONObject(opts),
            let d = UserDefaults(suiteName: group),

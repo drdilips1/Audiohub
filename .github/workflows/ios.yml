@@ -66,7 +66,11 @@ jobs:
           npm pkg set "dependencies.inkwell-downloads-ios=file:ios-plugins/downloads"
           # iPhone-only: Apple's own voices (Enhanced / Premium too) for reading aloud and Listen.
           npm pkg set "dependencies.inkwell-tts-ios=file:ios-plugins/tts"
-          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player ./ios-plugins/mail ./ios-plugins/downloads ./ios-plugins/tts
+          # iPhone-only: audiobooks packed in archives (.zip / .rar) in TorBox / Real-Debrid, unpacked so they play.
+          npm pkg set "dependencies.inkwell-unpack-ios=file:ios-plugins/unpack"
+          # iPhone-only: home shares (SMB: a NAS or a computer's shared folder).
+          npm pkg set "dependencies.inkwell-smb-ios=file:ios-plugins/smb"
+          npm i --install-links --no-audit --no-fund "@capacitor/ios@$CORE" ./ios-plugins/transcribe ./ios-plugins/files ./ios-plugins/player ./ios-plugins/mail ./ios-plugins/downloads ./ios-plugins/tts ./ios-plugins/unpack ./ios-plugins/smb
 
       - name: Build the screens
         env:
@@ -122,17 +126,55 @@ jobs:
           pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string audiohub"
           /usr/libexec/PlistBuddy -c Print "$P"
 
+      # Home-screen / Lock Screen "Quote of the day" widget (ios-widget/), AltStore builds only.
+      # Failure-safe: if adding it fails, or the app doesn't build with it, the app is built without it.
+      - name: Quote widget (left out if it fails)
+        if: inputs.destination != 'testflight'
+        continue-on-error: true
+        run: |
+          cp ios/App/App.xcodeproj/project.pbxproj "$RUNNER_TEMP/project.pbxproj.nowidget"
+          ruby -e "require 'xcodeproj'" 2>/dev/null || gem install xcodeproj --no-document --user-install
+          cp -R ios-widget/QuoteWidget ios/App/QuoteWidget
+          cp ios-widget/App.entitlements ios/App/App/App.entitlements
+          if ruby ios-widget/add-widget.rb ios/App/App.xcodeproj; then
+            touch "$RUNNER_TEMP/widget-added"
+          else
+            echo "::warning::Quote widget left out (adding it to the project failed)"
+            cp "$RUNNER_TEMP/project.pbxproj.nowidget" ios/App/App.xcodeproj/project.pbxproj
+            rm -rf ios/App/QuoteWidget ios/App/App/App.entitlements
+          fi
+
       - name: Build
         if: inputs.destination != 'testflight'
         working-directory: ios/App
         run: |
           if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
-          xcodebuild -quiet $SRC -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath "$PWD/build" \
-            MARKETING_VERSION="1.0.${{ github.run_number }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          build() {
+            xcodebuild -quiet $SRC -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+              -derivedDataPath "$PWD/build" \
+              MARKETING_VERSION="1.0.${{ github.run_number }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          }
+          if ! build; then
+            [ -f "$RUNNER_TEMP/widget-added" ] || exit 1
+            echo "::warning::Quote widget left out (the app didn't build with it) — building without it"
+            cp "$RUNNER_TEMP/project.pbxproj.nowidget" App.xcodeproj/project.pbxproj
+            rm -rf QuoteWidget App/App.entitlements build "$RUNNER_TEMP/widget-added"
+            build
+          fi
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          # With the widget: an ad-hoc signature carrying the app group, so AltStore gives the app and
+          # the widget a shared group (it signs everything again with your Apple ID).
+          if [ -d Payload/App.app/PlugIns/QuoteWidget.appex ]; then
+            echo "Quote widget included"
+            {
+              find Payload/App.app/Frameworks -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) 2>/dev/null | while read -r f; do codesign --force --sign - "$f"; done
+              codesign --force --sign - --entitlements QuoteWidget/QuoteWidget.entitlements Payload/App.app/PlugIns/QuoteWidget.appex &&
+              codesign --force --sign - --entitlements App/App.entitlements Payload/App.app &&
+              codesign -d --entitlements - Payload/App.app
+            } || echo "::warning::Couldn't add the app group signature — the widget may show no quotes"
+          fi
           zip -qry AudioYam.ipa Payload
           ls -la AudioYam.ipa
 
