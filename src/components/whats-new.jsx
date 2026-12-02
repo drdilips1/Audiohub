@@ -8,40 +8,52 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'dec-2026-player';
+const EDITION = 'dec-2026-release';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
   {
+    icon: 'check',
+    title: 'Light, smooth and easy on the battery',
+    bold: 'Settings → Appearance: Animations, Glass blur, Shadows.',
+    text: 'Much less battery with the screen off: nothing is drawn or fetched while you can’t see the app — five hours of listening used about 6% in our test. The app is light by default for a smoother feel on any phone: animations, glass blur and shadows are off, each with its own switch if you’d like them back. The Microsoft voices no longer read a paragraph’s first line and jump on.',
+  },
+  {
     icon: 'headphones',
     title: 'A player that fits how you listen',
     bold: 'Settings → Listening, and the ⋯ in the player.',
-    text: 'Pick your own auto-rewind amounts, 0.5x speed and a one-minute skip back. Resuming starts at the narrator’s last pause, not mid-word. Shake the phone to restart the sleep timer. Choose up to three extra lock-screen buttons (speed, sleep, Ask, bookmark, chapters), a 10-band equalizer per book, a volume boost and even loudness. A chapter line shows where you are; Up next can be dragged into any order; at night the Continue card offers your usual book with your last sleep timer.',
+    text: 'Your own auto-rewind amounts, 0.5x speed and a one-minute skip back. Resuming starts at the narrator’s last pause. Shake to restart the sleep timer. Up to three extra lock-screen buttons, a 10-band equalizer per book, a volume boost and even loudness. A calmer player: the chapter’s own name (tap it for the list), a bar for the book, chapter or file, a chapter line, and one AI button. Up next can be dragged into any order. A copy that’s gone plays your other copy instead of an error, and the player says why a file can’t play.',
   },
   {
     icon: 'book',
-    title: 'Read along, sentence by sentence',
-    bold: 'In the player: Read. In an ebook: tap a paragraph.',
-    text: 'Follow the audio lights the sentence being heard, and read aloud lights each word. Tap a paragraph for Audiobook or Read aloud from there. Audiobook + ebook checks that the ebook really is the same book (title, author, ISBN) before offering it, and the pair follows you to your other devices. The reader gains highlight colours, time left in the chapter and book, presets, a night light, a page slider and search inside the book.',
+    title: 'Ebooks: read along, pages, your own server',
+    bold: 'In the player: Read. In an ebook: the T button → Layout: Pages.',
+    text: 'Follow the audio lights the sentence being heard, read aloud lights each word, and tapping a paragraph starts the audiobook or read aloud from there. Turn pages like a book, with “Previously, in …” recaps of what you’ve read (your own AI key). Browse and read from your own OPDS catalog (Calibre-Web, Kavita, Komga). Highlight colours, time left, presets, a night light, a page slider and search inside the book. Big EPUB textbooks open without crashing, and the audiobook’s ebook is checked to really be the same book.',
   },
   {
     icon: 'cloud',
     title: 'Your books in more places',
-    bold: 'Settings → Your books → Cloud storage.',
-    text: 'WebDAV (Nextcloud, Synology, pCloud, TorBox…), Dropbox and SMB home shares: pick folders, stream audiobooks, read ebooks. Send Usenet finds to your own SABnzbd or NZBGet. OPDS catalogs sort by title or author, as a list or covers. Add a book from an RSS feed, combine or split phone books, and Library shows every place in one grid with categories.',
-    storeText: 'WebDAV (Nextcloud, Synology, pCloud…), Dropbox and SMB home shares: pick folders, stream audiobooks, read ebooks. OPDS catalogs sort by title or author, as a list or covers. Add a book from an RSS feed, combine or split phone books, and Library shows every place in one grid with categories.',
+    bold: 'Settings → Your books.',
+    text: 'WebDAV (Nextcloud, Synology, pCloud, TorBox…), Dropbox and SMB home shares: pick folders, stream audiobooks, read ebooks. Audiobooks packed as .zip / .rar in TorBox or Real-Debrid are unpacked on the phone and play. Usenet finds go to Premiumize too, or to your own SABnzbd / NZBGet. Add a book from an RSS feed, combine or split phone books, and Library shows every place in one grid with categories.',
+    storeText: 'WebDAV (Nextcloud, Synology, pCloud…), Dropbox and SMB home shares: pick folders, stream audiobooks, read ebooks. Your own OPDS catalog sorts by title or author. Add a book from an RSS feed, combine or split phone books, and Library shows every place in one grid with categories.',
   },
   {
-    icon: 'headphones',
-    title: 'Your own files, first',
-    bold: 'Home → Your files. Settings → Appearance for animations and effects.',
-    text: 'Home has a Your files section: audiobooks in your phone folders and your downloads. Offline, Home shows only your own books instead of suggestions that can’t load. Phone audiobooks keep their own cover, made square (the whole cover on a soft blur of itself) instead of cropped or swapped. Audiobooks packed as .zip / .rar in TorBox or Real-Debrid are unpacked on the phone and play. The app is now light by default — smoother on any phone: animations, glass blur and shadows are off, each with its own switch in Settings → Appearance if you’d like them back.',
+    icon: 'library',
+    title: 'Your own files first',
+    bold: 'Home → Your files.',
+    text: 'Home has a Your files section: audiobooks in your phone folders and your downloads. Offline, Home shows only your own books instead of suggestions that can’t load. Phone audiobooks keep their own cover, made square instead of cropped or swapped for one found online. Continue and Come back to share one tidy card, your book counts sit at the top of Library, and a quote-of-the-day widget is there for the home screen.',
   },
   {
-    icon: 'check',
-    title: 'Lighter on the battery, and better',
-    bold: 'All over the app.',
-    text: 'Much less battery with the screen off: nothing is drawn while you can’t see it. The Microsoft voices no longer read a paragraph’s first line and jump on. On iPhone, Home no longer slides sideways while you swipe a row, and your place is kept when you listened with the screen locked. The player says why a file can’t play (WMA, Audible files) or which place didn’t answer,, copies that can’t play are never picked, and a copy that’s gone plays another copy of the book instead of an error. A quote-of-the-day widget for the home screen.',
+    icon: 'sliders',
+    title: 'Tidier Settings, book pages and Discover',
+    bold: 'Swipe left or right to move between tabs.',
+    text: 'Settings opens on about ten groups, each showing what’s set up — search still finds everything. Book pages are calmer: your place under Resume, one About card, Goodreads on one line, the series showing what’s next, the copy you last played marked. Discover opens straight on books, with Surprise. Podcasts have the app’s own look, resume from Continue again and reconnect by themselves after a long pause.',
+  },
+  {
+    icon: 'sparkle',
+    title: 'iPhone & iPad',
+    bold: 'Update from AltStore / SideStore.',
+    text: 'Home no longer slides sideways while you swipe a row, your place is kept when you listened with the screen locked, the cover photo search no longer closes the app, and there’s a quote widget for the home screen and Lock Screen. Unpacking archives and SMB home shares work on iPhone too.',
   },
 ];
 // The store edition: no torrent card, and no book sites named.
