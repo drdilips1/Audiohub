@@ -8,6 +8,7 @@ import './lib/keep.js';
 import './lib/history.js';
 import './lib/upnext.js';
 import './lib/car.js';
+import './lib/netlog.js'; // what's downloaded while the screen is off (problem report)
 import './lib/motion.js';
 import { metaNow } from './lib/meta.js';
 import { setMetaSource } from './lib/booktext.js';

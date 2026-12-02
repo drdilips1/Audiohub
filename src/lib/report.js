@@ -2,6 +2,7 @@
 // plain-text report (what you describe + app version, device, screen, what's set up,
 // recent errors) to share into the Claude app or post on GitHub. It never includes
 // passwords, keys or tokens — only names of what's set up and redacted addresses.
+import { netlogLines } from './netlog.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { nav } from './nav.js';
 
@@ -136,6 +137,7 @@ export function buildReport({ note = '', version = '', setup = [] } = {}) {
     `Screen: ${screen}`,
     `Time: ${when(Date.now())} · Online: ${navigator.onLine ? 'yes' : 'no'}`,
     storageLine(),
+    ...netlogLines(),
     '',
     'Set up:',
     ...(setup.length ? setup.map((l) => `- ${l}`) : ['- (nothing)']),

@@ -1095,6 +1095,16 @@ public class InkwellPlayerPlugin extends Plugin {
         call.resolve();
     }
 
+    /** The app's own network traffic so far, as Android counts it: { rx, tx } in bytes (problem report). */
+    @PluginMethod
+    public void traffic(PluginCall call) {
+        int uid = android.os.Process.myUid();
+        JSObject o = new JSObject();
+        o.put("rx", android.net.TrafficStats.getUidRxBytes(uid));
+        o.put("tx", android.net.TrafficStats.getUidTxBytes(uid));
+        call.resolve(o);
+    }
+
     /** A short tap you can feel (Settings → Appearance): { ms, amplitude 1–255 }. */
     @PluginMethod
     public void haptic(PluginCall call) {
