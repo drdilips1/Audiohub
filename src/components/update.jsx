@@ -1,3 +1,4 @@
+import { seenNow } from '../lib/seen.js';
 import { useState } from 'preact/hooks';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
@@ -109,7 +110,7 @@ if (isApk && APP_VERSION !== 'dev') {
   run.set((r) => ({ ...r, phase: 'idle', pct: 0, error: '' }));
   setTimeout(() => checkForUpdate().catch(() => {}), 3000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - update.get().checkedAt > 10 * 60e3 && run.get().phase === 'idle') checkForUpdate().catch(() => {});
+    if (seenNow() && Date.now() - update.get().checkedAt > 10 * 60e3 && run.get().phase === 'idle') checkForUpdate().catch(() => {});
   });
 }
 

@@ -1,3 +1,4 @@
+import { seenNow } from './lib/seen.js';
 import * as qbit from './sources/qbit.js';
 import { Ask } from './screens/Ask.jsx';
 import { Stats } from './screens/Stats.jsx';
@@ -138,7 +139,7 @@ export function App() {
     const onResume = () => document.visibilityState === 'visible' && go();
     document.addEventListener('visibilitychange', onResume);
     // Also every 5 minutes while the app is open (auto-send runs at most every 3).
-    const iv = setInterval(() => document.visibilityState === 'visible' && go(), 5 * 60e3);
+    const iv = setInterval(() => seenNow() && go(), 5 * 60e3);
     return () => (clearTimeout(t), clearInterval(iv), document.removeEventListener('visibilitychange', onResume));
   }, []);
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { seenNow } from '../lib/seen.js';
 import { BgImage } from '../components/bg-image.jsx';
 import { rankForYou, profile } from '../lib/taste.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -378,7 +379,7 @@ function Hero() {
     };
     document.addEventListener('visibilitychange', vis);
     // And a fresh mix every 30 minutes while the app stays open.
-    const fresh = setInterval(() => setRound((r) => r + 1), 30 * 60e3);
+    const fresh = setInterval(() => seenNow() && setRound((r) => r + 1), 30 * 60e3);
     return () => (document.removeEventListener('visibilitychange', vis), clearInterval(fresh));
   }, []);
   // What's actually on screen counts as seen.
@@ -432,7 +433,7 @@ function Hero() {
   more.current = (items?.length || 0) > shown.length;
   useEffect(() => {
     // Only while Home is on screen (it stays alive in the background on other tabs).
-    const onScreen = () => document.visibilityState === 'visible' && nav.state().tab === 'home' && !nav.state().top && !nav.state().overlay;
+    const onScreen = () => seenNow() && nav.state().tab === 'home' && !nav.state().top && !nav.state().overlay;
     const t = setInterval(() => {
       if (!count.current || !onScreen()) return;
       setI((x) => {
