@@ -614,4 +614,51 @@ public class InkwellWebPlugin extends Plugin {
             call.reject("Couldn't check the download: " + e.getMessage());
         }
     }
+
+    // ---------------------------------------------------------------- a site at a fixed address
+    private final java.util.concurrent.ExecutorService pinned = java.util.concurrent.Executors.newFixedThreadPool(4);
+
+    /**
+     * A web page fetched with some names pointed at fixed addresses (like a computer's hosts file):
+     * { url, pins: { "audiobookbay.lu": "176.97.124.219" }, timeout } → { status, url, body }.
+     * AudiobookBay's own address book entry broke (2 Dec) while its server still answers; the
+     * connection still asks for the real name, so its certificate is checked as usual.
+     */
+    @PluginMethod
+    public void pinnedGet(PluginCall call) {
+        String url = call.getString("url", "");
+        JSObject pins = call.getObject("pins", new JSObject());
+        int timeout = Math.max(3000, Math.min(60000, call.getInt("timeout", 15000)));
+        pinned.execute(() -> {
+            try {
+                okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .readTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .followRedirects(true)
+                    .dns(host -> {
+                        String ip = pins.optString(host.toLowerCase(java.util.Locale.ROOT), "");
+                        if (!ip.isEmpty()) return java.util.Collections.singletonList(java.net.InetAddress.getByName(ip));
+                        return okhttp3.Dns.SYSTEM.lookup(host);
+                    })
+                    .build();
+                okhttp3.Request req = new okhttp3.Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36")
+                    .header("Accept", "text/html")
+                    .header("Accept-Language", "en-US,en;q=0.9")
+                    .build();
+                try (okhttp3.Response res = client.newCall(req).execute()) {
+                    String body = res.body() != null ? res.body().string() : "";
+                    if (body.length() > 3_000_000) body = body.substring(0, 3_000_000);
+                    JSObject o = new JSObject();
+                    o.put("status", res.code());
+                    o.put("url", res.request().url().toString());
+                    o.put("body", body);
+                    call.resolve(o);
+                }
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+        });
+    }
 }
