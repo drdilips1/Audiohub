@@ -113,10 +113,18 @@ jobs:
             export APP_ID_SUFFIX=.store
             sed -i 's|>AudioYam<|>AudioYam Store<|' app/src/main/res/values/strings.xml
             sed -i 's|targetPackage="app.audiohub.player"|targetPackage="app.audiohub.player.store"|' app/src/main/res/xml/shortcuts.xml
+            # Google Play: updates come from Play (no installer permission); no full-screen-intent
+            # permission (Play allows it for alarms and calls only — Ask then shows as a notification).
+            sed -i '/REQUEST_INSTALL_PACKAGES/d; /USE_FULL_SCREEN_INTENT/d' app/src/main/AndroidManifest.xml
           fi
           ./gradlew assembleRelease --no-daemon --stacktrace
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk "../out/AudioYam-v${VERSION_NAME}.apk"
+          # Store edition: also the bundle Google Play takes (.aab), signed with the same key.
+          if [ "$EDITION" = store ]; then
+            ./gradlew bundleRelease --no-daemon --stacktrace
+            cp app/build/outputs/bundle/release/app-release.aab ../out/AudioYam-store.aab
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
@@ -146,7 +154,7 @@ jobs:
           gh release view store-build -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create store-build -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --title "Store edition test (not an update)" \
             --notes "The TestFlight / App Store feature set, for testing on Android. Installs next to AudioYam."
-          gh release upload store-build -R "$GITHUB_REPOSITORY" out/AudioYam-store.apk --clobber
+          gh release upload store-build -R "$GITHUB_REPOSITORY" out/AudioYam-store.apk out/AudioYam-store.aab --clobber
 
       - name: Publish GitHub release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.EDITION != 'store'

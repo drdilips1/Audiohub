@@ -44,7 +44,7 @@ import { mainTitle, searchTitle, matches, surname } from "../lib/match.js";
 import { STARTERS } from "../lib/askbook.js";
 import { SourceResults } from "../components/source-results.jsx";
 import { UsenetResults } from "../components/usenet-results.jsx";
-import { STORE } from "../lib/edition.js";
+import { STORE, neutral } from "../lib/edition.js";
 import { NotInYourBooks } from "../components/not-in-your-books.jsx";
 import { FixDetails } from "../components/fix-details.jsx";
 import { Available, useWhere } from "../components/available.jsx";
@@ -476,7 +476,7 @@ export function Book({ book: initial }) {
       {book.partsCheck && <BookCheck check={book.partsCheck} />}
       {book.goneFrom && (
         <p class="muted pad">
-          {book.goneFrom === "loc" ? "The copy that was on this phone is gone (deleted from its folder)." : book.goneFrom === "tb" ? "This copy is no longer in your TorBox (removed, or TorBox let it expire)." : book.goneFrom === "rd" ? "This copy is no longer in your Real-Debrid." : "This copy is no longer there."} Get it again from the places below.
+          {book.goneFrom === "loc" ? "The copy that was on this phone is gone (deleted from its folder)." : book.goneFrom === "tb" ? neutral("This copy is no longer in your TorBox (removed, or TorBox let it expire).") : book.goneFrom === "rd" ? neutral("This copy is no longer in your Real-Debrid.") : "This copy is no longer there."} Get it again from the places below.
         </p>
       )}
       {canListen && <CopiesCheck book={book} />}
@@ -484,7 +484,7 @@ export function Book({ book: initial }) {
 
       {error &&
         (book.source === 'abs' ? (
-          <p class="err pad">Your Audiobookshelf server isn't answering ({error}). Play still works: it uses your copy on the phone or in TorBox / Real-Debrid when there is one.</p>
+          <p class="err pad">Your Audiobookshelf server isn't answering ({error}). Play still works: it uses your copy on the phone{STORE ? ' or in your cloud service' : ' or in TorBox / Real-Debrid'} when there is one.</p>
         ) : (
           <p class="err pad">Couldn't load details: {error}</p>
         ))}
@@ -879,7 +879,7 @@ function CopiesCheck({ book }) {
   // The copy you played last, lit — so you carry on there (see also Available).
   const last = lastOfWork(allProg, (b, uid) => uid === book.uid || matches(t, b.title || ""));
   const lastUid = last ? copyFor(copies.map((c) => c.uid), last.uid) : null;
-  const WHERE = { loc: "On this phone", abs: "Your Audiobookshelf", tb: "TorBox", rd: "Real-Debrid", url: "Link" };
+  const WHERE = { loc: "On this phone", abs: "Your Audiobookshelf", tb: neutral("TorBox"), rd: neutral("Real-Debrid"), url: "Link" };
   const TAG = { full: ["FULL", "ok"], abridged: ["ABRIDGED?", "warn"], incomplete: ["MAYBE INCOMPLETE", "bad"] };
   const hm = (s) => fmtDuration(s);
   return (
@@ -1336,7 +1336,7 @@ function AskCard({ book, description, genres, tags = [] }) {
 function YourCopies({ editions }) {
   const items = [
     ...(editions?.server || []).map((b) => ["server", "Audiobookshelf", b]),
-    ...(editions?.cloud || []).map((b) => ["download", b.source === "rd" ? "Real-Debrid" : "TorBox", b]),
+    ...(editions?.cloud || []).map((b) => ["download", b.source === "rd" ? neutral("Real-Debrid") : neutral("TorBox"), b]),
     ...(editions?.addons || []).map((b) => ["puzzle", b.addonName || "Addon", b]),
   ];
   if (!items.length) return null;

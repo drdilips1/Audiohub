@@ -1,3 +1,4 @@
+import { neutral } from '../lib/edition.js';
 // Library → Ebooks: one search across the ebooks on this phone, in your TorBox /
 // Real-Debrid cloud, and in your source results (direct EPUB / PDF links), with
 // Read / Save right there.
@@ -108,7 +109,7 @@ export function EbookSearchResults({ q }) {
           <h3 class="section-label pad">Your cloud</h3>
           {cloudHits == null ? (
             <p class="muted pad-s">
-              <span class="spinner small" /> Looking in TorBox / Real-Debrid…
+              <span class="spinner small" /> {neutral('Looking in TorBox / Real-Debrid…')}
             </p>
           ) : cloudHits.length ? (
             cloudHits.slice(0, 20).map((b) => (
@@ -117,7 +118,7 @@ export function EbookSearchResults({ q }) {
                 <div>
                   <b>{b.title}</b>
                   <small>
-                    {b.author || ''} · {b.source === 'rd' ? 'Real-Debrid' : 'TorBox'}
+                    {b.author || ''} · {b.source === 'rd' ? neutral('Real-Debrid') : neutral('TorBox')}
                   </small>
                 </div>
                 <em class="er-act">Open</em>

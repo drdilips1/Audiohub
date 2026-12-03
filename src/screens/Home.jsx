@@ -36,7 +36,8 @@ import { getDetails } from '../sources/index.js';
 import * as player from '../lib/player.js';
 import { comeBackTo, comeBackDismissed, wantRecap, awayText } from '../lib/resurrect.js';
 import { bookmarks } from '../lib/store.js';
-import { STORE } from '../lib/edition.js';
+import { STORE, neutral } from '../lib/edition.js';
+import { StoreWelcome } from '../components/store-welcome.jsx';
 
 // Store edition: no service named — a cloud row is "Your cloud".
 const cloudName = (n) => (STORE ? 'cloud' : n);
@@ -185,8 +186,8 @@ function heroSources() {
   list.push([() => picksForYou().then((r) => rankForYou(notOwned(r))), 'Picked for you', 'ai']);
   list.push([topRated, 'Top rated now', 'top']);
   if (absSrc.connected() && enabled('abs')) list.push([() => absSrc.inProgress(), 'Continue on your server', 'abs'], [() => absSrc.recent(), 'New on your server', 'abs']);
-  if (cloud.tbConnected() && enabled('tb')) list.push([() => cloud.torboxLibrary(), 'In your TorBox', 'tb']);
-  if (cloud.rdConnected() && enabled('rd')) list.push([() => cloud.realdebridLibrary(), 'In your Real-Debrid', 'rd']);
+  if (cloud.tbConnected() && enabled('tb')) list.push([() => cloud.torboxLibrary(), neutral('In your TorBox'), 'tb']);
+  if (cloud.rdConnected() && enabled('rd')) list.push([() => cloud.realdebridLibrary(), neutral('In your Real-Debrid'), 'rd']);
   for (const [p, m] of moreServices()) list.push([() => moreLibrary(p), `In your ${m.name}`, m.source]);
   if (hc.connected() && enabled('hc')) list.push([() => hc.shelf(hc.STATUS.reading), 'Reading on Hardcover', 'hc'], [() => hc.shelf(hc.STATUS.want), 'On your Want to Read', 'hc']);
   const rank = (k) => (k === 'ai' ? -2 : k === 'top' ? -1 : sourceRank(k));
@@ -741,7 +742,7 @@ function WaitingRow() {
           <h2>
             <Icon name="download" size={18} /> Downloading for you
           </h2>
-          <p>Plays automatically when your debrid service finishes</p>
+          <p>{neutral('Plays automatically when your debrid service finishes')}</p>
         </div>
       </header>
       <div class="wait-list">
@@ -949,6 +950,7 @@ export function Home() {
       <Greeting me={me} />
 
       {offline && <p class="home-offline">You’re offline — showing your own books</p>}
+      {STORE && !offline && <StoreWelcome />}
       {homeOrder(st, offline).map((id) => {
         if (homeHidden(st).includes(id) && !(offline && id === 'mine')) return null;
         switch (id) {
@@ -1032,7 +1034,7 @@ const HOME_SECTIONS = [
   ['rec', 'Recommended for you', 'From your listening and ratings'],
   ['new', 'New releases', 'In your topics'],
   ['top', 'Top titles this month', 'Best sellers in your topics'],
-  ['sources', 'Your services', 'Audiobookshelf, phone, TorBox, Real-Debrid, Hardcover… (their order: Settings → Sources)'],
+  ['sources', 'Your services', neutral('Audiobookshelf, phone, TorBox, Real-Debrid, Hardcover… (their order: Settings → Sources)')],
 ];
 // Offline (r/Audiohubapp, 1 Dec: "I'd rather see my local files on the home page"): your own
 // books only — Continue, your files, Up next — instead of suggestions that can't load.

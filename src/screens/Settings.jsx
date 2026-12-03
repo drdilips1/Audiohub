@@ -9,7 +9,7 @@ import * as hn from '../sources/homenzb.js';
 import * as player from '../lib/player.js';
 import { createContext } from 'preact';
 import { nav, useBackClose } from '../lib/nav.js';
-import { GROUPS, groupOf, soloGroup } from '../lib/settingsgroups.js';
+import { GROUPS, groupOf, soloGroup, takePendingGroup } from '../lib/settingsgroups.js';
 import { SettingsHome } from '../components/settings-home.jsx';
 import { MORE } from '../sources/moredebrid.js';
 import { smtpFor, knownServer } from '../lib/smtp.js';
@@ -1760,7 +1760,7 @@ function MetadataCard() {
   };
   return (
     <>
-      <p class="muted pad-s">Used for covers, clean titles, narrators and descriptions of TorBox / Real-Debrid files, addon results and Goodreads imports. Tried top to bottom.</p>
+      <p class="muted pad-s">Used for covers, clean titles, narrators and descriptions of {STORE ? 'your cloud files' : 'TorBox / Real-Debrid files'}, addon results and Goodreads imports. Tried top to bottom.</p>
       {order.map((k, i) => (
         <div class="set-row meta-row">
           <div class="meta-order">
@@ -1878,7 +1878,12 @@ export function Settings() {
   useBackClose(!!page, () => setPage(''));
   // Opened on a group from elsewhere (a book page's "Bring your books").
   useEffect(() => {
-    const go = (e) => openPage(e.detail);
+    const go = (e) => {
+      takePendingGroup();
+      openPage(e.detail);
+    };
+    const first = takePendingGroup();
+    if (first) openPage(first);
     window.addEventListener('ay:settings-group', go);
     return () => window.removeEventListener('ay:settings-group', go);
   }, []);

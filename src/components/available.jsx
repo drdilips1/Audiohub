@@ -1,3 +1,4 @@
+import { neutral } from '../lib/edition.js';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { toast } from './common.jsx';
@@ -35,7 +36,7 @@ function failed(e, what, source, book) {
 
 const fmtMb = (b) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : `${Math.round(b / 1048576)} MB`);
 
-const SVC = { tb: 'TorBox', rd: 'Real-Debrid', abs: 'Audiobookshelf', torbox: 'TorBox', realdebrid: 'Real-Debrid' };
+const SVC = { tb: neutral('TorBox'), rd: neutral('Real-Debrid'), abs: 'Audiobookshelf', torbox: neutral('TorBox'), realdebrid: neutral('Real-Debrid') };
 
 /**
  * "Available": every way to listen to or read this book right now, as one row of
@@ -59,8 +60,8 @@ const placeOf = (c) => {
   const sub = String(c.sub || '').toLowerCase();
   if (/on this phone|downloaded|saved on phone|in this folder/.test(sub)) return 'On this phone';
   if (/audiobookshelf/.test(sub)) return 'Audiobookshelf';
-  if (/torbox/.test(sub)) return 'TorBox';
-  if (/real-debrid/.test(sub)) return 'Real-Debrid';
+  if (/torbox/.test(sub)) return neutral('TorBox');
+  if (/real-debrid/.test(sub)) return neutral('Real-Debrid');
   if (/your cloud/.test(sub)) return 'Your cloud';
   return '';
 };

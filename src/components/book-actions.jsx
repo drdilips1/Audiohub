@@ -1,3 +1,4 @@
+import { neutral } from '../lib/edition.js';
 // Press and hold a book (Home, Library, search) for its actions: play, download, tag,
 // library, finished / reset, details, take off Continue.
 import { useEffect, useState } from 'preact/hooks';
@@ -146,7 +147,7 @@ export function BookActionsSheet() {
   const del = async () => {
     if (!window.confirm(`Delete “${book.title}” from AudioYam?\n\nYour place, library entry and any download on this phone go.`)) return;
     const cloud = await import('../sources/debrid.js');
-    const fromCloud = cloud.cloudDeletable(book) && window.confirm(`Also delete it from your ${book.uid.startsWith('tb:') ? 'TorBox' : 'Real-Debrid'}?\n\nOK: deleted there too. Cancel: kept there (it may show again in your cloud rows).`);
+    const fromCloud = cloud.cloudDeletable(book) && window.confirm(neutral(`Also delete it from your ${book.uid.startsWith('tb:') ? 'TorBox' : 'Real-Debrid'}?\n\nOK: deleted there too. Cancel: kept there (it may show again in your cloud rows).`));
     close();
     try {
       const { removeDownload } = await import('../lib/downloads.js');
@@ -161,7 +162,7 @@ export function BookActionsSheet() {
       if (book.imported) await local.removeImported(book.uid);
       else if (book.source === 'loc') local.hideBook(book.uid);
       if (fromCloud) await cloud.deleteFromCloud(book);
-      toast(`Deleted “${book.title}”${fromCloud ? ` (and from your ${book.uid.startsWith('tb:') ? 'TorBox' : 'Real-Debrid'})` : ''}`);
+      toast(`Deleted “${book.title}”${fromCloud ? ` (and from your ${book.uid.startsWith('tb:') ? neutral('TorBox') : neutral('Real-Debrid')})` : ''}`);
     } catch (e) {
       toast(e.message);
     }

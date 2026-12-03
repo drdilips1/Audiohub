@@ -18,6 +18,8 @@ import { coverColor } from '../lib/color.js';
 import { nav, useBackClose } from '../lib/nav.js';
 import { bookmarks, settings, useStore } from '../lib/store.js';
 import { metaFixes, fixFor } from '../lib/meta.js';
+import { localCfg } from '../sources/local.js';
+import { STORE, neutral } from '../lib/edition.js';
 import { openDrive } from './drive-mode.jsx';
 import { EqPanel } from './eq-panel.jsx';
 import { COMPANION, rememberHere, chapterSummary, chapterSummaries } from '../lib/askbook.js';
@@ -46,8 +48,14 @@ export function usePlayer() {
   useEffect(() => player.subscribe(setS), []);
   // A cover you chose for this book (your picture, or one from "Find cover") shows here too.
   useStore(metaFixes);
+  useStore(localCfg); // a phone book's cover made after it started playing shows at once
   const fix = s.book?.uid && fixFor(s.book.uid);
-  return fix?.cover && s.book.cover !== fix.cover ? { ...s, book: { ...s.book, cover: fix.cover } } : s;
+  if (fix?.cover && s.book.cover !== fix.cover) return { ...s, book: { ...s.book, cover: fix.cover } };
+  // No cover in the book itself: the one made or found for it since (as on the lock screen).
+  const art = s.book && !s.book.cover ? player.artworkOf(s.book) : '';
+  const out = art ? { ...s, book: { ...s.book, cover: art } } : s;
+  // Store edition: no service named in what the player says.
+  return STORE && (s.phase || s.error) ? { ...out, phase: neutral(s.phase), error: neutral(s.error) } : out;
 }
 
 /** Just which book / part is playing and whether it plays: no redraw on every second of playback. */

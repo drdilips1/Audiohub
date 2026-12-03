@@ -1,6 +1,7 @@
 import { seenNow } from '../lib/seen.js';
 import { useState } from 'preact/hooks';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { STORE } from '../lib/edition.js';
 import { Browser } from '@capacitor/browser';
 import { Icon } from './icons.jsx';
 import { toast } from './common.jsx';
@@ -17,7 +18,8 @@ const num = (v) => {
 };
 // The web app is always the latest build; only the Android APK needs updating
 // (the iPhone app is reinstalled from the Mac with AltStore).
-const isApk = Capacitor.getPlatform() === 'android';
+// The store edition is updated by its store (Google Play / App Store), never by the app itself.
+const isApk = Capacitor.getPlatform() === 'android' && !STORE;
 export const updateAvailable = () => isApk && APP_VERSION !== 'dev' && num(update.get().latest) > num(APP_VERSION);
 
 // Updates are served from GitHub Pages (a fast CDN) with the GitHub release as a fallback.
@@ -189,6 +191,18 @@ export function UpdateCard() {
                 ? 'New builds arrive through TestFlight (it updates the app by itself). Your library stays.'
                 : 'New builds arrive through AltStore (My Apps → pull down to refresh). Your library stays.'}
             </small>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (STORE && Capacitor.getPlatform() === 'android') {
+    return (
+      <section class="set-section">
+        <div class="update-card">
+          <div>
+            <b>AudioYam {APP_VERSION}</b>
+            <small>Updates come from Google Play. Your library stays.</small>
           </div>
         </div>
       </section>

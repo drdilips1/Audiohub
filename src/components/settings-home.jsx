@@ -45,7 +45,7 @@ function useSummaries() {
     account: signed ? join(['Signed in', acc.lastSync && `synced ${ago(acc.lastSync)}`], 'Signed in') : 'Not signed in — keep your books on all your devices',
     books: join([a.token && 'Audiobookshelf', (loc.folders || []).length && 'Phone folders'], 'Add your server or phone folders'),
     cloud: STORE
-      ? join([addonList.length && `${addonList.length} addon${addonList.length > 1 ? 's' : ''}`, clouds.length && `${clouds.length} cloud service${clouds.length > 1 ? 's' : ''}`], 'Paste an addon link or a service key')
+      ? join([addonList.length && `${addonList.length} addon${addonList.length > 1 ? 's' : ''}`, clouds.length && `${clouds.length} cloud service${clouds.length > 1 ? 's' : ''}`], 'A link, a catalog or a service key')
       : join([clouds.length ? clouds.join(', ') : '', (use.easynews?.user || (use.indexers || []).length) && 'Usenet'], 'Connect TorBox, Real-Debrid or Usenet'),
     finding: join([`${sourceAddons().length} sources`, (st.sourceOrder || []).length ? 'your order' : ''], 'Where books are searched'),
     playback: join([`${st.skipBack || 15}s / ${st.skipForward || 30}s`, `${st.speed || 1}×`, st.skipSilence && 'skip silence'], ''),

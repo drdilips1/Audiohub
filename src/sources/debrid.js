@@ -1,5 +1,6 @@
 // Debrid cloud libraries — stream the audiobooks already sitting in your
 // TorBox or Real-Debrid account, and add new magnets / links to it.
+import { STORE } from '../lib/edition.js';
 import { mimeFor } from '../lib/mime.js';
 import { getJson, sendForm, qs } from '../lib/http.js';
 import { logError } from '../lib/report.js';
@@ -634,7 +635,7 @@ export async function deleteFromCloud(book) {
 }
 
 /** A service's name for messages ("TorBox", "Real-Debrid", "AllDebrid"…). */
-export const providerName = (p) => (p === 'torbox' ? 'TorBox' : p === 'realdebrid' ? 'Real-Debrid' : MORE[p]?.name || 'your debrid service');
+export const providerName = (p) => (STORE ? 'Your cloud service' : p === 'torbox' ? 'TorBox' : p === 'realdebrid' ? 'Real-Debrid' : MORE[p]?.name || 'your debrid service');
 
 export async function search(term) {
   const [a, b] = await Promise.all([torboxLibrary().catch(() => []), realdebridLibrary().catch(() => [])]);

@@ -1,3 +1,4 @@
+import { neutral } from '../lib/edition.js';
 // Your books, counted: one row of small tiles (On this phone 166 · TorBox 427 · Real-Debrid 325 ·
 // Your server 866), each opening that place's books. At the top of Library (user, 28 Nov — it
 // was on Home).
@@ -16,8 +17,8 @@ const audioOnly = (load) => () => load().then((list) => (list || []).filter((b) 
 function yourSources() {
   const out = [];
   if (localSrc.connected() && enabled('loc')) out.push({ k: 'loc', icon: 'headphones', name: 'On this phone', sub: 'Audiobooks in your folders', load: audioOnly(localSrc.library) });
-  if (cloud.tbConnected() && enabled('tb')) out.push({ k: 'tb', icon: 'cloud', name: 'TorBox', sub: 'Audiobooks in your TorBox cloud', load: audioOnly(cloud.torboxLibrary) });
-  if (cloud.rdConnected() && enabled('rd')) out.push({ k: 'rd', icon: 'cloud', name: 'Real-Debrid', sub: 'Audiobooks in your Real-Debrid cloud', load: audioOnly(cloud.realdebridLibrary) });
+  if (cloud.tbConnected() && enabled('tb')) out.push({ k: 'tb', icon: 'cloud', name: neutral('TorBox'), sub: neutral('Audiobooks in your TorBox cloud'), load: audioOnly(cloud.torboxLibrary) });
+  if (cloud.rdConnected() && enabled('rd')) out.push({ k: 'rd', icon: 'cloud', name: neutral('Real-Debrid'), sub: neutral('Audiobooks in your Real-Debrid cloud'), load: audioOnly(cloud.realdebridLibrary) });
   for (const [p, m] of moreServices()) out.push({ k: m.source, icon: 'cloud', name: m.name, sub: `Audiobooks in your ${m.name} cloud`, load: audioOnly(() => moreLibrary(p)) });
   if (absSrc.connected() && enabled('abs')) out.push({ k: 'abs', icon: 'server', name: 'Your server', sub: 'Audiobookshelf · your whole library', load: absSrc.all, count: absSrc.count });
   // One tile per WebDAV address (TorBox, Nextcloud…), named as you named it.

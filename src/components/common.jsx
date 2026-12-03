@@ -1,3 +1,4 @@
+import { neutral } from '../lib/edition.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
 import { Component } from 'preact';
@@ -480,6 +481,6 @@ export function Toaster() {
   return msg ? <div class="toast">{msg.text || msg}</div> : null;
 }
 /** A short message at the bottom; `ms` keeps an important one up longer. */
-export const toast = (text, ms = 0) => toastSet?.({ text, t: Date.now(), ms });
+export const toast = (text, ms = 0) => toastSet?.({ text: neutral(text), t: Date.now(), ms });
 // Messages from code that can't import this file (the player).
 if (typeof window !== 'undefined') window.addEventListener('inkwell-toast', (e) => toast(e.detail));

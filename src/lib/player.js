@@ -30,6 +30,22 @@ const artworkOf = (b) => fixFor(b?.uid)?.cover || (b?.source === 'loc' && (local
 // Audiobookshelf (http://192.168…, signed in) or any plain-http host never showed there (the
 // phone made it https:// and couldn't load it; user, 28 Nov). Made once per cover, 512 px.
 const lockArtCache = new Map();
+/**
+ * No cover yet (a new install hasn't made or looked them up): a phone book's cover made now, else
+ * the online lookup — waited for 2.5 s at most, so playing never waits long for a picture.
+ */
+function findArt(b) {
+  const find = (async () => {
+    if (b.source === 'loc') {
+      const { coverNowFor } = await import('../sources/local.js');
+      if (await coverNowFor(b.uid)) return;
+    }
+    const { lookup } = await import('./meta.js');
+    await lookup(b);
+  })().catch(() => {});
+  return Promise.race([find, new Promise((r) => setTimeout(r, 2500))]);
+}
+export { artworkOf };
 function lockArt(b) {
   const url = artworkOf(b);
   if (!url || /^data:/.test(url)) return Promise.resolve(url);
@@ -994,6 +1010,7 @@ function sayGap(i) {
 let pctSeek = null; // { i, frac }: go to this point of part i once its length is known
 let bookStartedAt = 0; // when a copy the app switched to started (one that 'ends' at once isn't finished)
 export async function playBook(details, { index, time, globalStart, percent, autoplay = true, exact = false } = {}) {
+  if (details && !artworkOf(details)) await findArt(details);
   if (details) lockArt(details); // the lock screen's cover, ready by the time the audio starts
   if (autoplay) startTiming(details);
   bookStartedAt = rescuing ? Date.now() : 0;

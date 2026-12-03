@@ -14351,3 +14351,14 @@ html[data-motion='off'] *::after {
 }
 .buy-row > div { flex: 1; min-width: 0; display: grid; }
 .buy-row small { color: var(--muted, inherit); opacity: 0.8; }
+
+/* Store edition: the first-run welcome on Home. */
+.store-welcome {
+  margin: 8px 16px 18px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card, var(--surface));
+  border: 1px solid var(--border);
+}
+.store-welcome h2 { margin: 0 0 4px; }
+.store-welcome .link-btn { margin-top: 8px; }

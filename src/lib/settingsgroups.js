@@ -3,6 +3,7 @@
 // sections as before, nothing removed. Search still looks through every setting.
 // Every Section title in Settings.jsx belongs to a group (tests/settingsgroups.test.js checks).
 import { STORE } from './edition.js';
+import { nav } from './nav.js';
 
 export const GROUPS = [
   { id: 'account', hue: '#5b7cfa', icon: 'user', title: 'Account & sync', sections: ['Account & sync', 'Web app'] },
@@ -26,3 +27,17 @@ export function groupOf(title, { debrid = false } = {}) {
 
 /** A group with one section opens straight into it (no extra tap to unfold). */
 export const soloGroup = (id) => (GROUPS.find((g) => g.id === id)?.sections.length || 0) === 1;
+
+/** Open Settings on one group's page (e.g. 'cloud' = Bring your books in the store edition). */
+let pending = '';
+export function openSettingsGroup(id) {
+  pending = id; // read when Settings opens for the first time
+  nav.tab('settings');
+  setTimeout(() => window.dispatchEvent(new CustomEvent('ay:settings-group', { detail: id })), 0);
+}
+/** The group asked for before Settings was open (once). */
+export const takePendingGroup = () => {
+  const id = pending;
+  pending = '';
+  return id;
+};

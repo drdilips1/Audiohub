@@ -270,8 +270,10 @@ jobs:
           printf '%s\n' "$KEY_P8" > "$KEY"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           if [ -d App.xcworkspace ]; then SRC=(-workspace App.xcworkspace); else SRC=(-project App.xcodeproj); fi
+          # Store edition: iPhone only (an iPad build would need its own App Store screenshots).
+          FAMILY=(); if [ "${{ inputs.edition }}" = store ]; then FAMILY=(TARGETED_DEVICE_FAMILY=1); fi
           xcodebuild -quiet "${SRC[@]}" -scheme App -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$PWD/build/App.xcarchive" "${AUTH[@]}" \
+            -archivePath "$PWD/build/App.xcarchive" "${AUTH[@]}" "${FAMILY[@]}" \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
             MARKETING_VERSION="1.0.$RUN" CURRENT_PROJECT_VERSION="$RUN" archive
           cat > ExportOptions.plist <<PLIST

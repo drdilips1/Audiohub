@@ -120,12 +120,7 @@ async function makeCovers() {
       // (Android). A cover you chose, or one found online, stays.
       const resquare = SQUARE && b.kind !== 'text' && !b.sq && /local-covers/.test(b.cover || '');
       if ((b.cover && !resquare) || b.noCover) continue;
-      let path = '';
-      try {
-        const audio = b.kind !== 'text';
-        const from = audio ? { image: b.coverImage || '', audio: b.files?.[0]?.uri || '', square: true } : await ebookCover(b);
-        ({ path } = await Native.cover({ key: b.uid.replace(/[:#]/g, '_') + (audio && SQUARE ? '_sq' : ''), ...from }));
-      } catch {}
+      const path = await coverPath(b);
       if (resquare && !path) continue; // keep the old one
       setCover(b.uid, path ? Capacitor.convertFileSrc(path) : '', !path);
       if (SQUARE && b.kind !== 'text') localCfg.patch({ books: localCfg.get().books.map((x) => (x.uid === b.uid ? { ...x, sq: true } : x)) });
@@ -133,6 +128,31 @@ async function makeCovers() {
   } finally {
     coversRunning = false;
   }
+}
+
+/** Make one book's cover file (its folder picture, the art in its audio, or the ebook's cover); '' if none. */
+async function coverPath(b) {
+  try {
+    const audio = b.kind !== 'text';
+    const from = audio ? { image: b.coverImage || '', audio: b.files?.[0]?.uri || '', square: true } : await ebookCover(b);
+    return (await Native.cover({ key: b.uid.replace(/[:#]/g, '_') + (audio && SQUARE ? '_sq' : ''), ...from })).path || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The cover of a phone book you're about to play, made now instead of waiting its turn in the
+ * background (a new install makes hundreds one at a time) — so the player and lock screen have it.
+ */
+export async function coverNowFor(uid) {
+  const b = (localCfg.get().books || []).find((x) => x.uid === uid);
+  if (!b || b.cover || b.noCover) return b?.cover || '';
+  const path = await coverPath(b);
+  if (!path) return '';
+  const url = Capacitor.convertFileSrc(path);
+  setCover(uid, url);
+  return url;
 }
 
 /** Set a phone book's cover (made here, or picked with Find cover & details); kept across rescans. */

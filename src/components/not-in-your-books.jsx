@@ -1,6 +1,7 @@
 // Store edition, a book page with no copy found: no "where to get it" — your own places instead.
 import { Icon } from './icons.jsx';
 import { nav } from '../lib/nav.js';
+import { openSettingsGroup } from '../lib/settingsgroups.js';
 import { openSearch } from '../screens/Discover.jsx';
 import * as ia from '../sources/archive.js';
 import { openExternal } from '../sources/summaries.js';
@@ -17,12 +18,6 @@ export function storeLinks(title, author = '') {
     ['Kindle', `https://www.amazon.com/s?k=${q}&i=digital-text`, 'Ebook'],
     ['A library near you', `https://search.worldcat.org/search?q=${q}`, 'Borrow (WorldCat)'],
   ];
-}
-
-/** Open Settings on one group's page (e.g. 'cloud' = Bring your books in the store edition). */
-export function openSettingsGroup(id) {
-  nav.tab('settings');
-  setTimeout(() => window.dispatchEvent(new CustomEvent('ay:settings-group', { detail: id })), 0);
 }
 
 export function NotInYourBooks({ title, author = '' }) {
