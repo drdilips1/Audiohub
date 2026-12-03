@@ -8,6 +8,12 @@ on:
       - '**.md'
       - 'docs/**'
   workflow_dispatch:
+    inputs:
+      edition:
+        description: 'full (AudioYam) or store (the TestFlight / App Store feature set, installs next to AudioYam as "AudioYam Store"; never published as a release)'
+        type: choice
+        default: full
+        options: [full, store]
 
 permissions:
   contents: write
@@ -24,6 +30,7 @@ jobs:
     env:
       VERSION_CODE: ${{ github.run_number }}
       VERSION_NAME: 1.0.${{ github.run_number }}
+      EDITION: ${{ inputs.edition || 'full' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,6 +67,7 @@ jobs:
       - name: Install & build web app
         env:
           VITE_APP_VERSION: ${{ env.VERSION_NAME }}
+          VITE_EDITION: ${{ env.EDITION }}
           # Optional sync server: .env.production (empty = no sync).
         run: |
           npm ci
@@ -100,6 +108,12 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
+          if [ "$EDITION" = store ]; then
+            # Its own app (app.audiohub.player.store), so it installs next to AudioYam, same key.
+            export APP_ID_SUFFIX=.store
+            sed -i 's|>AudioYam<|>AudioYam Store<|' app/src/main/res/values/strings.xml
+            sed -i 's|targetPackage="app.audiohub.player"|targetPackage="app.audiohub.player.store"|' app/src/main/res/xml/shortcuts.xml
+          fi
           ./gradlew assembleRelease --no-daemon --stacktrace
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk "../out/AudioYam-v${VERSION_NAME}.apk"
@@ -112,7 +126,7 @@ jobs:
       # Test builds: one download link to try before releasing. Not "v…", so the in-app
       # update and the Pages mirror ignore it; it's replaced by each test build.
       - name: Test build download
-        if: github.ref == 'refs/heads/test'
+        if: github.ref == 'refs/heads/test' && env.EDITION != 'store'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -122,8 +136,20 @@ jobs:
             --notes "For testing only. Install the latest release instead: https://github.com/$GITHUB_REPOSITORY/releases/latest"
           gh release upload test-build -R "$GITHUB_REPOSITORY" out/AudioYam-test.apk --clobber
 
+      # Store edition: its own download link, never a release or in-app update.
+      - name: Store edition download
+        if: env.EDITION == 'store'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "out/AudioYam-v${VERSION_NAME}.apk" out/AudioYam-store.apk
+          gh release view store-build -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create store-build -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "Store edition test (not an update)" \
+            --notes "The TestFlight / App Store feature set, for testing on Android. Installs next to AudioYam."
+          gh release upload store-build -R "$GITHUB_REPOSITORY" out/AudioYam-store.apk --clobber
+
       - name: Publish GitHub release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.EDITION != 'store'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION_NAME }}
@@ -139,7 +165,7 @@ jobs:
       # Also serve this APK from GitHub Pages (a fast CDN) for in-app updates,
       # alongside the web app that was just built.
       - name: Prepare Pages (web app + APK)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.EDITION != 'store'
         run: |
           rm -rf pages && cp -r dist pages
           mkdir -p pages/app
@@ -148,18 +174,18 @@ jobs:
           cat pages/app/latest.json
 
       - uses: actions/configure-pages@v5
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.EDITION != 'store'
         with:
           enablement: true
 
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.EDITION != 'store'
         with:
           path: pages
 
   pages:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && inputs.edition != 'store'
     runs-on: ubuntu-latest
     concurrency:
       group: pages-deploy

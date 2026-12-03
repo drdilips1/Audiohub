@@ -4,7 +4,7 @@ android {
     namespace = "app.inkwell.books"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.audiohub.player"
+        applicationId "app.audiohub.player" + (System.getenv("APP_ID_SUFFIX") ?: "")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode = Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
