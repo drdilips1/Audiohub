@@ -66,6 +66,22 @@ const placeOf = (c) => {
   return '';
 };
 
+// The book whose "Your copies" list is showing: its own copies then aren't repeated here as Listen chips.
+const copiesSubs = new Set();
+let copiesUid = '';
+export const copiesShown = {
+  get: () => copiesUid,
+  set(v) {
+    if (v === copiesUid) return;
+    copiesUid = v;
+    copiesSubs.forEach((f) => f(v));
+  },
+  subscribe(f) {
+    copiesSubs.add(f);
+    return () => copiesSubs.delete(f);
+  },
+};
+
 export function Available({ book, editions }) {
   const local = useStore(localSrc.localCfg);
   const dls = useStore(downloads);
@@ -184,7 +200,9 @@ export function Available({ book, editions }) {
   const last = lastOfWork(prog, (b, uid) => uid === book.uid || matches(mainTitle(book.title || ''), b.title || ''));
   // This page's own copy played last: Your copies marks it (it has no tile here).
   const lastUid = last && last.uid !== book.uid ? copyFor(chips.map((c) => c.act?.book?.uid), last.uid) : null;
-  const shown = lastUid ? [...chips.filter((c) => c.act?.book?.uid === lastUid), ...chips.filter((c) => c.act?.book?.uid !== lastUid)] : chips;
+  const copiesOn = useStore(copiesShown) === book.uid;
+  const ordered = lastUid ? [...chips.filter((c) => c.act?.book?.uid === lastUid), ...chips.filter((c) => c.act?.book?.uid !== lastUid)] : chips;
+  const shown = copiesOn ? ordered.filter((c) => c.act.kind !== 'listen') : ordered;
   const searching = book.kind === 'discover' && (!editions || quick?.pending);
   // Audiobook + ebook together: a way to listen and an ebook to read were both found — one tap
   // plays the audiobook and links the ebook to it, so Read along and Follow the audio just work.
@@ -259,7 +277,7 @@ export function Available({ book, editions }) {
       setBusy('');
     }
   };
-  if (!chips.length && !searching) return null;
+  if (!shown.length && !searching) return null;
   return (
     <div class="available">
       {bundle && (

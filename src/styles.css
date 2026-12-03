@@ -14366,3 +14366,15 @@ html[data-motion='off'] *::after {
 /* Podcast whose feed is gone: what happened, and the show found again. */
 .feed-gone p { margin: 0 0 8px; }
 .feed-gone .link-btn { margin-top: 10px; }
+
+/* Your copies, compact (3 Dec): one line per place, full width, the rest under "Show more". */
+.copies-check.compact .cc-copy { padding: 10px 12px; margin: 0 0 8px; max-width: none; }
+.copies-check.compact .cc-top { display: flex; align-items: center; gap: 8px; }
+.copies-check.compact .cc-line { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.copies-check.compact .cc-line b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.copies-check.compact .cc-meta { margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.copies-check.compact .cc-tags { margin: 0; flex-wrap: wrap; justify-content: flex-end; max-width: 46%; }
+.copies-check.compact .cc-tag { font-size: 10.5px; padding: 2px 7px; }
+.copies-check.compact .cc-radio { flex: none; width: 24px; height: 24px; }
+.copies-check.compact .cc-note { margin-top: 6px; }
+.cc-more { background: none; border: 0; padding: 4px 2px 8px; color: var(--accent, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

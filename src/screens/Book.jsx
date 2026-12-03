@@ -47,7 +47,7 @@ import { UsenetResults } from "../components/usenet-results.jsx";
 import { STORE, neutral } from "../lib/edition.js";
 import { NotInYourBooks } from "../components/not-in-your-books.jsx";
 import { FixDetails } from "../components/fix-details.jsx";
-import { Available, useWhere } from "../components/available.jsx";
+import { Available, useWhere, copiesShown } from "../components/available.jsx";
 import { SeriesCard } from "../components/series-card.jsx";
 import { useRatings, useGoodreads } from "../lib/ratings.js";
 import {
@@ -873,53 +873,83 @@ function CopiesCheck({ book }) {
   const copies = [book, ...(local.books || []).filter(same), ...(owned?.server || []).filter(same), ...(owned?.cloud || []).filter(same)].filter((c) => c?.uid && !seen.has(c.uid) && seen.add(c.uid));
   const judged = copies.map((c) => ({ c, j: judge(c, full) }));
   const short = judged.some(({ j }) => j.tag === "abridged" || j.tag === "incomplete");
-  if (copies.length < 2 && !short) return null;
+  const showing = copies.length >= 2 || short;
+  useEffect(() => {
+    copiesShown.set(showing ? book.uid : "");
+    return () => copiesShown.get() === book.uid && copiesShown.set("");
+  }, [book.uid, showing]);
+  const [more, setMore] = useState(false);
+  if (!showing) return null;
   const pref = prefs[workKey(book)]?.uid || "";
   // The copy you played last, lit — so you carry on there (see also Available).
   const last = lastOfWork(allProg, (b, uid) => uid === book.uid || matches(t, b.title || ""));
   const lastUid = last ? copyFor(copies.map((c) => c.uid), last.uid) : null;
-  const WHERE = { loc: "On this phone", abs: "Your Audiobookshelf", tb: neutral("TorBox"), rd: neutral("Real-Debrid"), url: "Link" };
+  const WHERE = { loc: "On this phone", abs: "Audiobookshelf", tb: neutral("TorBox"), rd: neutral("Real-Debrid"), url: "Link" };
   const TAG = { full: ["FULL", "ok"], abridged: ["ABRIDGED?", "warn"], incomplete: ["MAYBE INCOMPLETE", "bad"] };
   const hm = (s) => fmtDuration(s);
+  const isChosen = (c, k) => (pref ? pref === c.uid : k === 0);
+  // One card per place: the chosen / last-played copy first, then one of each place; a second copy
+  // in the same place (two on your server) waits under "Show more" with "2 copies" on the first.
+  const ranked = judged.map((x, k) => ({ ...x, chosen: isChosen(x.c, k) }));
+  const top = (x) => (x.chosen ? 0 : x.c.uid === lastUid ? 1 : 2);
+  ranked.sort((a, b2) => top(a) - top(b2));
+  const firstOf = new Map();
+  const main = [];
+  const extra = [];
+  for (const x of ranked) {
+    const where = x.c.source === "addon" || !x.c.source ? x.c.uid : x.c.source;
+    if (firstOf.has(where) && !x.chosen && x.c.uid !== lastUid) {
+      firstOf.get(where).n++;
+      extra.push(x);
+    } else {
+      x.n = 1;
+      firstOf.set(where, x);
+      main.push(x);
+    }
+  }
+  const SHOW = 3;
+  const rest = [...main.slice(SHOW), ...extra];
+  const list = more ? [...main, ...extra] : main.slice(0, SHOW);
   return (
-    <section class="copies-check">
+    <section class="copies-check compact">
       <h4>
         Your copies · {copies.length}
         {full?.runtime > 0 && <small> · full audiobook {hm(full.runtime)}</small>}
       </h4>
-      {judged.map(({ c, j }, k) => {
-        const chosen = pref ? pref === c.uid : k === 0;
+      {list.map(({ c, j, chosen, n }) => {
         const note =
           j.tag === "abridged" ? `About ${Math.round(j.ratio * 100)}% of the full audiobook's length — probably a shortened edition.`
           : j.tag === "incomplete" ? `${hm(Math.max(0, full.runtime - j.len))} shorter than the full audiobook — parts may be missing.`
           : "";
+        const where = WHERE[c.source] || c.addonName || SOURCES[c.source]?.short || SOURCES[c.source]?.name || "Copy";
+        const meta = [c.narrator && c.source === "loc" ? c.narrator : "", j.len > 0 && hm(j.len), c.format].filter(Boolean).join(" · ") || "length not known yet";
         return (
           <div class={"cc-copy" + (chosen ? " on" : "") + (lastUid === c.uid ? " last" : "")}>
             {lastUid === c.uid && <span class="avail-last">Last played</span>}
             <div class="cc-top">
-              <b>{WHERE[c.source] || c.addonName || SOURCES[c.source]?.short || SOURCES[c.source]?.name || "Copy"}</b>
-              <button class={"cc-radio" + (chosen ? " on" : "")} aria-label="Play this copy first" onClick={() => (setPreferred(book, c), toast(`Play uses ${WHERE[c.source] || "this copy"} for this book`))} />
-            </div>
-            <small class="cc-meta">{[c.narrator && `Read by ${c.narrator}`, j.len > 0 && hm(j.len), c.format].filter(Boolean).join(" · ") || "Length not known yet"}</small>
-            {j.ratio > 0 && (
-              <div class="cc-bar">
-                <span>
-                  <i class={TAG[j.tag]?.[1] || ""} style={{ width: Math.min(100, Math.round(j.ratio * 100)) + "%" }} />
-                </span>
-                <small>{j.tag === "full" ? "complete" : `${Math.round(j.ratio * 100)}% length`}</small>
-              </div>
-            )}
-            <div class="cc-tags">
-              {TAG[j.tag] && <span class={"cc-tag " + TAG[j.tag][1]}>{TAG[j.tag][0]}</span>}
-              {j.otherNarrator && <span class="cc-tag">OTHER NARRATOR</span>}
-              {c.partsCheck?.missing?.length > 0 && <span class="cc-tag">PART{c.partsCheck.missing.length > 1 ? "S" : ""} {c.partsCheck.missing.slice(0, 3).join(", ")} MISSING</span>}
-              {chosen && copies.length > 1 && !cantPlay(c) && <span class="cc-tag">PLAYS FIRST</span>}
-              {cantPlay(c) && <span class="cc-tag bad">CAN'T PLAY · {cantPlay(c).toUpperCase()}</span>}
+              <span class="cc-line">
+                <b>{where}</b>
+                <small class="cc-meta">{meta}</small>
+              </span>
+              <span class="cc-tags">
+                {!more && n > 1 && <span class="cc-tag">{n} COPIES</span>}
+                {TAG[j.tag] && <span class={"cc-tag " + TAG[j.tag][1]}>{TAG[j.tag][0]}</span>}
+                {j.otherNarrator && <span class="cc-tag">OTHER NARRATOR</span>}
+                {c.partsCheck?.missing?.length > 0 && <span class="cc-tag">PART{c.partsCheck.missing.length > 1 ? "S" : ""} {c.partsCheck.missing.slice(0, 3).join(", ")} MISSING</span>}
+                {chosen && copies.length > 1 && !cantPlay(c) && <span class="cc-tag">PLAYS FIRST</span>}
+                {cantPlay(c) && <span class="cc-tag bad">CAN'T PLAY · {cantPlay(c).toUpperCase()}</span>}
+              </span>
+              <button class={"cc-radio" + (chosen ? " on" : "")} aria-label="Play this copy first" onClick={() => (setPreferred(book, c), toast(`Play uses ${where} for this book`))} />
             </div>
             {note && <small class="cc-note">{note}</small>}
           </div>
         );
       })}
+      {rest.length > 0 && (
+        <button class="cc-more" onClick={() => setMore(!more)}>
+          {more ? "Show fewer ▴" : `Show ${rest.length} more ▾`}
+        </button>
+      )}
       {!full && copies.length > 1 && <small class="cc-foot">The full audiobook's length wasn't found, so copies aren't compared yet.</small>}
     </section>
   );
