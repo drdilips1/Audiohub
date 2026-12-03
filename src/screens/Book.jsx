@@ -479,7 +479,6 @@ export function Book({ book: initial }) {
           {book.goneFrom === "loc" ? "The copy that was on this phone is gone (deleted from its folder)." : book.goneFrom === "tb" ? neutral("This copy is no longer in your TorBox (removed, or TorBox let it expire).") : book.goneFrom === "rd" ? neutral("This copy is no longer in your Real-Debrid.") : "This copy is no longer there."} Get it again from the places below.
         </p>
       )}
-      {canListen && <CopiesCheck book={book} />}
       <AbsSending uid={initial.uid} />
 
       {error &&

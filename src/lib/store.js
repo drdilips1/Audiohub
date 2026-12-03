@@ -137,6 +137,7 @@ export const library = persisted('library', {}); // uid -> book summary + addedA
 export const progress = persisted('progress', {}, { delay: 0 }); // uid -> { track, time, duration, percent, finished, updatedAt, book, kind }
 export const bookmarks = persisted('bookmarks', {}); // uid -> [{ track, time, label, createdAt }]
 export const addons = persisted('addons', []); // [{ url, manifest }]
+export const cloudNames = persisted('cloudNames', {}); // store edition: provider -> the name you gave it
 export const abs = persisted('abs', { server: '', altServer: '', token: '', refreshToken: '', username: '', libraryId: '' });
 
 export function summarize(book) {

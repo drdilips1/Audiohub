@@ -18,7 +18,7 @@ import * as gr from './goodreads.js';
 import * as pods from './podcasts.js';
 import * as ttsb from './ttsbooks.js';
 import { audible, googleBooks } from './catalogs.js';
-import { settings, progress } from '../lib/store.js';
+import { settings, progress, cloudNames } from '../lib/store.js';
 import { STORE } from '../lib/edition.js';
 import { matches, mainTitle, words, otherBook } from '../lib/match.js';
 import { lookup, wantsMeta, fixFor, metaNow } from '../lib/meta.js';
@@ -59,7 +59,18 @@ export const SOURCES = {
 };
 
 // Store edition: cloud services are unnamed (what you brought yourself in Bring your books).
-if (STORE) for (const s of Object.values(SOURCES)) if (s.kind === 'Cloud') Object.assign(s, { name: 'Your cloud service', short: 'Cloud', blurb: 'Audiobooks in your own cloud account' });
+// The name you gave it in Bring your books shows in its place.
+const PROV_OF = { tb: 'torbox', rd: 'realdebrid', ad: 'alldebrid', pm: 'premiumize', dl: 'debridlink' };
+if (STORE)
+  for (const [k, s] of Object.entries(SOURCES))
+    if (s.kind === 'Cloud') {
+      const own = () => cloudNames.get()[PROV_OF[k]];
+      Object.defineProperties(s, {
+        name: { get: () => own() || 'Your cloud service', configurable: true },
+        short: { get: () => own() || 'Cloud', configurable: true },
+      });
+      s.blurb = 'Audiobooks in your own cloud account';
+    }
 
 // Free public-domain catalogues (LibriVox, Internet Archive, Gutenberg, Standard Ebooks,
 // Open Library) stay out of search and book pages; Discover → Free classics is where they live.

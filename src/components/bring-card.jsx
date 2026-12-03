@@ -2,7 +2,7 @@
 // (a JSON link or a manifest) or the API key of a cloud service you use. The app works out which
 // it is (a key is tried with each service until one accepts it). No service is named.
 import { useState } from 'preact/hooks';
-import { abs, addons, debrid, useStore } from '../lib/store.js';
+import { abs, addons, debrid, cloudNames, useStore } from '../lib/store.js';
 import { addonSrc, cloud } from '../sources/index.js';
 import { MORE } from '../sources/moredebrid.js';
 import { toast } from './common.jsx';
@@ -80,6 +80,9 @@ export const looksLikeLink = (s) => /^https?:\/\//i.test(s.trim()) || /^stremio:
 export function BringCard() {
   const list = useStore(addons);
   const deb = useStore(debrid);
+  const names = useStore(cloudNames);
+  const [editing, setEditing] = useState('');
+  const [draft, setDraft] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const services = PROVIDERS.filter((p) => deb[p]);
@@ -126,23 +129,46 @@ export function BringCard() {
           <button class="btn small" onClick={() => addonSrc.uninstall(a.manifest.id)}>Remove</button>
         </div>
       ))}
-      {services.map((p, i) => (
-        <div class="set-row">
-          <div>
-            <b>Your cloud service{services.length > 1 ? ` ${i + 1}` : ''}</b>
-            <small>✓ Key works · plays your files</small>
+      {services.map((p, i) => {
+        const label = names[p] || `Your cloud service${services.length > 1 ? ` ${i + 1}` : ''}`;
+        const save = (e) => {
+          e.preventDefault();
+          cloudNames.set((n) => ({ ...n, [p]: draft.trim().slice(0, 30) }));
+          setEditing('');
+        };
+        return editing === p ? (
+          <form class="set-form inline" onSubmit={save}>
+            <input type="text" placeholder="A name for it" value={draft} onInput={(e) => setDraft(e.target.value)} maxLength={30} autoFocus />
+            <button class="btn small primary">Save</button>
+          </form>
+        ) : (
+          <div class="set-row">
+            <div>
+              <b>{label}</b>
+              <small>✓ Key works · plays your files</small>
+            </div>
+            <button
+              class="btn small"
+              onClick={() => {
+                setDraft(names[p] || '');
+                setEditing(p);
+              }}
+            >
+              Rename
+            </button>
+            <button
+              class="btn small"
+              onClick={() => {
+                debrid.patch({ [p]: '' });
+                cloudNames.set(({ [p]: _, ...n }) => n);
+                cloud.forget();
+              }}
+            >
+              Remove
+            </button>
           </div>
-          <button
-            class="btn small"
-            onClick={() => {
-              debrid.patch({ [p]: '' });
-              cloud.forget();
-            }}
-          >
-            Remove
-          </button>
-        </div>
-      ))}
+        );
+      })}
       <p class="muted pad-s">Only add what you own or trust. Nothing comes with the app.</p>
     </>
   );
