@@ -1,26 +1,28 @@
 # My debrid: qBittorrent + the small server AudioYam talks to. On your home PC / NAS:
 #   docker compose up -d   then   docker compose logs mydebrid   → the link to paste into AudioYam.
 # Reach it from your phone over Tailscale (http://<pc's Tailscale name>:8686/…).
+# Its own qBittorrent on ports 8081 / 6882, so it runs next to one you already have without touching it.
 services:
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
     environment:
       - PUID=1000
       - PGID=1000
-      - WEBUI_PORT=8080
+      - WEBUI_PORT=8081
+      - TORRENTING_PORT=6882
     volumes:
       - ./qbit-config:/config
       - ./downloads:/downloads
     ports:
-      - "8080:8080"        # qBittorrent's own page (optional; remove to hide it)
-      - "6881:6881"
-      - "6881:6881/udp"
+      - "8081:8081"        # this qBittorrent's own page (optional; remove to hide it)
+      - "6882:6882"
+      - "6882:6882/udp"
     restart: unless-stopped
 
   mydebrid:
     build: .
     environment:
-      - QBIT_URL=http://qbittorrent:8080
+      - QBIT_URL=http://qbittorrent:8081
       - QBIT_USER=admin
       - QBIT_PASS=${QBIT_PASS:?set QBIT_PASS in .env — the qBittorrent Web UI password}
       - DELETE_AFTER_DAYS=14

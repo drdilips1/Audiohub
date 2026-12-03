@@ -12,11 +12,12 @@ your own internet connection is the one in the torrent. Only download what you h
 
 1. Install Docker (Docker Desktop on Windows / Mac; most NAS have a Docker / Container app) and
    Tailscale on the same computer (and on your phone, signed in to the same account).
-2. Copy this `mydebrid` folder to the computer. In it, start qBittorrent once:
-   `docker compose up -d qbittorrent` → open `http://localhost:8080`, sign in with the temporary
-   password from `docker compose logs qbittorrent`, then Tools → Options → Web UI → set your own
-   password.
-3. Make a file `.env` next to `docker-compose.yml` with one line: `QBIT_PASS=your-password`.
+2. Copy this `mydebrid` folder to the computer. In it, make a file `.env` with one line
+   `QBIT_PASS=placeholder`, then start its qBittorrent once: `docker compose up -d qbittorrent` →
+   open `http://localhost:8081`, sign in as `admin` with the temporary password from
+   `docker compose logs qbittorrent`, then Tools → Options → Web UI → set your own password.
+   (It has its own ports 8081 / 6882 and folders, so a qBittorrent you already run is not touched.)
+3. Put that password in `.env`: `QBIT_PASS=your-password`.
 4. In `docker-compose.yml`, set `PUBLIC_URL` to the computer's Tailscale name, e.g.
    `http://my-pc:8686` (Tailscale admin page → Machines).
 5. `docker compose up -d --build`, then `docker compose logs mydebrid`: it prints a link like
