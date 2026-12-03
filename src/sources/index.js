@@ -49,6 +49,7 @@ export const SOURCES = {
   ad: { name: 'AllDebrid', short: 'AllDebrid', hue: 15, kind: 'Cloud', blurb: 'Stream audiobooks from your AllDebrid cloud', impl: cloud },
   pm: { name: 'Premiumize', short: 'Premiumize', hue: 5, kind: 'Cloud', blurb: 'Stream audiobooks from your Premiumize cloud', impl: cloud },
   dl: { name: 'Debrid-Link', short: 'Debrid-Link', hue: 190, kind: 'Cloud', blurb: 'Stream audiobooks from your Debrid-Link cloud', impl: cloud },
+  my: { name: 'My debrid', short: 'My debrid', hue: 95, kind: 'Cloud', blurb: 'Your own downloads, on your home computer', impl: cloud, hidden: STORE },
   addon: { name: 'Addons', short: 'Addon', hue: 185, kind: 'Listen', blurb: 'Community catalog addons', impl: addonSrc },
   hc: { name: 'Hardcover', short: 'Hardcover', hue: 255, kind: 'Shelves', blurb: 'Your reading shelves, synced both ways', impl: hc },
   pod: { name: 'Podcasts', short: 'Podcast', hue: 280, kind: 'Listen', blurb: 'Podcast episodes', impl: pods, hidden: true },
@@ -65,7 +66,7 @@ if (STORE) for (const s of Object.values(SOURCES)) if (s.kind === 'Cloud') Objec
 const enabled = (k) => !SOURCES[k]?.free && settings.get().sources[k === 'addon' ? 'addons' : k] !== false;
 
 // Your own services first, then listings, then free catalogues — until the user rearranges them.
-const DEFAULT_ORDER = ['loc', 'abs', 'tb', 'rd', 'ad', 'pm', 'dl', 'hc', 'gr', 'addon', 'au', 'gbk', 'ia', 'lv', 'gb', 'se', 'ol', 'hi'];
+const DEFAULT_ORDER = ['loc', 'abs', 'tb', 'rd', 'ad', 'pm', 'dl', 'my', 'hc', 'gr', 'addon', 'au', 'gbk', 'ia', 'lv', 'gb', 'se', 'ol', 'hi'];
 /** Source keys in the user's chosen order (Settings → Sources). */
 export function sourceOrder() {
   const saved = (settings.get().sourceOrder || []).filter((k) => SOURCES[k] && !SOURCES[k].hidden);

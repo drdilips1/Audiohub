@@ -6,6 +6,7 @@ import { mimeFor } from '../lib/mime.js';
 import { getJson, sendForm, qs } from '../lib/http.js';
 import { debrid } from '../lib/store.js';
 import { cleanTitle, splitAuthor, audioFormat, looksLikeVideo, EBOOK } from './debrid.js';
+import { STORE } from '../lib/edition.js';
 
 const AUDIO = /\.(mp3|m4b|m4a|aac|ogg|opus|flac|wav)$/i;
 const AGENT = 'audioyam';
@@ -17,6 +18,8 @@ export const MORE = {
   alldebrid: { source: 'ad', name: 'AllDebrid', keyHint: 'alldebrid.com/apikeys', keyUrl: 'https://alldebrid.com/apikeys/' },
   premiumize: { source: 'pm', name: 'Premiumize', keyHint: 'premiumize.me/account', keyUrl: 'https://www.premiumize.me/account' },
   debridlink: { source: 'dl', name: 'Debrid-Link', keyHint: 'debrid-link.com/webapp/apikey', keyUrl: 'https://debrid-link.com/webapp/apikey' },
+  // Your own, on your home PC / NAS (mydebrid/ in this repo): the "key" is the link it prints. Full edition only.
+  ...(STORE ? {} : { mydebrid: { source: 'my', name: 'My debrid', keyHint: 'the link My debrid prints (set-up guide)', keyUrl: 'https://github.com/drdilips1/Audiohub/tree/work/mydebrid#readme' } }),
 };
 const BY_SOURCE = Object.fromEntries(Object.entries(MORE).map(([id, p]) => [p.source, id]));
 export const isMore = (provider) => !!MORE[provider];
@@ -44,6 +47,10 @@ function okPm(r) {
 const dlHeaders = (key = keyOf('debridlink')) => ({ Authorization: `Bearer ${key}` });
 const dl = (path, params = {}, key) => getJson(`${DL}${path}${Object.keys(params).length ? `?${qs(params)}` : ''}`, { headers: dlHeaders(key), fresh: true }).then(okDl);
 const dlPost = (path, fields) => sendForm(`${DL}${path}`, 'POST', fields, dlHeaders()).then(okDl);
+// My debrid: everything under the link it printed (http://your-pc:8686/<secret>).
+const myBase = (key = keyOf('mydebrid')) => String(key || '').trim().replace(/\/+$/, '');
+const my = (p, key) => getJson(`${myBase(key)}/${p}`, { fresh: true, timeout: 15000 });
+const myFiles = (it) => (it.files || []).map((f) => ({ name: f.name.split('/').pop(), path: f.name, size: f.size || 0, url: `${myBase()}/files/${it.hash}/${f.name.split('/').map(encodeURIComponent).join('/')}` }));
 function okDl(r) {
   if (!r?.success) throw Object.assign(new Error(`Debrid-Link: ${r?.error || 'no answer'}`), { status: /token|auth/i.test(r?.error || '') ? 401 : 0 });
   return r;
@@ -55,6 +62,10 @@ export async function verifyMore(provider, key) {
   if (provider === 'alldebrid') return (await ad('/user', {}, k)).user?.username || 'AllDebrid account';
   if (provider === 'premiumize') return (await pm('/account/info', {}, k)).customer_id ? 'Premiumize account' : 'Premiumize account';
   if (provider === 'debridlink') return (await dl('/account/infos', {}, k)).value?.pseudo || 'Debrid-Link account';
+  if (provider === 'mydebrid') {
+    if (!/^https?:\/\/[^/]+\/[^/]+/.test(k)) throw new Error('Paste the whole link My debrid printed (http://your-pc:8686/…)');
+    return (await my('api/me', k))?.name || 'My debrid';
+  }
   throw new Error('Unknown service');
 }
 
@@ -88,6 +99,8 @@ export async function moreLibrary(provider) {
       for (const t of r.value || []) if (Number(t.downloadPercent) >= 100) items.push({ id: t.id, name: t.name, files: (t.files || []).map((f) => ({ name: f.name, size: Number(f.size) || 0, url: f.downloadUrl })), at: (Number(t.created) || 0) * 1000 });
       if (!r.pagination?.next && r.pagination?.next !== 0) break;
     }
+  } else if (provider === 'mydebrid') {
+    items = (await my('api/list')).filter((t) => t.ready).map((t) => ({ id: t.hash, name: t.name, files: myFiles(t), at: t.addedAt || 0 }));
   }
   return items
     .filter((x) => x.name && !looksLikeVideo(x.name))
@@ -132,6 +145,8 @@ async function filesOf(book) {
   } else if (provider === 'debridlink') {
     const t = ((await dl('/seedbox/list', { ids: id })).value || [])[0];
     files = (t?.files || []).map((f) => ({ name: f.name, size: Number(f.size) || 0, url: f.downloadUrl }));
+  } else if (provider === 'mydebrid') {
+    files = myFiles(await my(`api/item/${id}`));
   }
   seen.set(book.uid, files);
   return files;
@@ -196,6 +211,23 @@ export async function morePrepare(provider, magnet, hash, title, onStatus) {
       await sleep(i < 4 ? 1000 : 2500);
     }
     throw pending(0);
+  }
+  if (provider === 'mydebrid') {
+    // Your computer has no cache: it downloads now (a book already there is ready at once).
+    const added = await sendForm(`${myBase()}/api/add`, 'POST', { magnet }, {});
+    const id = added?.hash || String(hash || '').toLowerCase(); // as qBittorrent names it (40 hex)
+    for (let i = 0; i < 6; i++) {
+      const t = await my(`api/item/${id}`).catch(() => null);
+      if (t?.ready && t.files?.length) {
+        const files = myFiles(t);
+        const b = bookOf(provider, t.hash, t.name || title, files);
+        seen.set(b.uid, files);
+        return b;
+      }
+      onStatus?.(t?.state === 'unpacking' ? 'Unpacking on your computer…' : 'Your computer is downloading it…', t ? t.progress : null);
+      if (i === 5) throw pending(t?.progress || 0);
+      await sleep(i < 2 ? 1500 : 3000);
+    }
   }
   // Debrid-Link
   const added = (await dlPost('/seedbox/add', { url: magnet, async: true })).value || {};
