@@ -650,7 +650,7 @@ export function Book({ book: initial }) {
               (k) => !editions[k].length,
             ) && !sourceAddons().length ? (
             STORE ? (
-              <NotInYourBooks title={mainTitle(book.title)} />
+              <NotInYourBooks title={mainTitle(book.title)} author={book.author || ""} />
             ) : (
             <>
               <p class="muted">

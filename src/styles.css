@@ -14334,3 +14334,20 @@ html[data-motion='off'] *::after {
   content-visibility: auto;
   contain-intrinsic-size: auto 280px;
 }
+
+/* Store edition book page: "Get it from" store links. */
+.buy-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 2px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.buy-row > div { flex: 1; min-width: 0; display: grid; }
+.buy-row small { color: var(--muted, inherit); opacity: 0.8; }
