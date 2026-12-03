@@ -109,7 +109,8 @@ jobs:
           pb "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true"
           pb "Add :NSAppTransportSecurity:NSAllowsArbitraryLoadsInWebContent bool true"
           pb "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true"
-          pb "Add :NSLocalNetworkUsageDescription string AudioYam connects to your home server (Audiobookshelf, qBittorrent)."
+          if [ "${{ inputs.edition }}" = store ]; then NET="AudioYam connects to your own media server (Audiobookshelf) and shared folders on your network."; else NET="AudioYam connects to your home server (Audiobookshelf, qBittorrent)."; fi
+          pb "Add :NSLocalNetworkUsageDescription string $NET"
           pb "Add :NSMicrophoneUsageDescription string Ask questions about your book by voice, and record your own Whisper Notes."
           pb "Add :NSCameraUsageDescription string Find books: take a photo of a cover, a barcode, a shelf or a page."
           pb "Add :NSPhotoLibraryUsageDescription string Find books: pick a screenshot or picture of books from your photos."
@@ -125,6 +126,13 @@ jobs:
           pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes array"
           pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string audiohub"
           /usr/libexec/PlistBuddy -c Print "$P"
+
+      # Privacy manifest (required by App Store Connect: the app's plugins use UserDefaults and file dates).
+      - name: Privacy manifest
+        run: |
+          ruby -e "require 'xcodeproj'" 2>/dev/null || gem install xcodeproj --no-document --user-install
+          cp ios-store/PrivacyInfo.xcprivacy ios/App/App/PrivacyInfo.xcprivacy
+          ruby ios-store/add-privacy.rb ios/App/App.xcodeproj
 
       # Home-screen / Lock Screen "Quote of the day" widget (ios-widget/), AltStore builds only.
       # Failure-safe: if adding it fails, or the app doesn't build with it, the app is built without it.

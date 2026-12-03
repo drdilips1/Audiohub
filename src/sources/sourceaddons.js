@@ -416,6 +416,8 @@ async function markInstant(results) {
  * and field names). null when it isn't AudiobookBay, not Android, or the phone can't reach it either.
  */
 async function abbFromPhone(addon, url, res, err) {
+  // The store edition names no book site (written out so the build leaves abbdirect.js out).
+  if (import.meta.env.VITE_EDITION === 'store') return null;
   if (!/audio ?book ?bay/i.test(addon.manifest?.name || '')) return null;
   const { canSearchDirect, abbSearchDirect } = await import('./abbdirect.js');
   if (!canSearchDirect()) return null;
