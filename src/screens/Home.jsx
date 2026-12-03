@@ -40,8 +40,8 @@ import { STORE } from '../lib/edition.js';
 
 // Store edition: no service named — a cloud row is "Your cloud".
 const cloudName = (n) => (STORE ? 'cloud' : n);
-// Store edition Home: your server, free audiobooks, the phone, then anything you brought (mixed in).
-const storeOrder = () => ['abs', 'free', 'loc', ...sourceOrder().filter((k) => k !== 'abs' && k !== 'loc')];
+// Store edition Home: your server and the phone first, free audiobooks, then addons / anything you brought.
+const storeOrder = () => ['abs', 'loc', 'free', ...sourceOrder().filter((k) => k !== 'abs' && k !== 'loc')];
 import { playHistory } from '../lib/history.js';
 import { pickForNow, slotWords, slotNow, dayKey } from '../lib/timeofday.js';
 import { aiOn, aiReady } from '../lib/ai.js';
@@ -1037,9 +1037,12 @@ const HOME_SECTIONS = [
 // Offline (r/Audiohubapp, 1 Dec: "I'd rather see my local files on the home page"): your own
 // books only — Continue, your files, Up next — instead of suggestions that can't load.
 const OFFLINE_HOME = ['continue', 'mine', 'upnext', 'plan'];
+const STORE_HOME = ['continue', 'mine', 'sources', 'upnext', 'plan', 'hero', 'rec', 'new', 'top'];
 const homeOrder = (st, offline = false) => {
   const saved = (st.homeOrder || []).filter((id) => HOME_SECTIONS.some(([k]) => k === id));
-  const all = [...saved, ...HOME_SECTIONS.map(([k]) => k).filter((k) => !saved.includes(k))];
+  // Store edition: an Audiobookshelf + phone app first — your books lead, suggestions follow.
+  const def = STORE ? STORE_HOME : HOME_SECTIONS.map(([k]) => k);
+  const all = [...saved, ...def.filter((k) => !saved.includes(k))];
   return offline ? OFFLINE_HOME.filter((id) => all.includes(id)) : all;
 };
 
