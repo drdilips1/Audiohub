@@ -1,0 +1,24 @@
+# My debrid with the qBittorrent you already run (no second qBittorrent).
+#   docker compose -f docker-compose.own-qbit.yml up -d --build
+#   docker compose -f docker-compose.own-qbit.yml logs mydebrid   → the link to paste into AudioYam.
+# It only sees, serves and removes torrents in its own category "mydebrid" — never your others.
+services:
+  mydebrid:
+    build: .
+    environment:
+      # Your qBittorrent's Web UI. Docker Desktop (Mac / Windows): host.docker.internal + its port.
+      - QBIT_URL=http://host.docker.internal:8080
+      - QBIT_USER=admin
+      - QBIT_PASS=${QBIT_PASS:?set QBIT_PASS in .env — your qBittorrent Web UI password}
+      # The downloads folder AS YOUR qBittorrent CONTAINER SEES IT (its "/downloads" or similar).
+      - DOWNLOADS=/downloads
+      - DELETE_AFTER_DAYS=14
+      - PUBLIC_URL=http://<this-computer>:8686
+    volumes:
+      # The SAME folder on the Mac that your qBittorrent container has as its downloads folder,
+      # mounted at the same path as DOWNLOADS above.
+      - /path/on/your/mac/to/downloads:/downloads
+      - ./mydebrid-data:/data
+    ports:
+      - "8686:8686"
+    restart: unless-stopped

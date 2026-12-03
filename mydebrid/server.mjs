@@ -62,6 +62,10 @@ function hashOf(magnet) {
   return bits.match(/.{4}/g).map((x) => parseInt(x, 2).toString(16)).join('');
 }
 const dirOf = (hash) => path.join(DL, hash);
+// Only the torrents My debrid added (its own category) are listed, served or removed — never the
+// rest of a qBittorrent you already use.
+const CAT = process.env.QBIT_CATEGORY || 'mydebrid';
+const mine = async (q = '') => (await qb(`/torrents/info?category=${encodeURIComponent(CAT)}${q}`)).filter((t) => t.category === CAT);
 const safe = (s) => /^[a-z0-9]{32,40}$/i.test(s);
 
 /** Every file in a finished download (relative paths), archives left out once unpacked. */
@@ -112,7 +116,7 @@ async function unpack(hash) {
 // ---- every minute: unpack what finished, remove what's old ----
 async function tidy() {
   try {
-    const list = await qb('/torrents/info');
+    const list = await mine();
     for (const t of list) {
       const h = t.hash.toLowerCase();
       if (DONE.test(t.state) || t.progress >= 1) unpack(h);
@@ -175,20 +179,22 @@ http
         const st = fs.statfsSync ? fs.statfsSync(DL) : null;
         return send(res, 200, { name: 'My debrid', free: st ? st.bavail * st.bsize : null, deleteAfterDays: DAYS });
       }
-      if (a === 'api' && b === 'list') return send(res, 200, (await qb('/torrents/info?sort=added_on&reverse=true')).map(item));
+      if (a === 'api' && b === 'list') return send(res, 200, (await mine('&sort=added_on&reverse=true')).map(item));
       if (a === 'api' && b === 'item' && safe(c || '')) {
+        const t = (await mine(`&hashes=${c}`))[0];
+        if (!t) return send(res, 404, { error: 'Not in My debrid' });
         if (req.method === 'DELETE') {
           await remove(c.toLowerCase());
           return send(res, 200, { ok: true });
         }
-        const t = (await qb(`/torrents/info?hashes=${c}`))[0];
-        return t ? send(res, 200, item(t)) : send(res, 404, { error: 'Not in My debrid' });
+        return send(res, 200, item(t));
       }
       if (a === 'api' && b === 'add' && req.method === 'POST') {
         const { magnet } = await body(req);
         const hash = hashOf(magnet);
         if (!hash) return send(res, 400, { error: 'Send a magnet link (magnet:?xt=urn:btih:…)' });
-        await qb('/torrents/add', { form: { urls: magnet, savepath: dirOf(hash) } });
+        await qb('/torrents/createCategory', { form: { category: CAT, savePath: DL } }).catch(() => {}); // already there: fine
+        await qb('/torrents/add', { form: { urls: magnet, savepath: dirOf(hash), category: CAT } });
         return send(res, 200, { hash });
       }
       if (a === 'files' && safe(b || '')) return stream(req, res, b.toLowerCase(), [c, ...rest].join('/'));

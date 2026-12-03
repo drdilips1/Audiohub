@@ -25,6 +25,20 @@ your own internet connection is the one in the torrent. Only download what you h
 The link holds your secret key (anyone with it can use your My debrid): keep it to yourself. A new
 key: delete `mydebrid-data/token` and restart.
 
+## Already running qBittorrent (and Tailscale)?
+
+Use `docker-compose.own-qbit.yml` instead: only the small server is added. My debrid puts what it
+downloads in its own category (`mydebrid`) and only ever lists, serves or removes those — your other
+torrents are left alone.
+
+1. Your qBittorrent container's settings: note its Web UI port and which Mac folder it has as its
+   downloads folder (and the path inside the container, usually `/downloads`).
+2. In `docker-compose.own-qbit.yml` set `QBIT_URL` (port), `DOWNLOADS` (path inside the qBittorrent
+   container), the volume line (same Mac folder → same path) and `PUBLIC_URL` (Tailscale name).
+3. `.env` next to it: `QBIT_PASS=your-qBittorrent-password`.
+4. `docker compose -f docker-compose.own-qbit.yml up -d --build`, then
+   `docker compose -f docker-compose.own-qbit.yml logs mydebrid` for the link.
+
 ## What AudioYam does with it
 
 - **Your My debrid** row on Home: finished downloads that have audio or ebooks.
