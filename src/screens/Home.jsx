@@ -36,6 +36,12 @@ import { getDetails } from '../sources/index.js';
 import * as player from '../lib/player.js';
 import { comeBackTo, comeBackDismissed, wantRecap, awayText } from '../lib/resurrect.js';
 import { bookmarks } from '../lib/store.js';
+import { STORE } from '../lib/edition.js';
+
+// Store edition: no service named — a cloud row is "Your cloud".
+const cloudName = (n) => (STORE ? 'cloud' : n);
+// Store edition Home: your server, free audiobooks, the phone, then anything you brought (mixed in).
+const storeOrder = () => ['abs', 'free', 'loc', ...sourceOrder().filter((k) => k !== 'abs' && k !== 'loc')];
 import { playHistory } from '../lib/history.js';
 import { pickForNow, slotWords, slotNow, dayKey } from '../lib/timeofday.js';
 import { aiOn, aiReady } from '../lib/ai.js';
@@ -404,7 +410,7 @@ function Hero() {
         heroCache.set({ items: picks });
       } else if (!pending) {
         // Nothing connected (or everything failed): free classics as a fallback.
-        enabled('ia') ? ia.popular().then((r) => alive && setItems(r.slice(0, 6).map((x) => ({ ...x, heroTag: 'Most loved free audiobook' })))).catch(() => alive && setItems([])) : setItems([]);
+        (STORE || enabled('ia')) ? ia.popular().then((r) => alive && setItems(r.slice(0, 6).map((x) => ({ ...x, heroTag: 'Most loved free audiobook' })))).catch(() => alive && setItems([])) : setItems([]);
       }
     };
     if (!sources.length) return publish(), () => (alive = false);
@@ -861,13 +867,13 @@ export function Home() {
       ),
     // Shown under Your files when that section is on (not twice).
     loc: localSrc.connected() && enabled('loc') && homeHidden(st).includes('mine') && <Row title="On this phone" subtitle="Audiobooks in your folders" icon="headphones" cacheKey="loc" load={audioOnly(localSrc.library)} deps={[localCfg.scannedAt]} onMore={() => nav.push('shelf', { title: 'On this phone', subtitle: 'Audiobooks in your folders', load: audioOnly(localSrc.library) })} emptyText="No audiobooks found in your folder." />,
-    tb: cloud.tbConnected() && enabled('tb') && <Row title="Your TorBox" subtitle="Audiobooks in your cloud" icon="download" cacheKey="tb" load={audioOnly(cloud.torboxLibrary)} deps={[deb.torbox, deb.showMusic]} onMore={() => nav.push('shelf', { title: 'Your TorBox', subtitle: 'Audiobooks in your TorBox cloud', load: audioOnly(cloud.torboxLibrary) })} showErrors emptyText="No audiobooks in your TorBox yet." />,
-    rd: cloud.rdConnected() && enabled('rd') && <Row title="Your Real-Debrid" subtitle="Audiobooks in your cloud" icon="download" cacheKey="rd" load={audioOnly(cloud.realdebridLibrary)} deps={[deb.realdebrid, deb.showMusic]} onMore={() => nav.push('shelf', { title: 'Your Real-Debrid', subtitle: 'Audiobooks in your Real-Debrid cloud', load: audioOnly(cloud.realdebridLibrary) })} showErrors emptyText="No audiobooks in your Real-Debrid yet." />,
+    tb: cloud.tbConnected() && enabled('tb') && <Row title={`Your ${cloudName('TorBox')}`} subtitle="Audiobooks in your cloud" icon="download" cacheKey="tb" load={audioOnly(cloud.torboxLibrary)} deps={[deb.torbox, deb.showMusic]} onMore={() => nav.push('shelf', { title: `Your ${cloudName('TorBox')}`, subtitle: 'Audiobooks in your cloud', load: audioOnly(cloud.torboxLibrary) })} showErrors emptyText={`No audiobooks in your ${cloudName('TorBox')} yet.`} />,
+    rd: cloud.rdConnected() && enabled('rd') && <Row title={`Your ${cloudName('Real-Debrid')}`} subtitle="Audiobooks in your cloud" icon="download" cacheKey="rd" load={audioOnly(cloud.realdebridLibrary)} deps={[deb.realdebrid, deb.showMusic]} onMore={() => nav.push('shelf', { title: `Your ${cloudName('Real-Debrid')}`, subtitle: 'Audiobooks in your cloud', load: audioOnly(cloud.realdebridLibrary) })} showErrors emptyText={`No audiobooks in your ${cloudName('Real-Debrid')} yet.`} />,
     // AllDebrid, Premiumize, Debrid-Link: a row each, like TorBox and Real-Debrid.
     ...Object.fromEntries(
       moreServices().map(([p, m]) => [
         m.source,
-        <Row title={`Your ${m.name}`} subtitle="Audiobooks in your cloud" icon="download" cacheKey={m.source} load={audioOnly(() => moreLibrary(p))} deps={[deb[p]]} onMore={() => nav.push('shelf', { title: `Your ${m.name}`, subtitle: `Audiobooks in your ${m.name} cloud`, load: audioOnly(() => moreLibrary(p)) })} showErrors emptyText={`No audiobooks in your ${m.name} yet.`} />,
+        <Row title={`Your ${cloudName(m.name)}`} subtitle="Audiobooks in your cloud" icon="download" cacheKey={m.source} load={audioOnly(() => moreLibrary(p))} deps={[deb[p]]} onMore={() => nav.push('shelf', { title: `Your ${cloudName(m.name)}`, subtitle: 'Audiobooks in your cloud', load: audioOnly(() => moreLibrary(p)) })} showErrors emptyText={`No audiobooks in your ${cloudName(m.name)} yet.`} />,
       ])
     ),
     hc: hc.connected() && enabled('hc') && (
@@ -889,6 +895,13 @@ export function Home() {
     addon: addonRows.map((r) => (
         <Row key={r.key} title={r.title} subtitle={r.subtitle} icon="puzzle" load={r.load} deps={[r.key]} />
       )),
+    // Store edition: free audiobooks always on Home (public domain, read by volunteers).
+    free: STORE && (
+        <>
+          <Row title="Free audiobooks" subtitle="Public-domain classics, read by volunteers" icon="headphones" cacheKey="freePopular" load={ia.popular} deps={[]} onMore={() => nav.push('shelf', { title: 'Free audiobooks', subtitle: 'LibriVox via Internet Archive', load: ia.popular })} />
+          <Row title="Fresh free recordings" subtitle="Newest LibriVox releases" icon="sparkle" cacheKey="freeNew" load={ia.newest} deps={[]} />
+        </>
+      ),
     ia: enabled('ia') && (
         <>
           <Row title="Most listened" subtitle="LibriVox via Internet Archive" icon="headphones" load={ia.popular} deps={[]} />
@@ -970,7 +983,7 @@ export function Home() {
             return (
               <Fragment key={id}>
                 {/* Every service its own rows (TorBox, Real-Debrid, the phone… as Audiobookshelf). */}
-                {sourceOrder().map((k) => (
+                {(STORE ? storeOrder() : sourceOrder()).map((k) => (
                     <Fragment key={k}>{blocks[k]}</Fragment>
                   ))}
               </Fragment>

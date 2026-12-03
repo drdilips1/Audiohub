@@ -45,6 +45,7 @@ import { STARTERS } from "../lib/askbook.js";
 import { SourceResults } from "../components/source-results.jsx";
 import { UsenetResults } from "../components/usenet-results.jsx";
 import { STORE } from "../lib/edition.js";
+import { NotInYourBooks } from "../components/not-in-your-books.jsx";
 import { FixDetails } from "../components/fix-details.jsx";
 import { Available, useWhere } from "../components/available.jsx";
 import { SeriesCard } from "../components/series-card.jsx";
@@ -648,6 +649,9 @@ export function Book({ book: initial }) {
           ) : ["server", "cloud", "addons", "audio", "text"].every(
               (k) => !editions[k].length,
             ) && !sourceAddons().length ? (
+            STORE ? (
+              <NotInYourBooks title={mainTitle(book.title)} />
+            ) : (
             <>
               <p class="muted">
                 Not found{editions.searched.length ? ` in ${editions.searched.join(", ")}` : ""}. Your TorBox and
@@ -663,6 +667,7 @@ export function Book({ book: initial }) {
                 {mainTitle(book.title)}”
               </button>
             </>
+            )
           ) : null}
         </section>
       )}

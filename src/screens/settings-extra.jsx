@@ -692,12 +692,12 @@ export function FindOrderCard() {
   };
   return (
     <>
-      <List kind="audio" title="Audiobooks (voice: play a book)" note="Where your copy is looked for. Within TorBox / Real-Debrid, your default one first." />
+      <List kind="audio" title="Audiobooks (voice: play a book)" note={STORE ? "Where your copy is looked for." : "Where your copy is looked for. Within TorBox / Real-Debrid, your default one first."} />
       <List kind="ebook" title="Ebooks (for the transcript)" note="Where the audiobook's ebook is looked for." />
       <div class="set-row">
         <div>
           <b>The transcript's ebook</b>
-          <small>Ask me: in Text you pick the ebook; if you don't within {15} seconds (or close the list), it's chosen for you in this order. Automatic: chosen in the background as a book plays. Only books already in your sources — nothing new is added to TorBox / Real-Debrid.</small>
+          <small>Ask me: in Text you pick the ebook; if you don't within {15} seconds (or close the list), it's chosen for you in this order. Automatic: chosen in the background as a book plays. Only books already in your sources — nothing new is added to {STORE ? 'your cloud service' : 'TorBox / Real-Debrid'}.</small>
         </div>
         <select value={st.ebookPick || (st.autoEbook === false ? 'off' : 'ask')} onChange={(e) => settings.patch({ ebookPick: e.currentTarget.value })}>
           <option value="ask">Ask me</option>

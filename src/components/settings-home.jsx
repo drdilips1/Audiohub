@@ -3,7 +3,8 @@
 // hold the same sections as before — nothing removed — and search still finds any setting.
 import { Icon } from './icons.jsx';
 import { CHANGES, changesSeen, showWhatsNew } from './whats-new.jsx';
-import { useStore, settings, abs, debrid, kindle, goodreads, hardcover } from '../lib/store.js';
+import { useStore, settings, abs, debrid, kindle, goodreads, hardcover, addons } from '../lib/store.js';
+import { STORE } from '../lib/edition.js';
 import { GROUPS } from '../lib/settingsgroups.js';
 import { account } from '../lib/sync.js';
 import { localCfg } from '../sources/local.js';
@@ -28,6 +29,7 @@ function useSummaries() {
   const acc = useStore(account);
   const a = useStore(abs);
   const deb = useStore(debrid);
+  const addonList = useStore(addons);
   const loc = useStore(localCfg);
   const use = useStore(usenetCfg);
   const kin = useStore(kindle);
@@ -42,7 +44,9 @@ function useSummaries() {
   return {
     account: signed ? join(['Signed in', acc.lastSync && `synced ${ago(acc.lastSync)}`], 'Signed in') : 'Not signed in — keep your books on all your devices',
     books: join([a.token && 'Audiobookshelf', (loc.folders || []).length && 'Phone folders'], 'Add your server or phone folders'),
-    cloud: join([clouds.length ? clouds.join(', ') : '', (use.easynews?.user || (use.indexers || []).length) && 'Usenet'], 'Connect TorBox, Real-Debrid or Usenet'),
+    cloud: STORE
+      ? join([addonList.length && `${addonList.length} addon${addonList.length > 1 ? 's' : ''}`, clouds.length && `${clouds.length} cloud service${clouds.length > 1 ? 's' : ''}`], 'Paste an addon link or a service key')
+      : join([clouds.length ? clouds.join(', ') : '', (use.easynews?.user || (use.indexers || []).length) && 'Usenet'], 'Connect TorBox, Real-Debrid or Usenet'),
     finding: join([`${sourceAddons().length} sources`, (st.sourceOrder || []).length ? 'your order' : ''], 'Where books are searched'),
     playback: join([`${st.skipBack || 15}s / ${st.skipForward || 30}s`, `${st.speed || 1}×`, st.skipSilence && 'skip silence'], ''),
     voices: join([tts.engine ? 'Your voice engine' : 'Phone voices', tts.voice && 'voice chosen'], 'Reading voices and Text'),

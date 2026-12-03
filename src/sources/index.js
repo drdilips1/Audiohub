@@ -19,6 +19,7 @@ import * as pods from './podcasts.js';
 import * as ttsb from './ttsbooks.js';
 import { audible, googleBooks } from './catalogs.js';
 import { settings, progress } from '../lib/store.js';
+import { STORE } from '../lib/edition.js';
 import { matches, mainTitle, words, otherBook } from '../lib/match.js';
 import { lookup, wantsMeta, fixFor, metaNow } from '../lib/meta.js';
 import { applyLocal, isDownloaded } from '../lib/downloads.js';
@@ -55,6 +56,9 @@ export const SOURCES = {
   hi: { name: 'हिंदी (Hindi)', short: 'Hindi', hue: 25, kind: 'Listings', blurb: 'Hindi section: Audible India listings and free Hindi audio — few playable sources, so off by default', impl: audible },
   gr: { name: 'Goodreads', short: 'Goodreads', hue: 35, kind: 'Shelves', blurb: 'Shelves imported from your Goodreads export', impl: gr },
 };
+
+// Store edition: cloud services are unnamed (what you brought yourself in Bring your books).
+if (STORE) for (const s of Object.values(SOURCES)) if (s.kind === 'Cloud') Object.assign(s, { name: 'Your cloud service', short: 'Cloud', blurb: 'Audiobooks in your own cloud account' });
 
 // Free public-domain catalogues (LibriVox, Internet Archive, Gutenberg, Standard Ebooks,
 // Open Library) stay out of search and book pages; Discover → Free classics is where they live.

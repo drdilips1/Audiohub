@@ -6,6 +6,7 @@ import { toast } from './common.jsx';
 import { useStore } from '../lib/store.js';
 import { openExternal } from '../sources/summaries.js';
 import * as cd from '../sources/clouddrive.js';
+import { STORE } from '../lib/edition.js';
 
 /** Browse folders and tick the ones with books: list(path) → [{ url|id, name, dir }]. */
 function FolderPicker({ root, list, picked, onDone, onCancel, idOf }) {
@@ -208,7 +209,7 @@ export function CloudDrivesCard() {
         <div class="set-row">
           <div>
             <b>{d.webdavs?.length ? 'Add a WebDAV address' : 'WebDAV'}</b>
-            <small>TorBox, Nextcloud, ownCloud, Synology, pCloud, Koofr, Box…</small>
+            <small>{STORE ? 'Nextcloud, ownCloud, Synology, pCloud, Koofr, Box…' : 'TorBox, Nextcloud, ownCloud, Synology, pCloud, Koofr, Box…'}</small>
           </div>
           <button class="pill small" onClick={() => setWd({ preset: 'TorBox', name: 'TorBox', url: cd.WEBDAV_PRESETS[0].url, user: '', pass: '' })}>
             {d.webdavs?.length ? 'Add' : 'Connect'}

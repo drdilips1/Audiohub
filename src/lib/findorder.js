@@ -1,9 +1,10 @@
 // Where to look for your copy of a book, and in what order — one order for audiobooks
 // ("Play a scene") and one for ebooks (the transcript's ebook). Changed in Settings.
 import { settings } from './store.js';
+import { STORE } from './edition.js';
 
 export const PLACES = {
-  debrid: 'TorBox / Real-Debrid',
+  debrid: STORE ? 'Your cloud service' : 'TorBox / Real-Debrid',
   local: 'This phone',
   sources: 'Sources',
   abs: 'Audiobookshelf',

@@ -18,6 +18,7 @@ import * as localSrc from '../sources/local.js';
 import { PhoneButtons, usePhoneRun } from './Library.jsx';
 import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
+import { BringCard } from '../components/bring-card.jsx';
 import { toast, clearRowCache } from '../components/common.jsx';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
@@ -53,7 +54,7 @@ import { RIBBON } from '../lib/quotewidget.js';
 import { HL_COLORS } from '../lib/highlights.js';
 
 // Which sections are open; kept while the app runs so going back to Settings keeps them.
-const openSections = new Set();
+const openSections = new Set(STORE ? ['Bring your books'] : []); // store: the one box starts open
 
 // What's typed in Settings' search box: every section opens, and only matching settings show.
 const SearchCtx = createContext('');
@@ -785,6 +786,11 @@ function SourceOrder({ st, setSource }) {
       <p class="set-note">Drag ⋮⋮ or use the arrows to choose the order of rows on Home and results in Discover.</p>
       {order.map((k, i) => {
         const s = SOURCES[k];
+        // Store edition: a cloud service is listed only once you've brought its key (unnamed).
+        if (STORE && s.kind === 'Cloud') {
+          const p = { tb: 'torbox', rd: 'realdebrid', ...Object.fromEntries(Object.entries(MORE).map(([id, m]) => [m.source, id])) }[k];
+          if (!p || !debrid.get()[p]) return null;
+        }
         const key = k === 'addon' ? 'addons' : k;
         const on = st.sources[key] !== false;
         const dragging = drag?.key === k;
@@ -1870,6 +1876,12 @@ export function Settings() {
   // Which group's page is open ('' = the list of groups). Back returns to the list.
   const [page, setPage] = useState('');
   useBackClose(!!page, () => setPage(''));
+  // Opened on a group from elsewhere (a book page's "Bring your books").
+  useEffect(() => {
+    const go = (e) => openPage(e.detail);
+    window.addEventListener('ay:settings-group', go);
+    return () => window.removeEventListener('ay:settings-group', go);
+  }, []);
   const searching = !!q.trim();
   const openPage = (id) => {
     setPage(id);
@@ -1941,21 +1953,29 @@ export function Settings() {
           <TrackerCard />
         </Section>
       )}
-      {STORE && <p class="set-group">Your cloud services — your own account, connected by you</p>}
+      {STORE && (
+        <Section icon="plus" title="Bring your books" keys="addon link json manifest key cloud service account connect">
+          <BringCard />
+        </Section>
+      )}
       {!STORE && localSrc.available && !localSrc.isIos && (
         <Section icon="download" title="Torrent app" keys="torrent app libretorrent flud magnet download without torbox">
           <TorrentAppCard />
         </Section>
       )}
+      {!STORE && (
       <Section icon="cloud" title="TorBox" keys="cloud debrid music files key">
         <DebridCard provider="torbox" label="TorBox" keyHint="torbox.app/settings" keyUrl="https://torbox.app/settings" />
         <MusicToggle />
       </Section>
+      )}
+      {!STORE && (
       <Section icon="cloud" title="Real-Debrid" keys="cloud debrid music files key">
         <DebridCard provider="realdebrid" label="Real-Debrid" keyHint="real-debrid.com/apitoken" keyUrl="https://real-debrid.com/apitoken" />
         <MusicToggle />
       </Section>
-      {Object.entries(MORE).map(([p, m]) => (
+      )}
+      {!STORE && Object.entries(MORE).map(([p, m]) => (
         <Section icon="cloud" title={m.name} keys="cloud debrid key alldebrid premiumize debrid-link">
           <DebridCard provider={p} label={m.name} keyHint={m.keyHint} keyUrl={m.keyUrl} />
         </Section>
@@ -1969,9 +1989,11 @@ export function Settings() {
       <Section icon="search" title="Finding your books" keys="order phone cloud server first copy">
         <FindOrderCard />
       </Section>
-      <Section icon="puzzle" title="Addons">
-        <AddonsCard />
-      </Section>
+      {!STORE && (
+        <Section icon="puzzle" title="Addons">
+          <AddonsCard />
+        </Section>
+      )}
       <Section icon="download" title="Downloads" keys="storage offline phone files space">
         <DownloadsCard />
       </Section>
@@ -2547,7 +2569,7 @@ function BackupRow() {
       <div class="set-row">
         <div>
           <b>Backup</b>
-          <small>Library, progress, podcasts, ratings, stats, settings{keys ? ', logins & API keys (TorBox, Real-Debrid, AI…)' : ''}</small>
+          <small>Library, progress, podcasts, ratings, stats, settings{keys ? (STORE ? ', logins & keys (cloud service, AI…)' : ', logins & API keys (TorBox, Real-Debrid, AI…)') : ''}</small>
         </div>
         <div class="chips">
           <button class="pill small" onClick={save}>
