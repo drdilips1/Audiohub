@@ -8,7 +8,9 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { abbAnswered, abbParse, abbHash, magnetFor } from '../lib/abbparse.js';
 
 const Web = registerPlugin('InkwellWeb');
-const BUILT_IN = { hosts: ['audiobookbay.lu'], pins: { 'audiobookbay.lu': '176.97.124.219' } };
+// The store edition names no site: its addresses and which addons it helps come only from the config.
+const STORE_BUILD = import.meta.env.VITE_EDITION === 'store';
+const BUILT_IN = STORE_BUILD ? { hosts: [], pins: {}, addons: [] } : { hosts: ['audiobookbay.lu'], pins: { 'audiobookbay.lu': '176.97.124.219' }, addons: ['audio ?book ?bay', '/abb/'] };
 const CONFIG = 'https://raw.githubusercontent.com/drdilips1/Audiohub/work/config/abb.json';
 const PAGES = 12; // result pages opened per search, for their info hash (as the worker does)
 
@@ -20,11 +22,23 @@ async function config() {
   try {
     const r = await fetch(CONFIG, { cache: 'no-store' });
     const j = r.ok ? await r.json() : null;
-    cfg = j?.pins && Array.isArray(j.hosts) && j.hosts.length ? j : BUILT_IN;
+    cfg = j?.pins && Array.isArray(j.hosts) && j.hosts.length ? { ...j, addons: [...(Array.isArray(j.addons) ? j.addons : []), ...BUILT_IN.addons] } : BUILT_IN;
   } catch {
     cfg = BUILT_IN;
   }
   return cfg;
+}
+
+/** Is this the addon the phone can stand in for? Its name, id or link matches a pattern in the config. */
+export async function helpsAddon(addon, url = '') {
+  const text = `${addon?.manifest?.name || ''} ${addon?.manifest?.id || ''} ${addon?.url || ''} ${url}`;
+  return (await config()).addons.some((p) => {
+    try {
+      return new RegExp(p, 'i').test(text);
+    } catch {
+      return false;
+    }
+  });
 }
 
 const page = (url, pins, timeout = 15000) => Web.pinnedGet({ url, pins, timeout });
@@ -62,5 +76,5 @@ export async function abbSearchDirect(q) {
       tried.push(`${host}: ${e?.message || e}`);
     }
   }
-  throw new Error(`AudiobookBay didn't answer from the phone either (${tried.join('; ')})`);
+  throw new Error(`${STORE_BUILD ? 'The source' : 'AudiobookBay'} didn't answer from the phone either (${tried.join('; ')})`);
 }

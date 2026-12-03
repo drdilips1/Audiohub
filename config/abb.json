@@ -1,5 +1,13 @@
 {
-  "note": "AudiobookBay addresses for the Android app's own search (sources/abbdirect.js). Change pins when its server moves; phones pick it up on their next search session, no update needed.",
-  "hosts": ["audiobookbay.lu"],
-  "pins": { "audiobookbay.lu": "176.97.124.219" }
+  "note": "AudiobookBay addresses for the Android app's own search (sources/abbdirect.js). Change pins when its server moves; phones pick it up on their next search session, no update needed. addons: patterns (name, id or link) of the source addons the phone stands in for when their server fails.",
+  "hosts": [
+    "audiobookbay.lu"
+  ],
+  "pins": {
+    "audiobookbay.lu": "176.97.124.219"
+  },
+  "addons": [
+    "audio ?book ?bay",
+    "/abb/"
+  ]
 }
