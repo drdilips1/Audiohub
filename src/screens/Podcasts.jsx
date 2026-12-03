@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { FeedGone, feedGone } from '../components/feed-gone.jsx';
 import { Icon } from '../components/icons.jsx';
 import { toast, Empty, TopBar, AskButton } from '../components/common.jsx';
 import { longPress } from '../components/book-actions.jsx';
@@ -806,7 +807,11 @@ export function Podcast({ show, settings: openSettings = false }) {
       </div>
       <section class="pad">
         {error ? (
-          <p class="err">{/feed|xml|parse/i.test(error) ? "That link isn't a podcast feed (RSS). Check it's the feed address, not the show's web page." : error}</p>
+          feedGone(error) ? (
+            <FeedGone show={info} subscribed={subscribed} />
+          ) : (
+            <p class="err">{/feed|xml|parse/i.test(error) ? "That link isn't a podcast feed (RSS). Check it's the feed address, not the show's web page." : error}</p>
+          )
         ) : !feed ? (
           <p class="muted">
             <span class="spinner small" /> Loading episodes…
