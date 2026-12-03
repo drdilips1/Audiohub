@@ -14334,3 +14334,6 @@ html[data-motion='off'] *::after {
   content-visibility: auto;
   contain-intrinsic-size: auto 280px;
 }
+/* Podcast whose feed is gone: what happened, and the show found again. */
+.feed-gone p { margin: 0 0 8px; }
+.feed-gone .link-btn { margin-top: 10px; }
