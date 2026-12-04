@@ -10,7 +10,7 @@ import { waitlist, wait, cancel } from '../lib/waitlist.js';
 import { canDownload, downloadBook } from '../lib/downloads.js';
 import { translit } from '../lib/translit.js';
 import * as qb from '../sources/qbit.js';
-import { cleanTitle } from '../sources/debrid.js';
+import { cleanTitle, providerName } from '../sources/debrid.js';
 import { mainTitle, searchTitle, surname } from '../lib/match.js';
 
 // Search words for your tracker: the book's main title and the author's surname (what a
@@ -268,7 +268,8 @@ function DownloadOptions({ url, page, title, comic = false }) {
   );
 }
 
-const LABEL = { torbox: 'TorBox', realdebrid: 'Real-Debrid', alldebrid: 'AllDebrid', premiumize: 'Premiumize', debridlink: 'Debrid-Link' };
+// Every service by name (My debrid and any other too); the store edition shows the name you gave it.
+const LABEL = new Proxy({}, { get: (_, p) => providerName(p) });
 
 // ---- what's ready right now, for the book page's "Available" row --------------
 // Results that play at once (cached in your debrid, or ready in your account) and
@@ -331,7 +332,7 @@ export const readerBookFor = (r, book) => {
   const f = directEbookFile(r);
   return f ? directReaderBook(r, f, book) : null;
 };
-const SHORT = { torbox: 'TorBox', realdebrid: 'RD' };
+const SHORT = new Proxy({}, { get: (_, p) => (!STORE && p === 'realdebrid' ? 'RD' : providerName(p)) });
 
 // A readable name for a release: "A.Tale.of.Two.Cities.Charles.Dickens.Audiobook.MP3-JD07"
 // becomes "A Tale of Two Cities Charles Dickens" (the full name stays in small type below).
