@@ -65,6 +65,14 @@ function hashOf(magnet) {
   return bits.match(/.{4}/g).map((x) => parseInt(x, 2).toString(16)).join('');
 }
 const dirOf = (hash) => path.join(DL, hash);
+// Where qBittorrent actually keeps each download (it can be in an older downloads folder after
+// DOWNLOADS changed, or moved by you in qBittorrent): learnt from qBittorrent's own list.
+const savedAt = new Map();
+const learn = (t) => t?.hash && t.save_path && savedAt.set(t.hash.toLowerCase(), t.save_path);
+const rootOf = (hash) => {
+  const p = savedAt.get(hash);
+  return p && fs.existsSync(p) ? p : dirOf(hash);
+};
 // Only the torrents My debrid added (its own category) are listed, served or removed — never the
 // rest of a qBittorrent you already use.
 const CAT = process.env.QBIT_CATEGORY || 'mydebrid';
@@ -73,7 +81,7 @@ const safe = (s) => /^[a-z0-9]{32,40}$/i.test(s);
 
 /** Every file in a finished download (relative paths), archives left out once unpacked. */
 function filesIn(hash) {
-  const root = dirOf(hash);
+  const root = rootOf(hash);
   const unpacked = fs.existsSync(path.join(root, '.unpacked'));
   const out = [];
   const walk = (d) => {
@@ -90,6 +98,7 @@ function filesIn(hash) {
 
 const DONE = /^(uploading|stalledUP|pausedUP|stoppedUP|queuedUP|forcedUP|checkingUP)$/;
 function item(t) {
+  learn(t);
   const hash = t.hash.toLowerCase();
   const done = DONE.test(t.state) || t.progress >= 1;
   const ready = done && !unpacking.has(hash);
@@ -100,7 +109,7 @@ function item(t) {
 const unpacking = new Set();
 const run = (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { maxBuffer: 1e7 }, (e) => (e ? no(e) : ok())));
 async function unpack(hash) {
-  const root = dirOf(hash);
+  const root = rootOf(hash);
   if (unpacking.has(hash) || fs.existsSync(path.join(root, '.unpacked'))) return;
   const firsts = filesIn(hash).filter((f) => ARCHIVE.test(f.name) && !PART.test(f.name));
   if (!firsts.length) return fs.existsSync(root) && fs.writeFileSync(path.join(root, '.unpacked'), '');
@@ -121,6 +130,7 @@ async function tidy() {
   try {
     const list = await mine();
     for (const t of list) {
+      learn(t);
       const h = t.hash.toLowerCase();
       if (DONE.test(t.state) || t.progress >= 1) unpack(h);
       const finished = (t.completion_on || 0) * 1000;
@@ -132,13 +142,14 @@ async function tidy() {
 }
 async function remove(hash) {
   await qb('/torrents/delete', { form: { hashes: hash, deleteFiles: 'true' } });
-  fs.rmSync(dirOf(hash), { recursive: true, force: true });
+  const root = rootOf(hash);
+  if (path.basename(root) === hash) fs.rmSync(root, { recursive: true, force: true }); // only its own folder
 }
 
 // ---- streaming a file, with Range (seeking) ----
 const MIME = { mp3: 'audio/mpeg', m4b: 'audio/mp4', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', wav: 'audio/wav', epub: 'application/epub+zip', pdf: 'application/pdf', cbz: 'application/vnd.comicbook+zip', jpg: 'image/jpeg', png: 'image/png' };
 function stream(req, res, hash, rel) {
-  const root = dirOf(hash);
+  const root = rootOf(hash);
   const full = path.resolve(root, rel);
   if (!full.startsWith(root + path.sep) || !fs.existsSync(full)) return send(res, 404, { error: 'No such file' });
   const size = fs.statSync(full).size;
