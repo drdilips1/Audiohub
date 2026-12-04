@@ -48,4 +48,11 @@ describe('My debrid', () => {
     expect(b.uid).toBe('my:' + item.hash);
     expect(calls.some((c) => c.startsWith(`POST ${LINK}/api/add magnet:`))).toBe(true);
   });
+  it('says which downloads are ready (for the result chips)', async () => {
+    const st = await m.myStatus();
+    expect(st).toEqual([
+      { hash: 'a'.repeat(40), ready: true, progress: 1, state: 'stalledUP' },
+      { hash: 'b'.repeat(40), ready: false, progress: 1, state: 'stalledUP' },
+    ]);
+  });
 });

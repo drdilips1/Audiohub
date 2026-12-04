@@ -9,7 +9,7 @@ import { matches } from '../lib/match.js';
 import { groupDownloads } from '../lib/rdgroups.js';
 import { looksLikeMusic, BOOKISH } from '../lib/music.js';
 export { looksLikeMusic };
-import { MORE, isMore, moreConnected, connectedMore, morePrepare, moreDetails, verifyMore } from './moredebrid.js';
+import { MORE, isMore, moreConnected, connectedMore, morePrepare, moreDetails, verifyMore, myStatus } from './moredebrid.js';
 
 const AUDIO = /\.(mp3|m4a|m4b|aac|flac|ogg|oga|opus|wav|wma|mka|mp4a)$/i;
 // Ebook files in the cloud: EPUB opens in the app's reader; the rest go to Kindle or another app.
@@ -962,6 +962,14 @@ export async function accountStatus() {
               seeds: t.seeders,
             });
           }
+        })
+        .catch(() => {})
+    );
+  if (moreConnected('mydebrid'))
+    jobs.push(
+      remember('my-status', myStatus)
+        .then((items) => {
+          for (const t of items) if (t.hash) setBoth(out, t.hash, 'mydebrid', { provider: 'mydebrid', ...t });
         })
         .catch(() => {})
     );

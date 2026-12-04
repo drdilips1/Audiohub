@@ -56,6 +56,9 @@ function okDl(r) {
   return r;
 }
 
+/** My debrid: what's on your computer and how far along (for the "in account · ready" chips). */
+export const myStatus = async () => (moreConnected('mydebrid') ? (await my('api/list')).map((t) => ({ hash: String(t.hash || '').toLowerCase(), ready: !!t.ready, progress: Number(t.progress) || 0, state: t.state || '' })) : []);
+
 /** Check a key: resolves the account's name (for "Connected as …"). */
 export async function verifyMore(provider, key) {
   const k = String(key || '').trim();
