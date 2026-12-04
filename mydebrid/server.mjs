@@ -38,7 +38,10 @@ async function qb(p, { form, method = form ? 'POST' : 'GET' } = {}, retry = true
     await login();
     return qb(p, { form, method }, false);
   }
-  if (!r.ok) throw new Error(`qBittorrent: HTTP ${r.status}`);
+  if (!r.ok) {
+    const why = (await r.text().catch(() => '')).trim().slice(0, 120);
+    throw Object.assign(new Error(`qBittorrent: HTTP ${r.status}${why ? ` (${why})` : ''}`), { status: r.status });
+  }
   const t = await r.text();
   try {
     return JSON.parse(t);
@@ -194,7 +197,16 @@ http
         const hash = hashOf(magnet);
         if (!hash) return send(res, 400, { error: 'Send a magnet link (magnet:?xt=urn:btih:…)' });
         await qb('/torrents/createCategory', { form: { category: CAT, savePath: DL } }).catch(() => {}); // already there: fine
-        await qb('/torrents/add', { form: { urls: magnet, savepath: dirOf(hash), category: CAT } });
+        try {
+          await qb('/torrents/add', { form: { urls: magnet, savepath: dirOf(hash), category: CAT } });
+        } catch (e) {
+          // qBittorrent 5 answers 409 when it already has this torrent: fine if it's ours (or has no
+          // category yet — then it becomes ours); one of your own in another category stays yours.
+          const t = e.status === 409 ? (await qb(`/torrents/info?hashes=${hash}`))[0] : null;
+          if (!t) throw e;
+          if (t.category && t.category !== CAT) return send(res, 409, { error: 'That torrent is already in your qBittorrent (not in My debrid)' });
+          if (!t.category) await qb('/torrents/setCategory', { form: { hashes: hash, category: CAT } });
+        }
         return send(res, 200, { hash });
       }
       if (a === 'files' && safe(b || '')) return stream(req, res, b.toLowerCase(), [c, ...rest].join('/'));
