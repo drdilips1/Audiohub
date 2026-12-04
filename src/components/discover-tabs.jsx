@@ -367,7 +367,10 @@ function Lists() {
 
 /** Tabs and the chosen tab's content. */
 // ---- Free classics -----------------------------------------------------------------
-const freeLook = persisted('freeClassics', { lang: 'en', genre: '', sort: 'popular' });
+// First visit: the phone's language (a choice you made is kept). Same list as lib/freeclassics.js.
+const FREE_CODES = 'en hi de fr es it pt nl ru pl uk el la sv da fi hu cs he ar ta bn ur zh ja tl eo'.split(' ');
+const phoneLang = String((typeof navigator !== 'undefined' && navigator.language) || 'en').slice(0, 2).toLowerCase();
+const freeLook = persisted('freeClassics', { lang: FREE_CODES.includes(phoneLang) ? phoneLang : 'en', genre: '', sort: 'popular' });
 // The last list for each choice of language / genre / order: shown at once next time while it's
 // fetched again (a day at most), so the tab doesn't open on empty boxes.
 const freeSeen = persisted('freeClassicsSeen', {}, { delay: 2000 });
