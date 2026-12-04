@@ -103,7 +103,7 @@ async function unpack(hash) {
   if (!firsts.length) return fs.existsSync(root) && fs.writeFileSync(path.join(root, '.unpacked'), '');
   unpacking.add(hash);
   try {
-    for (const f of firsts) await run('7z', ['x', '-y', '-o' + path.join(root, path.dirname(f.name)), path.join(root, f.name)]);
+    for (const f of firsts) await run(process.env.SEVENZIP || '7z', ['x', '-y', '-o' + path.join(root, path.dirname(f.name)), path.join(root, f.name)]);
     fs.writeFileSync(path.join(root, '.unpacked'), '');
   } catch (e) {
     console.error(`unpack ${hash}: ${e.message}`);

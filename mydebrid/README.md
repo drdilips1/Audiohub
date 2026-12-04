@@ -40,6 +40,14 @@ torrents are left alone.
 4. `docker compose -f docker-compose.own-qbit.yml up -d --build`, then
    `docker compose -f docker-compose.own-qbit.yml logs mydebrid` for the link.
 
+## A Mac without Docker
+
+1. Install the qBittorrent Mac app (qbittorrent.org). Preferences → Web UI: on, port 8081, user
+   `admin`, your password; Connection: listening port 6882. Keep it open.
+2. Node 22 (`node -v`); optional 7-Zip for zip / rar / 7z: `brew install sevenzip`.
+3. In this folder: `.env` with `QBIT_PASS=your-password`, then `zsh start-mac.sh` (leave the window
+   open). It prints the link, with the Mac's Tailscale address.
+
 ## What AudioYam does with it
 
 - **Your My debrid** row on Home: finished downloads that have audio or ebooks.
