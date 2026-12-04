@@ -610,7 +610,7 @@ export async function hasAudio(book) {
 }
 
 export function details(book) {
-  if (/^(ad|pm|dl):/.test(book.uid || '')) return moreDetails(book);
+  if (/^(ad|pm|dl|my):/.test(book.uid || '')) return moreDetails(book);
   return book.uid.startsWith('tb:') ? tbDetails(book) : rdDetails(book);
 }
 

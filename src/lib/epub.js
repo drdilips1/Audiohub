@@ -375,7 +375,7 @@ export async function epubToHtml(data, zip = null) {
 // Books from an OPDS catalog are downloaded the same way (from their file link, with the
 // catalog's sign-in); they weren't counted here, so the reader opened them as a Gutenberg text
 // and showed a blank page (29 Nov).
-export const isCloudEbook = (book) => (/^(tb|rd|ad|pm|dl|en|src|loc|abs|wd|dbx):/.test(book?.uid || '') && book.uid.endsWith('#ebook')) || (/^opds:/.test(book?.uid || '') && !!book.ebookUrl);
+export const isCloudEbook = (book) => (/^(tb|rd|ad|pm|dl|my|en|src|loc|abs|wd|dbx):/.test(book?.uid || '') && book.uid.endsWith('#ebook')) || (/^opds:/.test(book?.uid || '') && !!book.ebookUrl);
 
 // ---- direct ebook links from source addons (e.g. Bookracy) -------------------
 

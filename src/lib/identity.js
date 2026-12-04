@@ -5,7 +5,7 @@
 // gives the clean title; it's used only when it is plainly the same book.
 import { mainTitle, matches } from './match.js';
 
-const OWN = new Set(['abs', 'tb', 'rd', 'loc', 'ad', 'pm', 'dl', 'addon']);
+const OWN = new Set(['abs', 'tb', 'rd', 'loc', 'ad', 'pm', 'dl', 'my', 'addon']);
 
 /** { ...book, title, author } with the catalogue's title, or the book itself. */
 export function catalogIdentity(book, meta) {
