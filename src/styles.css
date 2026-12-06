@@ -14378,3 +14378,11 @@ html[data-motion='off'] *::after {
 .copies-check.compact .cc-radio { flex: none; width: 24px; height: 24px; }
 .copies-check.compact .cc-note { margin-top: 6px; }
 .cc-more { background: none; border: 0; padding: 4px 2px 8px; color: var(--accent, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* Light themes: the Book / Chapter / File switch and the line under the bar were white on cream —
+   "File" was all but invisible, so nobody found it (r/Audiohubapp, 6 Dec: "make the bar just the
+   current volume" — that's File). Theme colours instead, in every light theme. */
+:root[data-mode='light'] .full-player:not(.night) .fp-barmode { background: color-mix(in srgb, var(--text) 7%, transparent); }
+:root[data-mode='light'] .full-player:not(.night) .fp-barmode button { color: var(--muted); }
+:root[data-mode='light'] .full-player:not(.night) .fp-barmode button.on { color: var(--text); background: color-mix(in srgb, var(--accent) 26%, transparent); }
+:root[data-mode='light'] .full-player:not(.night) .fp-under { color: var(--muted); }
