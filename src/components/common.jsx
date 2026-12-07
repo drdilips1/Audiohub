@@ -22,7 +22,7 @@ import { isComicBook } from '../lib/comics.js';
 
 const FREE_SOURCES = new Set(['lv', 'ia', 'gba']);
 
-export function Cover({ book, class: cls = '', eager }) {
+export function Cover({ book, class: cls = '', eager, natural = false }) {
   // A tall print cover: the square audiobook cover (Apple Books / Audible) instead, once found.
   const [tall, setTall] = useState(false);
   // A cover you chose (your own picture, or one picked in "Find cover") is never swapped.
@@ -65,8 +65,11 @@ export function Cover({ book, class: cls = '', eager }) {
   useEffect(() => {
     if (whole && !square) setTall(true);
   }, [whole, square]);
+  // The player: a tall cover shown whole, in its own shape (not squeezed into a square on a blur
+  // of itself — r/Audiohubapp, 7 Dec).
+  const own = natural && shaped && ratio < 0.88;
   return (
-    <div class={'cover ' + cls + (whole ? ' whole' : '')} style={{ '--h': hue, ...(whole && src ? { '--cover-img': `url("${src}")` } : {}) }}>
+    <div class={'cover ' + cls + (own ? ' natural' : whole ? ' whole' : '')} style={{ '--h': hue, ...(own ? { '--ar': ratio.toFixed(3) } : {}), ...(whole && !own && src ? { '--cover-img': `url("${src}")` } : {}) }}>
       <div class="cover-fallback">
         <span class="cover-title">{String(book?.title || '').replace(/^[\s\-–—_.,:;]+/, '')}</span>
         <span class="cover-author">{book?.author}</span>

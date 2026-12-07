@@ -15,6 +15,7 @@ import { PlayPauseIcon } from './motion-icons.jsx';
 import { ripple, squash } from '../lib/motion.js';
 import { fmtTime } from '../lib/format.js';
 import { coverColor } from '../lib/color.js';
+import { useLocalWhole } from '../sources/local.js';
 import { nav, useBackClose } from '../lib/nav.js';
 import { bookmarks, settings, useStore } from '../lib/store.js';
 import { metaFixes, fixFor } from '../lib/meta.js';
@@ -252,6 +253,8 @@ export function FullPlayer() {
   const bms = useStore(bookmarks)[s.book?.uid] || [];
   const noteCount = useBookNoteCount(s.book);
   const color = useCoverColor(s.book);
+  // A phone book's own cover as it is in the file (its list cover is made square).
+  const wholeCover = useLocalWhole(s.book);
   const [sheet, setSheet] = useState(null); // 'chapters' | 'speed' | 'sleep' | 'bookmarks'
   // "Welcome back" offered once per book opening.
   const [awayDone, setAwayDone] = useState(false);
@@ -335,7 +338,7 @@ export function FullPlayer() {
 
   return (
     <div
-      class={'full-player' + (showText ? ' text-mode' : '') + (night ? ' night' : '') + (night && dimmed ? ' dimmed' : '') + (swap ? ' mo-swap' : '') + (s.sleepUntil > 0 ? ' sleeping' : '')}
+      class={'full-player' + (color ? ' dyncol' : '') + (showText ? ' text-mode' : '') + (night ? ' night' : '') + (night && dimmed ? ' dimmed' : '') + (swap ? ' mo-swap' : '') + (s.sleepUntil > 0 ? ' sleeping' : '')}
       onPointerDown={wake}
       style={{ ...(color ? { '--dyn': color } : {}), transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : undefined }}
       onTouchStart={(e) => {
@@ -381,7 +384,7 @@ export function FullPlayer() {
           <div class="fp-glow" aria-hidden="true" />
           {s.sleepUntil > 0 && <SleepSky key={s.sleepUntil} />}
           <div class="fp-ring">
-            <Cover book={s.book} eager />
+            <Cover book={wholeCover ? { ...s.book, cover: wholeCover } : s.book} natural eager />
             <ChapterRing chapters={chapters} g={g} />
             {bms.some((b) => Math.abs((b.global ?? -1e9) - g) < 90) && <span class="fp-ribbon" aria-label="Bookmarked here" />}
           </div>

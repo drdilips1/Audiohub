@@ -470,9 +470,14 @@ public class InkwellLocalPlugin extends Plugin {
                 java.io.File dir = new java.io.File(getContext().getCacheDir(), "local-covers");
                 //noinspection ResultOfMethodCallIgnored
                 dir.mkdirs();
-                java.io.File out = new java.io.File(dir, key.replaceAll("[^A-Za-z0-9_-]", "_") + ".jpg");
-                if (out.length() > 0) {
+                String base = key.replaceAll("[^A-Za-z0-9_-]", "_");
+                java.io.File out = new java.io.File(dir, base + ".jpg");
+                // A squared cover also keeps the cover as it is in the file (tall or wide), which the
+                // player shows whole (7 Dec): { path, whole }.
+                java.io.File wholeOut = new java.io.File(dir, base + "_whole.jpg");
+                if (out.length() > 0 && (!square || wholeOut.length() > 0)) {
                     o.put("path", out.getAbsolutePath());
+                    if (square) o.put("whole", wholeOut.getAbsolutePath());
                     call.resolve(o);
                     return;
                 }
@@ -506,7 +511,14 @@ public class InkwellLocalPlugin extends Plugin {
                 }
                 // A PDF: its first page.
                 if (bmp == null && !pdf.isEmpty()) bmp = pdfFirstPage(pdf);
-                if (bmp != null && square) bmp = squared(bmp);
+                if (bmp != null && square) {
+                    try (java.io.FileOutputStream fw = new java.io.FileOutputStream(wholeOut)) {
+                        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, fw);
+                        o.put("whole", wholeOut.getAbsolutePath());
+                    } catch (Exception ignored) {
+                    }
+                    bmp = squared(bmp);
+                }
                 if (bmp == null) {
                     o.put("path", "");
                 } else {

@@ -14357,3 +14357,36 @@ html[data-motion='off'] *::after {
 :root[data-mode='light'] .full-player:not(.night) .fp-barmode button { color: var(--muted); }
 :root[data-mode='light'] .full-player:not(.night) .fp-barmode button.on { color: var(--text); background: color-mix(in srgb, var(--accent) 26%, transparent); }
 :root[data-mode='light'] .full-player:not(.night) .fp-under { color: var(--muted); }
+
+/* ---- The player, 7 Dec (r/Audiohubapp) ----
+   A tall cover shown whole and big, in its own shape — not squeezed into a square on a blur of
+   itself. Square covers keep the square. */
+.full-player .fp-art .cover.natural { aspect-ratio: var(--ar); width: min(calc(56vh * var(--ar)), 86vw, 420px); }
+@supports (width: 1cqh) {
+  .full-player .fp-art .cover.natural { width: min(calc((100cqh - 54px) * var(--ar)), 86vw, 420px); }
+}
+.full-player.night .fp-art .cover.natural { width: min(calc(32vh * var(--ar)), 52vw, 240px); }
+.cover.natural::before { display: none; }
+.cover.natural img { object-fit: cover; }
+
+/* Dynamic colour (Settings → Appearance): the accents follow the cover too — play, the ring, the
+   chapter pill, Book / Chapter — instead of the theme's own (a red play button on a golden cover). */
+.full-player.dyncol { --accent: color-mix(in oklab, var(--dyn) 82%, #fff); --accent-2: color-mix(in oklab, var(--dyn) 60%, #fff); }
+.full-player.dyncol .fp-top .badge { color: inherit; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); }
+/* Paper & Ink, light: a soft pastel page from the cover, dark navy text, a deeper accent so it
+   reads on the pale page. Dark: a deep tint of the cover, light text. */
+:root[data-palette='paperink'][data-mode='light'] .full-player.dyncol {
+  --bg: color-mix(in oklab, var(--dyn) 15%, #fbf8f2);
+  --text: color-mix(in oklab, var(--dyn) 14%, #14203a);
+  --muted: color-mix(in oklab, var(--dyn) 10%, #5a6478);
+  --accent: color-mix(in oklab, var(--dyn) 78%, #000);
+  --accent-2: color-mix(in oklab, var(--dyn) 60%, #000);
+  background: var(--bg);
+  color: var(--text);
+}
+:root[data-palette='paperink'][data-mode='light'] .full-player.dyncol .fp-top .badge { color: var(--text); background: color-mix(in oklab, var(--dyn) 22%, #fff); border-color: transparent; }
+:root[data-palette='paperink'][data-mode='light'] .full-player.dyncol .play-btn { background: var(--text); color: var(--bg); }
+:root[data-palette='paperink'][data-mode='dark'] .full-player.dyncol {
+  --bg: color-mix(in oklab, var(--dyn) 16%, #121310);
+  background: var(--bg);
+}
