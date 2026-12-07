@@ -128,13 +128,15 @@ export function summary(kind = 'listen') {
   const progAll = progress.get() || {};
   const prog = Object.values(progAll).filter((p) => p?.book && (p.kind === 'text' || p.book.kind === 'text') === reading);
   // Listening from before the log began (or on another device / app, synced in) is only in
-  // your places in the books: a book counts at least as far as you've got into it — the same
-  // as the Library's "hours listened".
+  // your places in the books: such a book counts as far as you've got into it — the same as the
+  // Library's "hours listened". A book this phone has logged counts what you really listened:
+  // your place there also holds what you skipped (4 h 42 m skipped at the start showed as 5 h 48 m
+  // listened, r/Audiohubapp 7 Dec).
   const meta = { ...books };
   if (!reading)
     for (const [uid, p] of Object.entries(progAll)) {
       if (!p?.book || p.kind === 'text' || p.book.kind === 'text' || !(p.global > 0)) continue;
-      if (p.global > (perBook[uid] || 0)) perBook[uid] = p.global;
+      if (!perBook[uid]) perBook[uid] = p.global;
       if (!meta[uid]) meta[uid] = { title: p.book.title, author: p.book.author, cover: p.book.cover, source: p.book.source };
     }
   const allTime = Math.max(total, Object.values(perBook).reduce((a, x) => a + x, 0));

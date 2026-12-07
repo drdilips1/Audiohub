@@ -177,7 +177,7 @@ export function Stats() {
       )}
 
       <p class="st-foot">
-        <Icon name="info" size={14} /> {reading ? 'Reading time (the reader open and in use, or reading aloud)' : 'Listening time'} is counted on this phone{since ? ` since ${since}` : ' from now on'}. All time, Most listened and books started and finished also include everything before — as far as you've got into each book.
+        <Icon name="info" size={14} /> {reading ? 'Reading time (the reader open and in use, or reading aloud)' : 'Listening time'} is counted on this phone{since ? ` since ${since}` : ' from now on'}. All time and Most listened also include books from before, or from another device — as far as you've got into each; books started and finished come from all your books.
       </p>
       <div class="footer-space" />
     </div>
