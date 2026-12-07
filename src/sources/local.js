@@ -73,7 +73,7 @@ export async function rescan() {
       // (iPhone: covers made by the app are made again — their folder moved with the update;
       // a cover you chose yourself stays.)
       const keep = (c) => (isIos && /_capacitor_file_/.test(c || '') ? '' : c || '');
-      books.push(...group(folder, files, covers).map((b) => ({ ...b, cover: keep(before.get(b.uid)?.cover), sq: before.get(b.uid)?.sq, addedAt: files.some((f) => f.modified) ? b.addedAt : before.get(b.uid)?.addedAt || b.addedAt })));
+      books.push(...group(folder, files, covers).map((b) => ({ ...b, cover: keep(before.get(b.uid)?.cover), sq: before.get(b.uid)?.sq, coverWhole: before.get(b.uid)?.coverWhole, addedAt: files.some((f) => f.modified) ? b.addedAt : before.get(b.uid)?.addedAt || b.addedAt })));
     } catch (e) {
       errors.push(`${folder.name}: ${e.message}`);
     }
@@ -118,7 +118,8 @@ async function makeCovers() {
     for (const b of localCfg.get().books) {
       // An audiobook cover the app made before covers were squared (1 Dec): made again, square
       // (Android). A cover you chose, or one found online, stays.
-      const resquare = SQUARE && b.kind !== 'text' && !b.sq && /local-covers/.test(b.cover || '');
+      // (And once more for the cover as it is in the file, which the player shows: 7 Dec.)
+      const resquare = SQUARE && b.kind !== 'text' && (!b.sq || !b.coverWhole) && /local-covers/.test(b.cover || '');
       if ((b.cover && !resquare) || b.noCover) continue;
       const path = await coverPath(b);
       if (resquare && !path) continue; // keep the old one
@@ -135,7 +136,10 @@ async function coverPath(b) {
   try {
     const audio = b.kind !== 'text';
     const from = audio ? { image: b.coverImage || '', audio: b.files?.[0]?.uri || '', square: true } : await ebookCover(b);
-    return (await Native.cover({ key: b.uid.replace(/[:#]/g, '_') + (audio && SQUARE ? '_sq' : ''), ...from })).path || '';
+    const r = await Native.cover({ key: b.uid.replace(/[:#]/g, '_') + (audio && SQUARE ? '_sq' : ''), ...from });
+    // Android also keeps the cover as it is in the file (tall or wide), for the player.
+    if (r.whole) localCfg.patch({ books: localCfg.get().books.map((x) => (x.uid === b.uid ? { ...x, coverWhole: Capacitor.convertFileSrc(r.whole) } : x)) });
+    return r.path || '';
   } catch {
     return '';
   }
@@ -270,6 +274,13 @@ export async function details(book) {
     offline: true,
     tracks: b.files.map((f, i) => ({ title: f.name.replace(AUDIO, ''), url: f.uri, size: f.size, index: i })),
   };
+}
+
+/** Hook for the player: a phone book's cover as it is in the file (its list cover is made square). */
+export function useLocalWhole(book) {
+  const cfg = useStore(localCfg);
+  if (book?.source !== 'loc') return '';
+  return cfg.books.find((b) => b.uid === book.uid)?.coverWhole || '';
 }
 
 /** Hook for cards: a phone book's cover as soon as it has been made. */
