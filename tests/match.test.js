@@ -145,3 +145,17 @@ describe('already on your Audiobookshelf (sameServerBook)', () => {
     expect(sameServerBook({ title: 'Right Thing, Right Now - Justice in an Unjust World', author: 'Ryan Holiday' }, asked('Right Thing, Right Now', 'Ryan Holiday'))).toBe(true);
   });
 });
+
+describe('titles in other scripts', () => {
+  it('keeps Hindi, Russian, Greek, Chinese and accented words', async () => {
+    const { words, matches, otherBook } = await import('../src/lib/match.js');
+    expect(words('रामचरितमानस (Hindi)')).toEqual(['रामचरितमानस', 'hindi']);
+    expect(words('Мастер и Маргарита')).toEqual(['мастер', 'и', 'маргарита']);
+    expect(words('Café Müller')).toEqual(['cafe', 'muller']);
+    expect(matches('रामचरितमानस', 'Tulsidas - रामचरितमानस [MP3] 128kbps')).toBe(true);
+    expect(matches('Мастер и Маргарита', 'Булгаков М. - Мастер и Маргарита (Ефремов) [2010, MP3]')).toBe(true);
+    expect(matches('三体', '刘慈欣 - 三体 有声书')).toBe(true);
+    expect(matches('Мастер и Маргарита', 'Собачье сердце')).toBe(false);
+    expect(otherBook('Булгаков - Мастер и Маргарита [MP3]', 'Мастер и Маргарита', 'Михаил Булгаков')).toBe(false);
+  });
+});

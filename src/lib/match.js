@@ -8,7 +8,8 @@ export function words(s) {
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ')
+    // Letters of every script (Hindi, Russian, Greek, Arabic, Chinese…), with their vowel signs.
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .split(' ')
     .filter((w) => w && !STOP.has(w));
 }
@@ -88,10 +89,10 @@ export function otherBook(resultTitle, title, author) {
     if (want.length <= 2) {
       const flat = String(resultTitle).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const m = new RegExp(want.map((w) => esc(w) + '[a-z0-9]*').join('(?:[^a-z0-9]+(?:the|a|an|of|and|to|in))*[^a-z0-9]+')).exec(flat);
+      const m = new RegExp(want.map((w) => esc(w) + '[\\p{L}\\p{M}\\p{N}]*').join('(?:[^\\p{L}\\p{M}\\p{N}]+(?:the|a|an|of|and|to|in))*[^\\p{L}\\p{M}\\p{N}]+'), 'u').exec(flat);
       if (m) {
         const rest = flat.slice(m.index + m[0].length);
-        const next = /^\s+([a-z]+)/.exec(rest)?.[1];
+        const next = /^\s+([\p{L}\p{M}]+)/u.exec(rest)?.[1];
         if (next && !authorWords.has(next) && !NOISE.test(next) && !/^(by|read|narrated|written|unabridged|abridged|audiobook|audio|book|ebook|epub|mp3|m4b|the|a|an|of|and|to|in|on|for|with|from)$/.test(next)) return true;
       }
     }
@@ -140,7 +141,7 @@ export function samePhoneBook(book, c) {
  * Unrated copycats ("12 Rules for Life In English" by someone else) go below the real, rated
  * book whose title they borrow. New releases without ratings keep their place.
  */
-const normTitle = (t) => String(t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9ऀ-ॿ]+/g, ' ').trim();
+const normTitle = (t) => String(t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 export function sinkCopycats(list) {
   const rated = list.filter((b) => b.rating > 0).map((b) => ({ t: normTitle(b.title), a: String(b.author || '').toLowerCase() }));
   const copy = (b) => !(b.rating > 0) && rated.some((r) => r.t.length > 3 && ` ${normTitle(b.title)} `.includes(` ${r.t} `) && !String(b.author || '').toLowerCase().includes(r.a.split(',')[0].trim()));
