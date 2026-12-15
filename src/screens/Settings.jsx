@@ -193,7 +193,7 @@ function UsenetCard() {
           {busy === 'ix' ? <span class="spinner" /> : <Icon name="plus" size={16} />} Add indexer
         </button>
       </form>
-      <p class="muted small">Indexer results are sent to TorBox's Usenet downloader (connect TorBox above), then play like any TorBox book — or home, below.</p>
+      <p class="muted small">Indexer results are sent to TorBox's Usenet downloader (connect TorBox above), then play like any TorBox book — or to your own SABnzbd / NZBGet (any provider: Eweka, Newshosting…), below.</p>
       <HomeNzbCard />
     </>
   );

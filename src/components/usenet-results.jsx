@@ -51,14 +51,16 @@ export function UsenetResults({ title, author, book }) {
   // Where an NZB can go: TorBox and Premiumize both download Usenet (each shown when connected;
   // with neither, TorBox — its message says to connect it).
   const [nzbTo, setNzbTo] = useState(['torbox']);
+  const [homeLabel, setHomeLabel] = useState('Home');
   useEffect(() => {
     Promise.all([import('../sources/debrid.js'), import('../sources/moredebrid.js'), import('../sources/homenzb.js')]).then(([c, m, h]) => {
       const to = [c.tbConnected() && 'torbox', m.moreConnected('premiumize') && 'premiumize'].filter(Boolean);
       const cloudTo = to.length ? to : h.homeOn() ? [] : ['torbox'];
       setNzbTo([...cloudTo, ...(h.homeOn() ? ['home'] : [])]);
+      setHomeLabel(h.homeName()); // "SABnzbd" / "NZBGet", not a vague "Home"
     });
   }, []);
-  const NAME = { torbox: 'TorBox', premiumize: 'Premiumize', home: 'Home' };
+  const NAME = { torbox: 'TorBox', premiumize: 'Premiumize', home: homeLabel };
   const sendNzb = async (r, to = 'torbox') => {
     setBusy(r.nzb + to);
     if (to === 'home') {
