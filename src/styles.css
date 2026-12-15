@@ -12961,11 +12961,11 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
    (it wrapped onto its own line when Kindle was there); "Show more" / "loose matches" as wide as
    the source boxes above them. */
 .src-row .src-actions.ready { gap: 6px; }
-.source-results .src-row .src-actions.ready > .btn:first-child { flex: 1 1 92px; min-width: 92px; height: 40px; border-radius: 13px; font-size: 14px; }
+.source-results .src-row .src-actions.ready > .btn:first-child { flex: 1 1 92px; min-width: 92px; height: 36px; border-radius: 13px; font-size: 14px; }
 .source-results .src-row .src-actions.ready > .btn.play-alt { padding: 0 9px; }
-.src-row .src-actions.ready > .btn:not(:first-child) { height: 40px; min-width: 40px; padding: 0 9px; border-radius: 13px; font-size: 12.5px; gap: 4px; }
-.src-row .src-actions.ready > .src-dots { padding: 0; width: 40px; }
-.src-row .svc-chip { padding-top: 5px; padding-bottom: 5px; }
+.src-row .src-actions.ready > .btn:not(:first-child) { height: 36px; min-width: 36px; padding: 0 9px; border-radius: 13px; font-size: 12.5px; gap: 4px; }
+.src-row .src-actions.ready > .src-dots { padding: 0; width: 36px; }
+.src-row .svc-chip { padding-top: 3px; padding-bottom: 3px; font-size: 14px; }
 .source-results .src-more,
 .source-results .src-fold { width: calc(100% + 20px); margin-left: -10px; margin-right: -10px; }
 .wait-item { cursor: pointer; }
@@ -13197,7 +13197,7 @@ html.ios .book-card:not(.broken) { box-shadow: none; }
 .book .pad > .source-results, .book .pad .source-results { padding: 0; }
 .book .source-results .src-group { margin-left: 0; margin-right: 0; }
 .book .source-results .src-fold { width: 100%; margin-left: 0; margin-right: 0; }
-.book .source-results .btn.ghost-wide { width: 100%; }
+.book .source-results .btn.ghost-wide { width: 100%; min-height: 42px; font-size: 14px; }
 
 /* Your copies: small tiles, two to a row (one copy per full-width card took a whole screen). */
 .cc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
