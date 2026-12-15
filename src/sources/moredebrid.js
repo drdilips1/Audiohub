@@ -96,6 +96,18 @@ export async function moreLibrary(provider) {
   } else if (provider === 'premiumize') {
     const list = (await pm('/transfer/list')).transfers || [];
     items = list.filter((t) => t.status === 'finished' && (t.folder_id || t.file_id)).map((t) => ({ id: t.folder_id ? `f-${t.folder_id}` : `i-${t.file_id}`, name: t.name, files: null, at: 0 }));
+    // My files too, so books stay after finished transfers are cleared.
+    const root = await pm('/folder/list').catch(() => ({}));
+    const have = new Map(items.map((x) => [x.id, x]));
+    for (const c of root.content || []) {
+      const id = c.type === 'folder' ? `f-${c.id}` : `i-${c.id}`;
+      const at = (Number(c.created_at) || 0) * 1000;
+      if (have.has(id)) have.get(id).at = at;
+      else if (c.type === 'folder' || AUDIO.test(c.name || '') || EBOOK.test(c.name || '')) {
+        have.set(id, 1);
+        items.push({ id, name: c.name, files: null, at });
+      }
+    }
   } else if (provider === 'debridlink') {
     for (let page = 0; page < 5; page++) {
       const r = await dl('/seedbox/list', { perPage: 50, page });

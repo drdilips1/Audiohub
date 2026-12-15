@@ -40,6 +40,20 @@ describe('AllDebrid', () => {
 });
 
 describe('Premiumize', () => {
+  it('lists My files too, so books stay after finished transfers are cleared', async () => {
+    answers.push(
+      [/transfer\/list/, { status: 'success', transfers: [{ status: 'finished', folder_id: 'a', name: 'Frank Herbert - Dune' }] }],
+      [/folder\/list/, { status: 'success', content: [
+        { type: 'folder', id: 'a', name: 'Frank Herbert - Dune', created_at: 100 },
+        { type: 'folder', id: 'b', name: 'Yuval Noah Harari - Sapiens', created_at: 200 },
+        { type: 'file', id: 'c', name: 'Some Movie 1080p.mkv' },
+        { type: 'file', id: 'd', name: 'Orwell - 1984.m4b', created_at: 50 },
+      ] }]
+    );
+    const books = await m.moreLibrary('premiumize');
+    expect(books.map((b) => b.uid)).toEqual(['pm:f-b', 'pm:f-a', 'pm:i-d']);
+  });
+
   it('a cached torrent plays at once from directdl', async () => {
     answers.push([/transfer\/directdl/, { status: 'success', content: [{ path: 'Dune/Dune 01.mp3', size: 5, link: 'https://pm/1' }] }]);
     const b = await m.morePrepare('premiumize', 'magnet:?xt=urn:btih:abc', 'abc', 'Dune');
