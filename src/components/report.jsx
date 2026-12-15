@@ -2,7 +2,12 @@ import { useState } from 'preact/hooks';
 import { Capacitor } from '@capacitor/core';
 import { toast } from './common.jsx';
 import { APP_VERSION } from './update.jsx';
-import { abs } from '../lib/store.js';
+import { abs, settings } from '../lib/store.js';
+import { getState } from '../lib/player.js';
+import { motionLevel, effectOn } from '../lib/motion.js';
+import { transcriptCfg } from '../lib/transcript.js';
+import { downloads } from '../lib/downloads.js';
+import { waitlist } from '../lib/waitlist.js';
 import { relayUrl, isWeb } from '../lib/http.js';
 import { aiReady } from '../lib/ai.js';
 import * as sync from '../lib/sync.js';
@@ -36,12 +41,32 @@ function setupLines() {
   ];
 }
 
+// What can use battery, on now (for "battery drain / phone hot" reports): playing and its sound
+// processing, Live Text, drawing effects, motion sensors, downloads and waits that check in.
+export function busyLines(p = getState(), st = settings.get(), dl = downloads.get(), waits = waitlist.get()) {
+  const on = [];
+  if (p.playing) on.push(`playing at ${p.rate || 1}×`);
+  if (p.sleepUntil || p.sleepEndOfTrack) on.push('sleep timer (shake to restart uses the motion sensor)');
+  if (st.skipSilence) on.push('skip silence');
+  if (st.leveling) on.push(`even out loudness ${st.leveling}`);
+  if (transcriptCfg.get()?.open) on.push('Live Text (speech recognition)');
+  const m = motionLevel();
+  if (m !== 'off') on.push(`animations ${m}`);
+  if (effectOn('blur')) on.push('glass blur');
+  if (effectOn('shadows')) on.push('shadows');
+  const going = Object.values(dl || {}).filter((d) => d?.status === 'downloading').length;
+  if (going) on.push(`${going} download${going === 1 ? '' : 's'} running`);
+  const waiting = (waits || []).filter((w) => !w.ready).length;
+  if (waiting) on.push(`${waiting} cloud download${waiting === 1 ? '' : 's'} checked on`);
+  return [`Busy: ${on.length ? on.join(' · ') : 'nothing extra'}`];
+}
+
 /** Settings → Report a problem: describe it, then share into the Claude app (or GitHub). */
 export function ReportCard() {
   const [note, setNote] = useState('');
   const [show, setShow] = useState(false);
   const [, bump] = useState(0);
-  const text = () => buildReport({ note, version: APP_VERSION, setup: setupLines() });
+  const text = () => buildReport({ note, version: APP_VERSION, setup: [...busyLines(), ...setupLines()] });
   const errs = recentErrors();
 
   const send = async () => {

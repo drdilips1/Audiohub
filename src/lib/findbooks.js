@@ -122,31 +122,96 @@ const stripHtml = (h) =>
     .replace(/&quot;|&ldquo;|&rdquo;/g, '"')
     .replace(/\s+/g, ' ')
     .trim();
+// The page's lines (list items, headings, paragraphs each their own line): for reading without AI.
+const htmlLines = (h) =>
+  String(h || '')
+    .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|li|h[1-6]|div|tr|dt|dd|blockquote)\s*>/gi, '\n')
+    .split('\n')
+    .map(stripHtml)
+    .filter(Boolean);
 
 /** "1. Atomic Habits – James Clear" / "Atomic Habits by James Clear" lines (no AI needed). */
 export function booksInList(text) {
   const out = [];
   for (let line of String(text || '').split(/\n+/)) {
     line = line.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim();
-    if (line.length < 3 || line.length > 160) continue;
+    if (line.length < 3 || line.length > 160 || /https?:\/\/|www\./i.test(line)) continue; // a link is not a book
     const m = /^(.+?)\s+(?:by|—|–|-|,)\s+(.+)$/i.exec(line);
     out.push(m ? { title: m[1].replace(/^["“]|["”]$/g, ''), author: m[2] } : { title: line, author: '' });
   }
   return tidy(out);
 }
 
+const unent = (x) => String(x || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+const meta = (html, k) => unent(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']+)`, 'i').exec(html)?.[1] || new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${k}["']`, 'i').exec(html)?.[1]);
+
+/** Books a page describes in its own data: schema.org Book entries, and an og:title like "Dune by Frank Herbert". */
+export function pageBooks(html) {
+  const out = [];
+  const nameOf = (a) => (Array.isArray(a) ? a.map(nameOf).filter(Boolean).join(', ') : typeof a === 'object' && a ? a.name || '' : String(a || ''));
+  const walk = (o, depth = 0) => {
+    if (!o || typeof o !== 'object' || depth > 6) return;
+    if (Array.isArray(o)) return o.forEach((x) => walk(x, depth + 1));
+    const type = [].concat(o['@type'] || []).join(' ');
+    if (/\b(Book|Audiobook)\b/.test(type) && o.name) out.push({ title: unent(o.name), author: unent(nameOf(o.author)) });
+    for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, depth + 1);
+  };
+  for (const m of String(html || '').matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      walk(JSON.parse(m[1]));
+    } catch {}
+  }
+  const og = meta(html, 'og:title');
+  const by = /^(.+?)\s+(?:by|von|de|di)\s+([^|:–—-]+?)(?:\s*[|:–—-].*)?$/i.exec(og);
+  if (!out.length && by) out.push({ title: by[1].replace(/^["“]|["”]$/g, ''), author: by[2].trim() });
+  return tidy(out);
+}
+
+/** A book named in a link's path: amazon.com/Atomic-Habits-James-Clear/dp/…, goodreads.com/book/show/123.Dune. */
+export function linkTitle(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean);
+    const words = (x) => decodeURIComponent(x).replace(/^\d+[.-]?/, '').replace(/[-_.+]+/g, ' ').trim();
+    const pick = parts.map(words).filter((w) => /[a-z]/i.test(w) && w.length >= 3 && !/^(dp|book|show|books|product|gp|ebook|audiobook|s|ref)\b/i.test(w));
+    return pick.sort((a, b) => b.length - a.length)[0] || '';
+  } catch {
+    return '';
+  }
+}
+
 /** Books in a shared link or pasted text: the page's words read by the AI (or a plain list). */
 export async function booksInText(input, subject = '', onPart = null) {
   const s = String(input || '').trim();
   const url = (s.match(/https?:\/\/\S+/) || [])[0];
+  // What was shared with the link ("Atomic Habits by James Clear — https://…"): words of its own.
+  const around = url ? s.replace(url, ' ').replace(/\s+/g, ' ').trim() : '';
   let name = subject || '';
   let text = s;
+  let own = [];
+  let lines = [];
   if (url) {
-    const html = await getText(url, { timeout: 20000 });
-    name = name || (/<title[^>]*>([^<]{3,140})/i.exec(html)?.[1] || '').trim() || new URL(url).hostname;
-    text = stripHtml(html);
+    let html = '';
+    try {
+      html = await getText(url, { timeout: 20000 });
+    } catch {
+      // The page won't open for apps (a sign-in wall, a bot check): what came with the link, else its name.
+      const guess = booksInList(around).length ? booksInList(around) : linkTitle(url) ? [{ title: linkTitle(url), author: '' }] : [];
+      if (guess.length) return { name: name || new URL(url).hostname, url, books: guess };
+      throw new Error("Couldn't open that page from the app — open it in the browser, copy its text and paste it here");
+    }
+    name = name || unent(/<title[^>]*>([^<]{3,140})/i.exec(html)?.[1] || '') || new URL(url).hostname;
+    own = pageBooks(html);
+    lines = htmlLines(html);
+    // The page's own description of itself first (pages drawn by scripts have little else).
+    text = [around, meta(html, 'og:title'), meta(html, 'og:description') || meta(html, 'description'), own.map((b) => `${b.title}${b.author ? ` by ${b.author}` : ''}`).join('\n'), stripHtml(html)].filter(Boolean).join('\n');
   }
-  if (!aiReady()) return { name: name || 'Pasted list', url, books: booksInList(s) };
+  if (!aiReady()) {
+    // No AI: the books the page names in its own data, else "Title by Author" lines from it.
+    const byLines = booksInList(url ? [around, ...lines].filter((l) => /\s(by|von)\s/i.test(l)).join('\n') : s);
+    const books = own.length ? own : byLines.length ? byLines : url && linkTitle(url) ? [{ title: linkTitle(url), author: '' }] : [];
+    return { name: name || 'Pasted list', url, books };
+  }
   // A long page ("100 best books", each with a paragraph about it) is read in pieces — a few at
   // a time, all of it, in the page's order — not just its first part (that gave 14 of 100).
   const pieces = textPieces(text);
@@ -175,7 +240,8 @@ export async function booksInText(input, subject = '', onPart = null) {
       }
     })
   );
-  return { name: name || 'Pasted list', url, books: tidy(found.flat()), parts: pieces.length };
+  const books = tidy(found.flat());
+  return { name: name || 'Pasted list', url, books: books.length ? books : own, parts: pieces.length };
 }
 
 /** The text in pieces of about 14,000 characters (a little overlap, so a book on a cut isn't lost), up to 12 (~160,000). */
