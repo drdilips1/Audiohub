@@ -9,6 +9,7 @@ import * as player from '../lib/player.js';
 import { library, toggleLibrary, useStore } from '../lib/store.js';
 import { useEffect, useState } from 'preact/hooks';
 import { fmtDuration } from '../lib/format.js';
+import { neutral } from '../lib/edition.js';
 import { bookFromFeed, keepFeedBook } from '../lib/madebooks.js';
 
 export const isLink = (q) => /^https?:\/\/\S+$/i.test(String(q || '').trim());
@@ -57,7 +58,7 @@ function FeedLink({ url }) {
         </div>
       )}
       {!book && !err && <p class="muted small">Reading the feed…</p>}
-      {err && <p class="muted small">{err}</p>}
+      {err && <p class="muted small">{neutral(err)}</p>}
       <div class="paste-btns">
         {book && (
           <button class="btn primary" onClick={add}>

@@ -6,7 +6,7 @@ import { toast } from './common.jsx';
 import { useStore } from '../lib/store.js';
 import { openExternal } from '../sources/summaries.js';
 import * as cd from '../sources/clouddrive.js';
-import { STORE } from '../lib/edition.js';
+import { STORE, neutral } from '../lib/edition.js';
 
 /** Browse folders and tick the ones with books: list(path) → [{ url|id, name, dir }]. */
 function FolderPicker({ root, list, picked, onDone, onCancel, idOf }) {
@@ -44,7 +44,7 @@ function FolderPicker({ root, list, picked, onDone, onCancel, idOf }) {
           </button>
         ))}
       </p>
-      {err && <p class="row-note bad">{err}</p>}
+      {err && <p class="row-note bad">{neutral(err)}</p>}
       {!items && !err && (
         <p class="muted">
           <span class="spinner small" /> Opening…

@@ -483,9 +483,9 @@ export function Book({ book: initial }) {
 
       {error &&
         (book.source === 'abs' ? (
-          <p class="err pad">Your Audiobookshelf server isn't answering ({error}). Play still works: it uses your copy on the phone{STORE ? ' or in your cloud service' : ' or in TorBox / Real-Debrid'} when there is one.</p>
+          <p class="err pad">Your Audiobookshelf server isn't answering ({neutral(error)}). Play still works: it uses your copy on the phone{STORE ? ' or in your cloud service' : ' or in TorBox / Real-Debrid'} when there is one.</p>
         ) : (
-          <p class="err pad">Couldn't load details: {error}</p>
+          <p class="err pad">Couldn't load details: {neutral(error)}</p>
         ))}
 
       <Description
@@ -941,7 +941,7 @@ function CopiesCheck({ book }) {
               </span>
               <button class={"cc-radio" + (chosen ? " on" : "")} aria-label="Play this copy first" onClick={() => (setPreferred(book, c), toast(`Play uses ${where} for this book`))} />
             </div>
-            {note && <small class="cc-note">{note}</small>}
+            {note && <small class="cc-note">{neutral(note)}</small>}
           </div>
         );
       })}
