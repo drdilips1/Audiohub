@@ -3,7 +3,9 @@ import { Icon } from './icons.jsx';
 import { toast } from './common.jsx';
 import { searchSources, sourceAddons, fmtSize, sourceLabel } from '../sources/sourceaddons.js';
 import { cloud, getDetails } from '../sources/index.js';
-import { settings, useStore, useStoreKey, debrid, library, toggleLibrary, progress } from '../lib/store.js';
+import { settings, useStore, useStoreKey, debrid, library, toggleLibrary, progress, persisted } from '../lib/store.js';
+import { resultLang } from '../lib/booklang.js';
+import { LANGS } from '../lib/freeclassics.js';
 import { nav } from '../lib/nav.js';
 import * as player from '../lib/player.js';
 import { waitlist, wait, cancel } from '../lib/waitlist.js';
@@ -349,6 +351,10 @@ const isEbookResult = (r) => r.contentType === 'ebook' || r.contentType === 'com
 // Rows shown per section before "Show more".
 const TOP = 3;
 
+// The language chosen above the results ('' = all); kept for the next book.
+const langPick = persisted('resultLang', '');
+const langName = (c) => (LANGS.find((l) => l[0] === c)?.[1] || c.toUpperCase()).split(' · ').pop();
+
 /** Results from installed source addons, with Add-to-debrid and Play actions. */
 export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true }) {
   // Source sites list Hindi books in Latin letters.
@@ -356,6 +362,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const author = translit(rawAuthor);
   const query = translit(rawQuery);
   const st = useStore(settings);
+  const pick = useStore(langPick);
   useStore(debrid);
   const [groups, setGroups] = useState({});
   const [pending, setPending] = useState(false);
@@ -433,7 +440,13 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   // Results that may be a different book (see sameBook in sourceaddons.js) wait behind a button.
   const everything = entries.flatMap(([, g]) => g.results);
   const looseCount = everything.filter((r) => r.loose).length;
-  const all = everything.filter((r) => showLoose || !r.loose).sort((a, b) => Number(!(a.magnet || a.hash)) - Number(!(b.magnet || b.hash)));
+  const allLangs = everything.filter((r) => showLoose || !r.loose).sort((a, b) => Number(!(a.magnet || a.hash)) - Number(!(b.magnet || b.hash)));
+  // Languages among the results, most first; a chip row shows when there's more than one.
+  const langCounts = {};
+  for (const r of allLangs) langCounts[resultLang(r)] = (langCounts[resultLang(r)] || 0) + 1;
+  const langs = Object.keys(langCounts).sort((a, b) => langCounts[b] - langCounts[a]);
+  const langOn = langs.length > 1 && langCounts[pick] ? pick : '';
+  const all = langOn ? allLangs.filter((r) => resultLang(r) === langOn) : allLangs;
   const alive = (r) => r.seeders > 0 || r.seeders == null || !(r.magnet || r.hash) || r.cache?.any || account.has(r.hash);
   // MOBI / AZW3: the app's reader can't open them and Amazon no longer takes them by
   // e-mail — kept out of the way unless you ask (other reader apps do open them).
@@ -548,6 +561,15 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
             <span />
           )}
           {trackerSite && (title || query) && <TrackerMini site={trackerSite} filter={trackerFilter} words={title ? trackerWords('', { title, author }) : query} ebook={qb.isEbookName(query)} />}
+        </div>
+      )}
+      {langs.length > 1 && (
+        <div class="src-chips src-langs" role="group" aria-label="Language">
+          {['', ...langs].map((c) => (
+            <button key={c} class={'chip' + (langOn === c ? ' on' : '')} aria-pressed={langOn === c} onClick={() => langPick.set(c)}>
+              {c ? `${langName(c)} ${langCounts[c]}` : 'All'}
+            </button>
+          ))}
         </div>
       )}
       {onServer && (

@@ -7,7 +7,7 @@
 // Every language is kept (German books matter to some listeners).
 import { getJson, getText, qs } from '../lib/http.js';
 import { persisted } from '../lib/store.js';
-import { bookKey } from '../lib/rdgroups.js';
+import { bookKey, withoutPart } from '../lib/rdgroups.js';
 import { matches, mainTitle, words } from '../lib/match.js';
 
 export const usenetCfg = persisted('usenet', { indexers: [], easynews: { user: '', pass: '' } });
@@ -68,7 +68,7 @@ export async function easynewsSearch(query, { limit = 250, timeout = 45000, eboo
     const url = `${down}/${r.dlFarm}/${r.dlPort}/${hash}${ext}/${encodeURIComponent(rawBase)}${ext}`;
     const key = bookKey(name);
     if (!key) continue;
-    const g = groups.get(key) || { key, title: base.replace(/[\s._-]+\d{1,3}$/, '').replace(/[._]+/g, ' ').trim() || base, files: [], kind: AUDIO.test(name) ? 'audio' : 'ebook', format: fmtOf(name) };
+    const g = groups.get(key) || { key, title: withoutPart(base).replace(/[._]+/g, ' ').trim() || base, files: [], kind: AUDIO.test(name) ? 'audio' : 'ebook', format: fmtOf(name) };
     if (!g.files.some((f) => f.url === url)) g.files.push({ name, size: Number(it.rawSize) || 0, url });
     groups.set(key, g);
   }

@@ -39,3 +39,15 @@ describe('groupDownloads', () => {
     expect(groupDownloads(list, new Set(['https://rg.to/a', 'https://rg.to/b'])).map((x) => x.title)).toEqual(['Sapiens']);
   });
 });
+
+describe('chapter files of one book group together', () => {
+  it('chapter titles, chapter words in many languages, and "05/20" all fall away', async () => {
+    const { bookKey } = await import('../src/lib/rdgroups.js');
+    const same = (names) => expect(new Set(names.map(bookKey)).size).toBe(1);
+    same(['Frank Herbert - Dune - 01 - Prologue.mp3', 'Frank Herbert - Dune - 02 - The Desert.mp3']);
+    same(['Der Schwarm - Kapitel 03 - Der Anfang.mp3', 'Der Schwarm - Kapitel 04 - Das Meer.mp3', 'Der Schwarm Teil 1.mp3']);
+    same(['Dune (05/20).mp3', 'Dune [06 of 20].mp3', 'CD1 - 03 - Dune.mp3', 'Track 05 - Dune.mp3']);
+    expect(bookKey('Orwell - 1984.m4b')).toBe('orwell 1984');
+    expect(bookKey('Part of Me.mp3')).toBe('part of me');
+  });
+});

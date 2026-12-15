@@ -14419,3 +14419,11 @@ html[data-motion='off'] *::after {
   --bg: color-mix(in oklab, var(--dyn) 16%, #121310);
   background: var(--bg);
 }
+.source-results .src-langs {
+  margin: 4px 0 8px;
+}
+.source-results .src-langs .chip.on {
+  background: var(--accent-grad, var(--accent));
+  color: var(--on-accent, #241523);
+  border-color: transparent;
+}
