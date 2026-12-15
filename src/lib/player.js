@@ -414,7 +414,8 @@ const handlers = {
     // Back after a break: a few seconds again, so the sentence you were in isn't lost
     // (5 s after a call or a notification, 30 s after a pause of hours). Not after a jump.
     if (on) catchUp();
-    else if (state.book && !paused) paused = listenBefore({ at: Date.now(), g: globalTime(), call: !!state.interrupted });
+    // The old part stopping while a new one loads (a chapter jump) isn't a pause either (#16).
+    else if (state.book && !paused && !loadingAt) paused = listenBefore({ at: Date.now(), g: globalTime(), call: !!state.interrupted });
     set({ playing: on, ...(on ? { loading: false, error: null, phase: '', interrupted: false } : {}) });
     if (on) clearTimeout(resumeTimer), clearTimeout(stallTimer), (stallTimer = null);
     if (!on) saveProgress(true), stats.tick(false);
@@ -672,6 +673,8 @@ async function loadTrack(i, startAt = 0, autoplay = true) {
   const t = state.tracks[i];
   if (!t) return;
   if (state.preparing) stopWaiting();
+  // A jump isn't a break: no "pick up the thread" rewind where it lands (#16).
+  paused = null;
   loadingAt = { index: i, at: startAt };
   outroAt = 0;
   set({ index: i, loading: true, error: null, time: startAt, duration: t.duration || 0, phase: !t.url && t.resolve ? 'Getting the audio link…' : 'Connecting…' });
@@ -1292,16 +1295,19 @@ export function skip(delta) {
   if (d && t > d && state.index < state.tracks.length - 1) return loadTrack(state.index + 1, 0, state.playing);
   seekTo(t);
 }
+// Going to another part: the one playing stops at once, not after the new link is ready (#16).
+const hushForJump = () => state.playing && engine.pause();
 export function next() {
-  if (state.index < state.tracks.length - 1) hist('chapter', globalTime(), trackOffset(state.index + 1)), loadTrack(state.index + 1, 0);
+  if (state.index < state.tracks.length - 1) hist('chapter', globalTime(), trackOffset(state.index + 1)), hushForJump(), loadTrack(state.index + 1, 0);
 }
 export function prev() {
   hist('chapter', globalTime(), state.time > 5 || state.index === 0 ? trackOffset(state.index) : trackOffset(state.index - 1));
   if (state.time > 5 || state.index === 0) seekTo(0);
-  else loadTrack(state.index - 1, 0);
+  else hushForJump(), loadTrack(state.index - 1, 0);
 }
 export function jumpTo(i, t = 0) {
   hist('chapter', globalTime(), trackOffset(i) + t);
+  if (i !== state.index) hushForJump();
   loadTrack(i, t);
 }
 export function setRate(r) {
