@@ -84,6 +84,9 @@ function bookOf(provider, id, name, files = [], extra = {}) {
 // Items already listed (their files), so opening one doesn't ask again.
 const seen = new Map();
 
+// A folder that is only one part of a book: "CD1", "Disc 2", "Part 03", "02".
+const PARTDIR = /^\s*(cd|disc|disk|part|teil|vol(ume)?|band)?[\s._-]*\d{1,3}\s*$/i;
+
 /** The audiobooks in one service's cloud, newest first. */
 export async function moreLibrary(provider) {
   if (!moreConnected(provider)) return [];
@@ -99,14 +102,26 @@ export async function moreLibrary(provider) {
     // My files too, so books stay after finished transfers are cleared.
     const root = await pm('/folder/list').catch(() => ({}));
     const have = new Map(items.map((x) => [x.id, x]));
-    for (const c of root.content || []) {
+    const add = (c) => {
       const id = c.type === 'folder' ? `f-${c.id}` : `i-${c.id}`;
       const at = (Number(c.created_at) || 0) * 1000;
       if (have.has(id)) have.get(id).at = at;
       else if (c.type === 'folder' || AUDIO.test(c.name || '') || EBOOK.test(c.name || '')) {
-        have.set(id, 1);
-        items.push({ id, name: c.name, files: null, at });
+        const x = { id, name: c.name, files: null, at };
+        have.set(id, x);
+        items.push(x);
       }
+    };
+    // One folder deeper: a folder like "Audiobooks" holding book folders lists each of them,
+    // not one huge book. A book split into "CD1", "Part 2"… folders stays one book.
+    const top = (root.content || []).filter((c) => c.type === 'folder' && !have.has(`f-${c.id}`));
+    const inside = await Promise.all(top.map((c) => pm('/folder/list', { id: c.id }).then((r) => r.content || [], () => null)));
+    for (const c of root.content || []) {
+      const kids = inside[top.indexOf(c)];
+      const subs = (kids || []).filter((k) => k.type === 'folder');
+      const holdsBooks = kids && subs.length && !kids.some((k) => k.type === 'file' && AUDIO.test(k.name || '')) && !subs.every((k) => PARTDIR.test(k.name || ''));
+      if (holdsBooks) kids.forEach(add);
+      else add(c);
     }
   } else if (provider === 'debridlink') {
     for (let page = 0; page < 5; page++) {

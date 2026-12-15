@@ -54,6 +54,24 @@ describe('Premiumize', () => {
     expect(books.map((b) => b.uid)).toEqual(['pm:f-b', 'pm:f-a', 'pm:i-d']);
   });
 
+  it('a folder of book folders lists each book; a book split into CD folders stays one', async () => {
+    answers.push(
+      [/transfer\/list/, { status: 'success', transfers: [] }],
+      [/folder\/list\?apikey=k2&id=lib/, { status: 'success', content: [
+        { type: 'folder', id: 'x', name: 'Frank Herbert - Dune', created_at: 300 },
+        { type: 'folder', id: 'y', name: 'Yuval Noah Harari - Sapiens', created_at: 200 },
+      ] }],
+      [/folder\/list\?apikey=k2&id=cds/, { status: 'success', content: [{ type: 'folder', id: 'c1', name: 'CD1' }, { type: 'folder', id: 'c2', name: 'CD 2' }] }],
+      [/folder\/list\?apikey=k2&id=/, { status: 'success', content: [{ type: 'file', id: 'f', name: '01.mp3' }] }],
+      [/folder\/list/, { status: 'success', content: [
+        { type: 'folder', id: 'lib', name: 'Audiobooks', created_at: 10 },
+        { type: 'folder', id: 'cds', name: 'George Orwell - 1984', created_at: 100 },
+      ] }]
+    );
+    const books = await m.moreLibrary('premiumize');
+    expect(books.map((b) => b.uid)).toEqual(['pm:f-x', 'pm:f-y', 'pm:f-cds']);
+  });
+
   it('a cached torrent plays at once from directdl', async () => {
     answers.push([/transfer\/directdl/, { status: 'success', content: [{ path: 'Dune/Dune 01.mp3', size: 5, link: 'https://pm/1' }] }]);
     const b = await m.morePrepare('premiumize', 'magnet:?xt=urn:btih:abc', 'abc', 'Dune');
