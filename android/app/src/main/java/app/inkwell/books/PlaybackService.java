@@ -116,7 +116,10 @@ public class PlaybackService extends MediaLibraryService {
                 CarCatalog.log(PlaybackService.this, "couldn't play (" + error.getErrorCodeName() + ") — saved links may have expired: open the app once");
             }
         });
-        ownSession = new MediaLibrarySession.Builder(this, ownPlayer, new CarLibrary(this)).build();
+        ownSession = new MediaLibrarySession.Builder(this, ownPlayer, new CarLibrary(this))
+            .setPeriodicPositionUpdateEnabled(false) // see InkwellPlayerPlugin: Bluetooth crash (#18)
+            .setBitmapLoader(InkwellPlayerPlugin.smallCovers(this))
+            .build();
         session = ownSession;
     }
 

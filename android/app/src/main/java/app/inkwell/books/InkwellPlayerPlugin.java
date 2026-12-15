@@ -7,6 +7,8 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,6 +38,8 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -256,7 +260,14 @@ public class InkwellPlayerPlugin extends Plugin {
 
         // A library session: the same player, also browsable from Android Auto (CarLibrary).
         androidx.media3.session.MediaLibraryService.MediaLibrarySession lib =
-            new androidx.media3.session.MediaLibraryService.MediaLibrarySession.Builder(getContext(), forwarding, new CarLibrary(getContext())).setSessionActivity(activity).build();
+            new androidx.media3.session.MediaLibraryService.MediaLibrarySession.Builder(getContext(), forwarding, new CarLibrary(getContext()))
+                .setSessionActivity(activity)
+                // Bluetooth crash (#18): every playback-state update makes Bluetooth, the car and the
+                // lock screen re-read the whole metadata. No position-only update every 3 s while
+                // playing (controllers work the position out from the speed), and covers kept small.
+                .setPeriodicPositionUpdateEnabled(false)
+                .setBitmapLoader(smallCovers(getContext()))
+                .build();
         session = lib;
         PlaybackService.useAppSession(lib); // the car-only player (app was closed) steps aside
         getContext().startService(new Intent(getContext(), PlaybackService.class));
@@ -307,20 +318,102 @@ public class InkwellPlayerPlugin extends Plugin {
 
     private void skipBy(double seconds, String action) {
         if (player == null) return;
-        long pos = player.getCurrentPosition();
+        // Taps in quick succession add up from where the last one was headed.
+        long pos = seekTarget >= 0 ? seekTarget : player.getCurrentPosition();
         long dur = player.getDuration();
         long to = pos + (long) (seconds * 1000);
         if (dur != C.TIME_UNSET && to >= 0 && to < dur - 1000) {
-            player.seekTo(to);
-            emitProgress();
+            seekGrouped(to);
             return;
         }
         if (to < 0 && player.getCurrentMediaItemIndex() == 0) {
-            player.seekTo(0);
-            emitProgress();
+            seekGrouped(0);
             return;
         }
+        cancelSeek();
         remote(action);
+    }
+
+    // Seeks grouped (#18): the first one at once, then at most one more per 300 ms (to wherever
+    // the last tap was headed), so a burst of taps isn't a burst of updates to Bluetooth.
+    private long seekTarget = -1;
+    private boolean seekWindow = false;
+    private final Runnable seekLast = () -> {
+        seekWindow = false;
+        if (seekTarget >= 0 && player != null) {
+            player.seekTo(seekTarget);
+            emitProgress();
+        }
+        seekTarget = -1;
+    };
+
+    private void seekGrouped(long to) {
+        if (seekWindow) {
+            seekTarget = to;
+            return;
+        }
+        player.seekTo(to);
+        emitProgress();
+        seekWindow = true;
+        seekTarget = -1;
+        main.postDelayed(seekLast, 300);
+    }
+
+    private void cancelSeek() {
+        main.removeCallbacks(seekLast);
+        seekWindow = false;
+        seekTarget = -1;
+    }
+
+    // Covers for the lock screen, Bluetooth and the car: at most this many pixels a side.
+    static final int ART_PX = 400;
+
+    /** The session's picture loader, shrinking covers to ART_PX (a full-size cover is a big bitmap). */
+    static androidx.media3.common.util.BitmapLoader smallCovers(Context ctx) {
+        return new androidx.media3.session.CacheBitmapLoader(new androidx.media3.datasource.DataSourceBitmapLoader(
+            com.google.common.util.concurrent.MoreExecutors.listeningDecorator(java.util.concurrent.Executors.newSingleThreadExecutor()),
+            new DefaultDataSource.Factory(ctx), null, ART_PX));
+    }
+
+    private String lastArt = null;
+    private Uri lastArtUri = null;
+
+    /**
+     * A cover's address for the session. A data: picture (the lock screen's cover since 1.0.56)
+     * becomes a small JPEG file: Media3 copies the address as text into three metadata keys and
+     * every queued part, and a 385 KB address re-read by Bluetooth every few seconds crashed it (#18).
+     */
+    private Uri artUri(String art) {
+        if (art == null || art.isEmpty()) return null;
+        if (!art.startsWith("data:")) return Uri.parse(art);
+        if (art.equals(lastArt)) return lastArtUri;
+        Uri out = null;
+        try {
+            File dir = new File(getContext().getCacheDir(), "lockart");
+            File f = new File(dir, Integer.toHexString(art.hashCode()) + "-" + art.length() + ".jpg");
+            if (!f.exists()) {
+                byte[] raw = android.util.Base64.decode(art.substring(art.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                Bitmap b = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                if (b != null) {
+                    float k = Math.min(1f, ART_PX / (float) Math.max(b.getWidth(), b.getHeight()));
+                    if (k < 1f) b = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
+                    if (!dir.isDirectory()) dir.mkdirs();
+                    File[] old = dir.listFiles();
+                    if (old != null && old.length > 40) for (File o : old) o.delete(); // a few dozen covers at most
+                    File tmp = new File(dir, f.getName() + ".tmp");
+                    try (FileOutputStream os = new FileOutputStream(tmp)) {
+                        b.compress(Bitmap.CompressFormat.JPEG, 85, os);
+                    }
+                    if (!tmp.renameTo(f)) tmp.delete();
+                }
+            }
+            if (f.exists()) out = Uri.fromFile(f);
+        } catch (Exception | OutOfMemoryError e) {
+            out = null; // no cover beats a crash
+        }
+        lastArt = art;
+        lastArtUri = out;
+        return out;
     }
 
     // A book the car picked that the app is preparing: its name, shown in the car meanwhile.
@@ -442,8 +535,9 @@ public class InkwellPlayerPlugin extends Plugin {
                 .setTitle(c.getString("title", ""))
                 .setArtist(c.getString("artist", ""))
                 .setAlbumTitle(c.getString("album", ""));
-            String art = c.getString("artwork");
-            if (art != null && !art.isEmpty()) meta.setArtworkUri(Uri.parse(art));
+            Uri art = artUri(c.getString("artwork"));
+            if (art != null) meta.setArtworkUri(art);
+            cancelSeek(); // a new part: a seek still waiting was for the old one
 
             MediaItem item = new MediaItem.Builder().setUri(url).setMediaMetadata(meta.build()).build();
             double position = c.getDouble("position", 0.0);
@@ -477,8 +571,8 @@ public class InkwellPlayerPlugin extends Plugin {
                         .setTitle(it.optString("title", ""))
                         .setArtist(it.optString("artist", ""))
                         .setAlbumTitle(it.optString("album", ""));
-                    String art = it.optString("artwork", "");
-                    if (!art.isEmpty()) meta.setArtworkUri(Uri.parse(art));
+                    Uri art = artUri(it.optString("artwork", ""));
+                    if (art != null) meta.setArtworkUri(art);
                     list.add(new MediaItem.Builder().setUri(url).setMediaMetadata(meta.build()).build());
                 }
             }
@@ -511,8 +605,7 @@ public class InkwellPlayerPlugin extends Plugin {
     @PluginMethod
     public void seek(PluginCall call) {
         onMain(call, c -> {
-            player.seekTo((long) (c.getDouble("position", 0.0) * 1000));
-            emitProgress();
+            seekGrouped((long) (c.getDouble("position", 0.0) * 1000));
             c.resolve();
         });
     }
@@ -909,6 +1002,7 @@ public class InkwellPlayerPlugin extends Plugin {
     @PluginMethod
     public void stop(PluginCall call) {
         onMain(call, c -> {
+            cancelSeek();
             player.stop();
             player.clearMediaItems();
             emitState();
