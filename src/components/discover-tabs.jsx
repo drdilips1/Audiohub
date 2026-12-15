@@ -10,7 +10,7 @@ import { rankForYou, fitsHours, scoreBook } from '../lib/taste.js';
 import { anchorBooks, tasteShelves } from '../lib/shelves.js';
 import { seriesOf, seriesBooks, statusIn, nextIn } from '../lib/series.js';
 import { fixFor } from '../lib/meta.js';
-import { audible } from '../sources/catalogs.js';
+import { audible, MARKETS, booksIn } from '../sources/catalogs.js';
 import { absSrc } from '../sources/index.js';
 import { localCfg } from '../sources/local.js';
 import * as itunes from '../sources/itunes.js';
@@ -80,7 +80,7 @@ export const moodShelf = (keys, { hours, sort } = {}) => {
     return out.slice(0, 60).map(({ rank, ...b }) => slimBook(b));
   };
   return async () => {
-    const id = list().join('|') + (hours || '');
+    const id = (booksIn.get() ? `${booksIn.get()}:` : '') + list().join('|') + (hours || '');
     const hit = moodCache.get()[id];
     const save = (items) => items.length && moodCache.set((c) => ({ ...c, [id]: { t: Date.now(), items } }));
     if (hit?.items?.length) {
@@ -463,6 +463,7 @@ function useFreeLists() {
 
 export function DiscoverBrowse() {
   const tab = useStore(discTab);
+  const lang = useStore(booksIn);
   const [busy, setBusy] = useState(false);
   useStore(settings);
   return (
@@ -477,7 +478,19 @@ export function DiscoverBrowse() {
           {busy ? <span class="spinner small" /> : '🎲'}
         </button>
       </div>
-      {tab === 'moods' ? <Moods /> : tab === 'genres' ? <Genres /> : tab === 'lists' ? <Lists /> : tab === 'free' ? <FreeClassics /> : <ForYou />}
+      {/* Books in another language: that language's Audible store (Free has its own choice). */}
+      {tab !== 'free' && (
+        <label class="d-lang">
+          Books in
+          <select class="d-select" value={lang} onChange={(e) => booksIn.set(e.currentTarget.value)} aria-label="Books in">
+            <option value="">English</option>
+            {Object.entries(MARKETS).map(([k, [, , name]]) => (
+              <option value={k}>{name}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div key={lang}>{tab === 'moods' ? <Moods /> : tab === 'genres' ? <Genres /> : tab === 'lists' ? <Lists /> : tab === 'free' ? <FreeClassics /> : <ForYou />}</div>
     </div>
   );
 }

@@ -4,10 +4,17 @@
 import { getJson, qs } from '../lib/http.js';
 import { stripHtml } from '../lib/format.js';
 import { sinkCopycats } from '../lib/match.js';
+import { persisted } from '../lib/store.js';
 
 const AUDIBLE = 'https://api.audible.com/1.0/catalog/products';
 // Audible India carries the Hindi catalogue.
 const AUDIBLE_IN = 'https://api.audible.in/1.0/catalog/products';
+// Discover's "Books in": that language's Audible store (English: audible.com) — German books
+// for German listeners (Reddit, 14 Dec). code → [site, Audible's language name, its own name].
+export const MARKETS = { de: ['audible.de', 'german', 'Deutsch'], fr: ['audible.fr', 'french', 'Français'], es: ['audible.es', 'spanish', 'Español'], it: ['audible.it', 'italian', 'Italiano'], ja: ['audible.co.jp', 'japanese', '日本語'] };
+export const booksIn = persisted('booksIn', '');
+const mk = () => (MARKETS[booksIn.get()] ? booksIn.get() : '');
+const base = (m = mk()) => (m === 'in' ? AUDIBLE_IN : MARKETS[m] ? `https://api.${MARKETS[m][0]}/1.0/catalog/products` : AUDIBLE);
 const GROUPS = 'contributors,product_desc,product_attrs,media,series,rating,category_ladders';
 
 function fromAudible(p, market = '') {
@@ -28,7 +35,7 @@ function fromAudible(p, market = '') {
     series: s ? `${s.title}${s.sequence ? ` #${s.sequence}` : ''}` : '',
     description: stripHtml(p.publisher_summary || p.merchandising_summary || ''),
     ...(p.publisher_name ? { publisher: p.publisher_name } : {}),
-    link: `https://www.audible.${market === 'in' ? 'in' : 'com'}/pd/${p.asin}`,
+    link: `https://www.${market === 'in' ? 'audible.in' : MARKETS[market]?.[0] || 'audible.com'}/pd/${p.asin}`,
     ...(market ? { market } : {}),
     ...(p.language ? { language: p.language } : {}),
     genres: [...new Set((p.category_ladders || []).flatMap((l) => (l.ladder || []).map((x) => x.name)).filter(Boolean))],
@@ -56,12 +63,17 @@ export const wantedLanguage = (lang, title = '') => {
   const l = String(lang || '').toLowerCase();
   return !l || /^(en|english|hi|hindi)\b/.test(l) || l.startsWith('en-') || l.startsWith('en_');
 };
-const products = (d, key = 'products') => (d?.[key] || []).filter((p) => p.title && wantedLanguage(p.language, p.title)).map(fromAudible);
+// The chosen language's store keeps its own language (and untagged titles); English keeps English / Hindi.
+const fits = (p, m) => (m ? !p.language || String(p.language).toLowerCase().startsWith(MARKETS[m][1]) : wantedLanguage(p.language, p.title));
+const products = (d, key = 'products') => {
+  const m = mk();
+  return (d?.[key] || []).filter((p) => p.title && fits(p, m)).map((p) => fromAudible(p, m));
+};
 
 export const audible = {
   /** Audible bestsellers for a genre (listing only). */
   async genre(name) {
-    const run = (sort) => getJson(`${AUDIBLE}?` + qs({ keywords: name, num_results: 40, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
+    const run = (sort) => getJson(`${base()}?` + qs({ keywords: name, num_results: 40, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
     let d;
     try {
       d = await run('BestSellers');
@@ -74,7 +86,7 @@ export const audible = {
   async series(name, author = '') {
     const want = String(name || '').toLowerCase().trim();
     if (!want) return [];
-    const d = await getJson(`${AUDIBLE}?` + qs({ keywords: `${name} ${author}`.trim(), num_results: 50, products_sort_by: 'Relevance', response_groups: GROUPS, image_sizes: '500,1024' }));
+    const d = await getJson(`${base()}?` + qs({ keywords: `${name} ${author}`.trim(), num_results: 50, products_sort_by: 'Relevance', response_groups: GROUPS, image_sizes: '500,1024' }));
     const byNum = new Map();
     for (const p of d.products || []) {
       const s = (p.series || []).find((x) => String(x.title || '').toLowerCase().trim() === want);
@@ -90,14 +102,14 @@ export const audible = {
   },
   async search(term) {
     if (!term.trim()) return [];
-    const d = await getJson(`${AUDIBLE}?` + qs({ keywords: term, num_results: 24, products_sort_by: 'Relevance', response_groups: GROUPS, image_sizes: '500,1024' }));
-    return sinkCopycats((d.products || []).filter((p) => p.title && wantedLanguage(p.language, p.title)).map(fromAudible));
+    const d = await getJson(`${base()}?` + qs({ keywords: term, num_results: 24, products_sort_by: 'Relevance', response_groups: GROUPS, image_sizes: '500,1024' }));
+    return sinkCopycats(products(d));
   },
   /** Audible's "listeners also enjoyed" for an ASIN, falling back to same-author titles. */
   async related(asin, { exclude = [] } = {}) {
     const skip = new Set([asin, ...exclude]);
     const sims = async (type) =>
-      products(await getJson(`${AUDIBLE}/${asin}/sims?` + qs({ similarity_type: type, num_results: 24, response_groups: GROUPS, image_sizes: '500,1024' })), 'similar_products');
+      products(await getJson(`${base()}/${asin}/sims?` + qs({ similarity_type: type, num_results: 24, response_groups: GROUPS, image_sizes: '500,1024' })), 'similar_products');
     let out = await sims('RawSimilarities').catch(() => []);
     if (out.length < 4) out = [...out, ...(await sims('ByTheSameAuthor').catch(() => []))];
     const seen = new Set();
@@ -111,27 +123,27 @@ export const audible = {
   /** An author's best-selling titles. */
   async byAuthor(name) {
     if (!name) return [];
-    const run = (sort) => getJson(`${AUDIBLE}?` + qs({ author: name, num_results: 24, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
+    const run = (sort) => getJson(`${base()}?` + qs({ author: name, num_results: 24, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
     const d = await run('BestSellers').catch(() => run('Relevance'));
     return products(d);
   },
   /** A publisher's audiobooks (Tantor Audio, Penguin Audio…), best-selling first. */
   async byPublisher(name) {
     if (!name) return [];
-    const run = (sort) => getJson(`${AUDIBLE}?` + qs({ publisher: name, num_results: 40, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
+    const run = (sort) => getJson(`${base()}?` + qs({ publisher: name, num_results: 40, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
     const d = await run('BestSellers').catch(() => run('Relevance'));
     return products(d);
   },
   /** Titles a narrator reads, best-selling first. */
   async byNarrator(name) {
     if (!name) return [];
-    const run = (sort) => getJson(`${AUDIBLE}?` + qs({ narrator: name, num_results: 24, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
+    const run = (sort) => getJson(`${base()}?` + qs({ narrator: name, num_results: 24, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
     const d = await run('BestSellers').catch(() => run('Relevance'));
     return products(d);
   },
   /** First Audible match for a title/author, used as the seed for related titles. */
   async find(title, author) {
-    const d = await getJson(`${AUDIBLE}?` + qs({ title, author: author || undefined, num_results: 3, products_sort_by: 'Relevance', response_groups: GROUPS, image_sizes: '500,1024' }));
+    const d = await getJson(`${base()}?` + qs({ title, author: author || undefined, num_results: 3, products_sort_by: 'Relevance', response_groups: GROUPS, image_sizes: '500,1024' }));
     return products(d)[0] || null;
   },
   /**
@@ -139,10 +151,10 @@ export const audible = {
    * the pool that Trending, Best of and For you pick from.
    */
   pool(name) {
-    const key = String(name).toLowerCase();
+    const key = `${mk()}|${String(name).toLowerCase()}`;
     if (!pools.has(key)) {
       const page = (n) =>
-        getJson(`${AUDIBLE}?` + qs({ keywords: name, num_results: 50, page: n, products_sort_by: 'BestSellers', response_groups: GROUPS, image_sizes: '500,1024' }))
+        getJson(`${base()}?` + qs({ keywords: name, num_results: 50, page: n, products_sort_by: 'BestSellers', response_groups: GROUPS, image_sizes: '500,1024' }))
           .then((d) => products(d))
           .catch(() => []);
       const job = Promise.all([page(1), page(2), page(3)]).then((pages) => {
@@ -187,8 +199,7 @@ export const audible = {
     return out.map((b, i) => ({ ...b, rank: i + 1 }));
   },
   async details(book) {
-    const base = book.market === 'in' ? AUDIBLE_IN : AUDIBLE;
-    const d = await getJson(`${base}/${book.uid.slice(3)}?` + qs({ response_groups: GROUPS, image_sizes: '500,1024' }));
+    const d = await getJson(`${base(book.market || '')}/${book.uid.slice(3)}?` + qs({ response_groups: GROUPS, image_sizes: '500,1024' }));
     return d.product ? { ...book, ...fromAudible(d.product, book.market) } : book;
   },
 };

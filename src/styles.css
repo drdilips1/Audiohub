@@ -14427,3 +14427,12 @@ html[data-motion='off'] *::after {
   color: var(--on-accent, #241523);
   border-color: transparent;
 }
+.d-lang {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 2px 16px 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
