@@ -14436,6 +14436,3 @@ html[data-motion='off'] *::after {
   font-size: 13px;
   color: var(--muted);
 }
-
-/* Settings → Addons: Results language (room for "Nederlands"). */
-.set-row select.results-lang { flex: 0 0 auto; min-width: 136px; }

@@ -1,4 +1,3 @@
-import { persisted } from './store.js';
 // The language an ebook result is in, against the audiobook's. "Follow the audio" and
 // "Audiobook + ebook" linked an Italian "Misbehaving" to the
 // English audiobook (29 Nov). A result that names another language is left out; one that
@@ -55,8 +54,3 @@ export function resultLang(r) {
   for (const [code, re] of WORDS) if (re.test(name)) return code;
   return 'en';
 }
-
-// The language source results open in (Settings → Addons): English unless the user picks another;
-// '' = all. Only used when the results have it, so it never empties the list. A chip tapped above
-// the results is for that book only.
-export const langPick = persisted('resultsLanguage', 'en');
