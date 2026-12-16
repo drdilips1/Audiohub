@@ -29,7 +29,7 @@ import { nav, useBackClose } from '../lib/nav.js';
 import { GENRES } from './genres.js';
 import { tasteShelves, moreLike } from '../lib/shelves.js';
 import { HINDI_ALL } from './hindi.js';
-import { audible } from '../sources/catalogs.js';
+import { audible, realBook } from '../sources/catalogs.js';
 import { waitlist, cancel, playNow } from '../lib/waitlist.js';
 import { toast, Cover } from '../components/common.jsx';
 import { getDetails } from '../sources/index.js';
@@ -80,7 +80,7 @@ const ownedTitles = () => {
 };
 export const notOwned = (list) => {
   const owned = ownedTitles();
-  return (list || []).filter((b) => b?.title && !owned.has(mainTitle(b.title).toLowerCase()));
+  return (list || []).filter((b) => b?.title && realBook(b) && !owned.has(mainTitle(b.title).toLowerCase()));
 };
 async function topRated() {
   const r = await audible.genre('bestsellers');
@@ -144,7 +144,7 @@ export async function topicPool() {
       const b = p[i];
       if (b && !seen.has(b.uid)) seen.add(b.uid) && out.push(b);
     }
-  return nonFiction(out);
+  return nonFiction(out.filter(realBook));
 }
 export async function recommendedForYou() {
   const r = await picksForYou().catch(() => []);

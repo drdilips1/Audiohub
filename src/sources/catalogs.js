@@ -71,9 +71,21 @@ const fits = (p, m) => (m ? !p.language || String(p.language).toLowerCase().star
 export const isPodcast = (p) =>
   /podcast/i.test(`${p.content_type || ''} ${p.content_delivery_type || ''}`) ||
   (!(p.narrators || []).length && /\bpodcast/i.test(`${p.title || ''} ${p.publisher_summary || ''} ${p.merchandising_summary || ''}`));
+// Book summaries and reviews ("The New Silk Roads by Peter Frankopan - Book Summary"): not the book.
+// Only clear cases: "Summary Justice" or "Summary Judgment" (novels) stay.
+const SUMMARY = /\b(book summary|summary (of|and analysis)|summari[sz]ed|book review|study guide|workbook for|cliff'?s ?notes)\b|[-–:|(]\s*summary\b/i;
+/**
+ * A real book, for recommendation shelves (also saved ones): not a summary, not a podcast episode
+ * (no narrator, calls itself a podcast or is a talk show "with" a guest), at least an hour long.
+ */
+export const realBook = (b) =>
+  !!b?.title &&
+  !SUMMARY.test(`${b.title} ${b.subtitle || ''}`) &&
+  !(!b.narrator && (/\bpodcast/i.test(`${b.title} ${b.description || ''}`) || /\bwith [A-Z][\w.'-]+ [A-Z][\w.'-]+ ?\|/.test(b.title))) &&
+  !(b.duration && b.duration < 3600);
 const products = (d, key = 'products') => {
   const m = mk();
-  return (d?.[key] || []).filter((p) => p.title && !isPodcast(p) && fits(p, m)).map((p) => fromAudible(p, m));
+  return (d?.[key] || []).filter((p) => p.title && !isPodcast(p) && !SUMMARY.test(`${p.title} ${p.subtitle || ''}`) && fits(p, m)).map((p) => fromAudible(p, m));
 };
 
 export const audible = {

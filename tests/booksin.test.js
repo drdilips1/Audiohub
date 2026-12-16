@@ -36,3 +36,18 @@ describe('Books in', () => {
     expect(urls.pop()).toMatch(/^https:\/\/api\.audible\.de\/1\.0\/catalog\/products\/A1\?/);
   });
 });
+
+describe('real books only on recommendation shelves', async () => {
+  const { realBook } = await import('../src/sources/catalogs.js');
+  it('leaves out summaries, podcast episodes and short pieces', () => {
+    expect(realBook({ title: 'The New Silk Roads by Peter Frankopan - Book Summary', duration: 4000, narrator: 'X' })).toBe(false);
+    expect(realBook({ title: 'Building atomic habits with James Clear | ReThinking', duration: 2280 * 2, narrator: '' })).toBe(false);
+    expect(realBook({ title: 'Offscript', description: 'Welcome to Offscript, the podcast where literature meets cinema.', duration: 6300 })).toBe(false);
+    expect(realBook({ title: 'A Short Talk', duration: 600, narrator: 'Y' })).toBe(false);
+  });
+  it('keeps real books', () => {
+    expect(realBook({ title: 'Summary Justice', duration: 30000, narrator: 'A' })).toBe(true);
+    expect(realBook({ title: 'Atomic Habits', duration: 19800, narrator: 'James Clear' })).toBe(true);
+    expect(realBook({ title: 'Sapiens' })).toBe(true); // no length known: kept
+  });
+});
