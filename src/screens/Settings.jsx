@@ -2187,6 +2187,17 @@ export function Settings() {
             </div>
           </div>
         )}
+        <div class="set-row">
+          <div>
+            <b>After the sleep timer, go back</b>
+            <small>How far "Go back" on "You drifted off?" takes you</small>
+          </div>
+          <select class="sleep-back" value={String(st.sleepBack || 10)} onChange={(e) => settings.patch({ sleepBack: +e.currentTarget.value })}>
+            {[5, 10, 15, 20, 30, 45, 60].map((m) => (
+              <option value={String(m)}>{m} min</option>
+            ))}
+          </select>
+        </div>
         <Toggle label="Shake to restart the sleep timer" hint="Android: while the sleep timer runs, or up to 2 minutes after it paused the book, a firm shake starts it again" on={st.shakeSleep !== false} onChange={(v) => settings.patch({ shakeSleep: v })} />
         <Toggle label="Skip credits" hint="Opening and end credits and the publisher's intro are skipped when their chapter starts (going back to one on purpose plays it)" on={st.skipCredits !== false} onChange={(v) => settings.patch({ skipCredits: v })} />
         <Toggle label="Play Up next by itself" hint="When a book ends, the next one in Up next starts (press and hold a book → Add to Up next)" on={st.upNextAuto !== false} onChange={(v) => settings.patch({ upNextAuto: v })} />

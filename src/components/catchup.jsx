@@ -1,7 +1,7 @@
 // "You drifted off": the sleep timer stopped the book — what happened in the last minutes
 // before it stopped, said out loud (from what was heard, or the ebook), or back to there.
 import { useState } from 'preact/hooks';
-import { useStore } from '../lib/store.js';
+import { useStore, settings } from '../lib/store.js';
 import * as player from '../lib/player.js';
 import { aiReady, askAi } from '../lib/ai.js';
 import { heardLines, bookTextBefore } from '../lib/transcript.js';
@@ -25,6 +25,8 @@ function textBefore(uid, g) {
 
 export function CatchUp({ book }) {
   const all = useStore(player.driftedOff);
+  // How far "Go back" goes: Settings → Playback (issue #19: 30 min for some listeners).
+  const goBack = useStore(settings).sleepBack || MIN;
   const d = all[book?.uid];
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
@@ -33,7 +35,7 @@ export function CatchUp({ book }) {
   if (!d || Date.now() - d.at > 18 * 3600e3 || g > d.g + 120) return null;
   const close = () => (stopAnswer(), player.driftedOff.set((x) => ({ ...x, [book.uid]: undefined })));
   const back = () => {
-    player.playAt(Math.max(0, d.g - MIN * 60));
+    player.playAt(Math.max(0, d.g - goBack * 60));
     close();
   };
   const hear = async () => {
@@ -68,7 +70,7 @@ export function CatchUp({ book }) {
           </button>
         )}
         <button class="pill small" onClick={back}>
-          Go back {MIN} min
+          Go back {goBack} min
         </button>
       </div>
     </div>

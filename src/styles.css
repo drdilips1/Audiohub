@@ -14436,3 +14436,6 @@ html[data-motion='off'] *::after {
   font-size: 13px;
   color: var(--muted);
 }
+
+/* Settings → Playback: after the sleep timer, go back (room for "60 min"). */
+.set-row select.sleep-back { flex: 0 0 auto; min-width: 112px; }
