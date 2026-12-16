@@ -65,9 +65,11 @@ export const wantedLanguage = (lang, title = '') => {
 };
 // The chosen language's store keeps its own language (and untagged titles); English keeps English / Hindi.
 const fits = (p, m) => (m ? !p.language || String(p.language).toLowerCase().startsWith(MARKETS[m][1]) : wantedLanguage(p.language, p.title));
+// Audible mixes podcast episodes ("Project Hail Mary by Andy Weir", a show about the book) in with books.
+const isPodcast = (p) => /podcast/i.test(`${p.content_type || ''} ${p.content_delivery_type || ''}`);
 const products = (d, key = 'products') => {
   const m = mk();
-  return (d?.[key] || []).filter((p) => p.title && fits(p, m)).map((p) => fromAudible(p, m));
+  return (d?.[key] || []).filter((p) => p.title && !isPodcast(p) && fits(p, m)).map((p) => fromAudible(p, m));
 };
 
 export const audible = {
