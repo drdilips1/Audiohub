@@ -11,6 +11,8 @@ import * as player from '../lib/player.js';
 import { waitlist, wait, cancel } from '../lib/waitlist.js';
 import { canDownload, downloadBook } from '../lib/downloads.js';
 import { translit } from '../lib/translit.js';
+import { translatedTitle } from '../lib/translations.js';
+import { booksIn, MARKETS } from '../sources/catalogs.js';
 import * as qb from '../sources/qbit.js';
 import { cleanTitle, providerName } from '../sources/debrid.js';
 import { mainTitle, searchTitle, surname } from '../lib/match.js';
@@ -370,6 +372,11 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const [showDead, setShowDead] = useState(false);
   const [showMobi, setShowMobi] = useState(false);
   const [showLoose, setShowLoose] = useState(false);
+  // "Search German releases": the book's title in Discover's "Books in" language, searched only
+  // when tapped (one search per source, nothing in the background).
+  const inLang = useStore(booksIn);
+  const market = MARKETS[inLang];
+  const [other, setOther] = useState({ state: '', title: '', results: {} });
   const [moreAudio, setMoreAudio] = useState(false);
   const [moreEbooks, setMoreEbooks] = useState(false);
   // Audio or Ebook: one list at a time (user, 28 Nov — the page was a long column of big cards).
@@ -418,7 +425,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     if (!count || !(title || query)) return;
     // A refined title (details loaded) keeps what's already shown until new results arrive;
     // a new search (typed query) starts clean.
-    if (lastQuery.current !== query) setGroups({});
+    if (lastQuery.current !== query) (setGroups({}), setOther({ state: '', title: '', results: {} }));
     lastQuery.current = query;
     setPending(true);
     // Wait until typing settles so half-typed words don't use up the addon's search allowance.
@@ -432,7 +439,30 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   // Your tracker (Settings → Tracker): open a search for this book there.
   const trackerSite = qb.available && qb.tracker.get().url ? qb.trackerName() : '';
   const trackerFilter = trackerSite ? qb.trackerFilterLabel() : '';
-  const entries = Object.entries(groups);
+  const searchOther = async () => {
+    const q = lastQuery.current;
+    setOther({ state: 'looking', title: '', results: {} });
+    const t = translit(await translatedTitle(title, author, inLang));
+    if (!mounted.current || lastQuery.current !== q) return;
+    if (!t) return setOther({ state: 'none', title: '', results: {} });
+    setOther({ state: 'searching', title: t, results: {} });
+    const named = market[1].replace(/^./, (c) => c.toUpperCase());
+    await searchSources({ title: t, author, query: '' }, (name, results) => {
+      if (!results?.length || !mounted.current || lastQuery.current !== q) return;
+      // Found by that language's title: in that language unless the release says otherwise.
+      setOther((o) => ({ ...o, results: { ...o.results, [name]: results.map((r) => (r.language ? r : { ...r, language: named })) } }));
+    });
+    if (mounted.current && lastQuery.current === q) setOther((o) => ({ ...o, state: 'done' }));
+  };
+  // Each source's results, with what the other-language search found added (no repeats).
+  const entries = [...new Set([...Object.keys(groups), ...Object.keys(other.results)])].map((name) => {
+    const g = groups[name] || { results: [] };
+    const extra = other.results[name];
+    if (!extra) return [name, g];
+    const seen = new Set((g.results || []).map((r) => r.hash || r.title));
+    return [name, { ...g, results: [...(g.results || []), ...extra.filter((r) => !seen.has(r.hash || r.title))] }];
+  });
+  const otherFound = Object.values(other.results).reduce((n, l) => n + l.length, 0);
   const total = entries.reduce((a, [, g]) => a + g.results.filter((r) => !r.loose).length, 0);
   // Results nobody is seeding can't be downloaded unless the service already has them.
   // Audiobook sources (torrents your debrid / home server can fetch) first; plain
@@ -634,6 +664,21 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       {!pending && !total && entries.length > 0 && <p class="muted pad-s">{looseCount ? 'No results that are clearly this book.' : 'No source results.'}</p>}
       {showKind === 'audio' && section('Audiobooks', audioGroups, moreAudio, setMoreAudio)}
       {showKind === 'ebook' && section('Ebooks', ebookGroups, moreEbooks, setMoreEbooks)}
+      {market && title && author && !book?.comic && !pending && (
+        <button class="btn ghost-wide src-other" disabled={!!other.state} onClick={searchOther}>
+          {other.state === 'looking' ? (
+            <><span class="spinner" /> Finding its {market[2]} title…</>
+          ) : other.state === 'searching' ? (
+            <><span class="spinner" /> Searching “{other.title}”…</>
+          ) : other.state === 'none' ? (
+            `No ${market[2]} title found for this book`
+          ) : other.state === 'done' ? (
+            otherFound ? `${otherFound} ${market[2]} release${otherFound === 1 ? '' : 's'} added above` : `No ${market[2]} releases for “${other.title}”`
+          ) : (
+            <><Icon name="search" size={16} /> Search {market[2]} releases</>
+          )}
+        </button>
+      )}
       {looseCount > 0 && (
         <button class="btn ghost-wide" onClick={() => setShowLoose(!showLoose)}>
           {showLoose ? 'Hide' : 'Show'} {looseCount} loose match{looseCount === 1 ? '' : 'es'} (may be other books)
