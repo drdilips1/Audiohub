@@ -66,7 +66,11 @@ export const wantedLanguage = (lang, title = '') => {
 // The chosen language's store keeps its own language (and untagged titles); English keeps English / Hindi.
 const fits = (p, m) => (m ? !p.language || String(p.language).toLowerCase().startsWith(MARKETS[m][1]) : wantedLanguage(p.language, p.title));
 // Audible mixes podcast episodes ("Project Hail Mary by Andy Weir", a show about the book) in with books.
-const isPodcast = (p) => /podcast/i.test(`${p.content_type || ''} ${p.content_delivery_type || ''}`);
+// Not always typed as one (16 Dec: Offscript's episode came through), so also: no narrator and
+// calls itself a podcast.
+export const isPodcast = (p) =>
+  /podcast/i.test(`${p.content_type || ''} ${p.content_delivery_type || ''}`) ||
+  (!(p.narrators || []).length && /\bpodcast/i.test(`${p.title || ''} ${p.publisher_summary || ''} ${p.merchandising_summary || ''}`));
 const products = (d, key = 'products') => {
   const m = mk();
   return (d?.[key] || []).filter((p) => p.title && !isPodcast(p) && fits(p, m)).map((p) => fromAudible(p, m));
@@ -92,7 +96,7 @@ export const audible = {
     const byNum = new Map();
     for (const p of d.products || []) {
       const s = (p.series || []).find((x) => String(x.title || '').toLowerCase().trim() === want);
-      if (!s || !p.title || !wantedLanguage(p.language, p.title)) continue;
+      if (!s || !p.title || isPodcast(p) || !wantedLanguage(p.language, p.title)) continue;
       const n = parseFloat(s.sequence);
       const key = Number.isFinite(n) ? n : `x:${p.asin}`;
       const b = { ...fromAudible(p), series: `${s.title}${s.sequence ? ` #${s.sequence}` : ''}`, seriesN: Number.isFinite(n) ? n : null };
@@ -187,7 +191,7 @@ export const audible = {
   /** Hindi audiobooks from Audible India for a topic, best sellers first. */
   async hindi(term = '') {
     const run = (keywords, sort) => getJson(`${AUDIBLE_IN}?` + qs({ keywords, num_results: 40, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
-    const toBooks = (d) => (d?.products || []).filter((p) => p.title).map((p) => fromAudible(p, 'in'));
+    const toBooks = (d) => (d?.products || []).filter((p) => p.title && !isPodcast(p)).map((p) => fromAudible(p, 'in'));
     const isHindi = (b) => /hindi/i.test(b.language || '') || /[\u0900-\u097F]/.test(b.title);
     let d = await run(term || 'hindi', 'BestSellers').catch(() => run(term || 'hindi', 'Relevance'));
     let out = toBooks(d).filter(isHindi);

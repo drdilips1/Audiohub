@@ -7,6 +7,10 @@ const products = [
   { asin: 'A2', title: 'Dune', language: 'english', authors: [{ name: 'Frank Herbert' }] },
   { asin: 'P1', title: 'Dune by Frank Herbert', content_type: 'Podcast', content_delivery_type: 'PodcastEpisode' },
   { asin: 'P2', title: 'Der Schwarm Podcast', content_delivery_type: 'PodcastParent' },
+  // Offscript's episode: not typed as a podcast, no narrator, says so in its summary.
+  { asin: 'P3', title: 'Dune by Frank Herbert', authors: [{ name: 'Bri & Alli' }], publisher_summary: 'Welcome to Offscript, the podcast where literature meets cinema.' },
+  // A real book that mentions podcasts, with a narrator: kept.
+  { asin: 'A3', title: 'Podcast Secrets', language: 'english', narrators: [{ name: 'Jane Roe' }], publisher_summary: 'How to start a podcast.' },
 ];
 vi.mock('../src/lib/http.js', () => ({ qs: (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v != null)).toString(), getJson: vi.fn(async (u) => (urls.push(u), { products })) }));
 vi.mock('../src/lib/store.js', () => {
@@ -19,7 +23,7 @@ describe('Books in', () => {
   it('English: audible.com, English titles only', async () => {
     const out = await audible.genre('Thriller');
     expect(urls.pop()).toMatch(/^https:\/\/api\.audible\.com\//);
-    expect(out.map((b) => b.title)).toEqual(['Dune']);
+    expect(out.map((b) => b.title)).toEqual(['Dune', 'Podcast Secrets']);
   });
   it('Deutsch: audible.de, German titles, links to audible.de', async () => {
     booksIn.set('de');
