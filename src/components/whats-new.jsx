@@ -8,40 +8,28 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'dec-2026-b';
+const EDITION = 'dec-2026-c';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
   {
-    icon: 'headphones',
-    title: 'Steadier on Bluetooth and in the car',
-    bold: 'In the player.',
-    text: 'Bluetooth earbuds and car stereos no longer drop out again and again while a book plays: the lock-screen cover is sent small, and the player no longer pings them every few seconds. Tapping a chapter starts right where you tapped — the old part stops at once, with no replay of what you just heard. Many quick skip taps count as one.',
+    icon: 'sparkle',
+    title: 'Real books in your picks',
+    bold: 'Home and Discover.',
+    text: 'Picked for you, your topic shelves and Discover now show real books only — no 10-minute book summaries, no podcast episodes posing as books, nothing under an hour. Podcasts stay in the Podcasts tab, as before.',
   },
   {
-    icon: 'palette',
-    title: 'A bigger cover, in your colours',
-    bold: 'Settings → Appearance → Dynamic colour.',
-    text: 'A tall cover is shown whole and big, in its own shape. Dynamic colour now tints the play button, the ring and the chapter line too, and light themes colour the Book / Chapter / File switch. Stats → All time counts what you listened to, not what you skipped past.',
+    icon: 'search',
+    title: 'Releases in your language, on tap',
+    bold: 'A book page → Sources.',
+    text: 'With Discover → Books in set to Deutsch, Français, Español or Italiano, a book’s sources show “Search Deutsch releases”. One tap finds the book’s title in that language (Der Astronaut for Project Hail Mary) and searches it once — nothing runs until you tap, so browsing stays quick.',
+    full: true,
   },
   {
-    icon: 'compass',
-    title: 'Books in your language',
-    bold: 'Discover → Books in.',
-    text: 'Discover can show books in Deutsch, Français, Español, Italiano or 日本語 from that country’s Audible store. Sources shows language chips (English · Deutsch…) when results come in more than one language. Free classics come in 27 languages, starting with your phone’s. Titles in Hindi, Russian, Chinese or with accents now match their sources properly.',
-  },
-  {
-    icon: 'cloud',
-    title: 'Your cloud, tidier',
-    bold: 'Settings → Your books.',
-    text: 'Premiumize shows everything in My files, books in subfolders too, even after finished transfers are cleared. Easynews chapters come together as one book, so one Play runs through it. Usenet finds go to your own SABnzbd or NZBGet with any provider (Eweka, Newshosting…). Your copies on a book page is one tidy line per place, and a podcast whose feed has gone finds the show again by name.',
-    storeText: 'Your cloud services get the names you give them (Rename in Bring your books). Folders in your cloud show every book, subfolders too. Your copies on a book page is one tidy line per place, a book you don’t have yet shows where to get it, and a podcast whose feed has gone finds the show again by name.',
-  },
-  {
-    icon: 'link',
-    title: 'Find books from any link, better reports',
-    bold: 'Discover → Find books.',
-    text: 'A shared link now finds the books on the page even without an AI key, using the page’s own book details, and works with the words shared alongside the link when the page won’t open. Report a problem now lists what was busy (playing, Live Text, effects, downloads), to help with battery questions.',
+    icon: 'moon',
+    title: 'Fell asleep? Go back further',
+    bold: 'Settings → Playback.',
+    text: 'Choose how far “Go back” on “You drifted off?” takes you after the sleep timer: 5 to 60 minutes (10 as before).',
   },
 ];
 // The store edition: no torrent card, and no book sites named.
