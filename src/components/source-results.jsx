@@ -3,14 +3,15 @@ import { Icon } from './icons.jsx';
 import { toast } from './common.jsx';
 import { searchSources, sourceAddons, fmtSize, sourceLabel } from '../sources/sourceaddons.js';
 import { cloud, getDetails } from '../sources/index.js';
-import { settings, useStore, useStoreKey, debrid, library, toggleLibrary, progress, persisted } from '../lib/store.js';
-import { resultLang } from '../lib/booklang.js';
+import { settings, useStore, useStoreKey, debrid, library, toggleLibrary, progress } from '../lib/store.js';
+import { resultLang, langPick } from '../lib/booklang.js';
 import { LANGS } from '../lib/freeclassics.js';
 import { nav } from '../lib/nav.js';
 import * as player from '../lib/player.js';
 import { waitlist, wait, cancel } from '../lib/waitlist.js';
 import { canDownload, downloadBook } from '../lib/downloads.js';
 import { translit } from '../lib/translit.js';
+import { translatedTitle } from '../lib/translations.js';
 import * as qb from '../sources/qbit.js';
 import { cleanTitle, providerName } from '../sources/debrid.js';
 import { mainTitle, searchTitle, surname } from '../lib/match.js';
@@ -351,8 +352,6 @@ const isEbookResult = (r) => r.contentType === 'ebook' || r.contentType === 'com
 // Rows shown per section before "Show more".
 const TOP = 3;
 
-// The language chosen above the results ('' = all); kept for the next book.
-const langPick = persisted('resultLang', '');
 const langName = (c) => (LANGS.find((l) => l[0] === c)?.[1] || c.toUpperCase()).split(' · ').pop();
 
 /** Results from installed source addons, with Add-to-debrid and Play actions. */
@@ -362,9 +361,14 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const author = translit(rawAuthor);
   const query = translit(rawQuery);
   const st = useStore(settings);
-  const pick = useStore(langPick);
+  const preferred = useStore(langPick);
+  // A chip tapped for this book; the next book opens in the preferred language again.
+  const [tapped, setTapped] = useState(null);
+  const pick = tapped ?? preferred;
   useStore(debrid);
   const [groups, setGroups] = useState({});
+  // Results for the book's title in the chosen results language ("Der Astronaut"), per source.
+  const [more, setMore] = useState({});
   const [pending, setPending] = useState(false);
   const [account, setAccount] = useState(new Map());
   const [showDead, setShowDead] = useState(false);
@@ -414,16 +418,31 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       only
     ).then(() => mounted.current && lastQuery.current === q && setPending(false));
   };
+  // A results language other than English: the book's title in it too, as a second search.
+  const searchTranslated = async () => {
+    const lang = preferred;
+    if (!title || !author || !lang || lang === 'en' || book?.comic) return;
+    const q = lastQuery.current;
+    const other = translit(await translatedTitle(title, author, lang));
+    if (!other || !mounted.current || lastQuery.current !== q) return;
+    await searchSources({ title: other, author, query: '' }, (name, results) => {
+      if (!results?.length || !mounted.current || lastQuery.current !== q) return;
+      // Found by that language's title, so in that language unless the release says otherwise.
+      const named = LANGS.find((l) => l[0] === lang)?.[1].split(' · ')[0] || lang;
+      setMore((m) => ({ ...m, [name]: results.map((r) => (r.language ? r : { ...r, language: named })) }));
+    });
+  };
   useEffect(() => {
     if (!count || !(title || query)) return;
     // A refined title (details loaded) keeps what's already shown until new results arrive;
     // a new search (typed query) starts clean.
-    if (lastQuery.current !== query) setGroups({});
+    if (lastQuery.current !== query) (setGroups({}), setMore({}), setTapped(null));
     lastQuery.current = query;
     setPending(true);
     // Wait until typing settles so half-typed words don't use up the addon's search allowance.
     const t = setTimeout(() => {
       search();
+      searchTranslated();
       refreshAccount();
     }, query && !title ? 900 : 0);
     return () => clearTimeout(t);
@@ -432,7 +451,13 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   // Your tracker (Settings → Tracker): open a search for this book there.
   const trackerSite = qb.available && qb.tracker.get().url ? qb.trackerName() : '';
   const trackerFilter = trackerSite ? qb.trackerFilterLabel() : '';
-  const entries = Object.entries(groups);
+  // Each source's results with what its translated-title search found added (no repeats).
+  const entries = [...new Set([...Object.keys(groups), ...Object.keys(more)])].map((name) => {
+    const g = groups[name] || { results: [] };
+    if (!more[name]) return [name, g];
+    const seen = new Set((g.results || []).map((r) => r.hash || r.title));
+    return [name, { ...g, results: [...(g.results || []), ...more[name].filter((r) => !seen.has(r.hash || r.title))] }];
+  });
   const total = entries.reduce((a, [, g]) => a + g.results.filter((r) => !r.loose).length, 0);
   // Results nobody is seeding can't be downloaded unless the service already has them.
   // Audiobook sources (torrents your debrid / home server can fetch) first; plain
@@ -444,7 +469,8 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   // Languages among the results, most first; a chip row shows when there's more than one.
   const langCounts = {};
   for (const r of allLangs) langCounts[resultLang(r)] = (langCounts[resultLang(r)] || 0) + 1;
-  const langs = Object.keys(langCounts).sort((a, b) => langCounts[b] - langCounts[a]);
+  // The preferred language (English unless changed) leads, then the rest, most first.
+  const langs = Object.keys(langCounts).sort((a, b) => (b === preferred) - (a === preferred) || langCounts[b] - langCounts[a]);
   const langOn = langs.length > 1 && langCounts[pick] ? pick : '';
   const all = langOn ? allLangs.filter((r) => resultLang(r) === langOn) : allLangs;
   const alive = (r) => r.seeders > 0 || r.seeders == null || !(r.magnet || r.hash) || r.cache?.any || account.has(r.hash);
@@ -565,8 +591,8 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       )}
       {langs.length > 1 && (
         <div class="src-chips src-langs" role="group" aria-label="Language">
-          {['', ...langs].map((c) => (
-            <button key={c} class={'chip' + (langOn === c ? ' on' : '')} aria-pressed={langOn === c} onClick={() => langPick.set(c)}>
+          {[...langs, ''].map((c) => (
+            <button key={c} class={'chip' + (langOn === c ? ' on' : '')} aria-pressed={langOn === c} onClick={() => setTapped(c)}>
               {c ? `${langName(c)} ${langCounts[c]}` : 'All'}
             </button>
           ))}

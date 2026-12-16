@@ -20,6 +20,8 @@ import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
 import { BringCard } from '../components/bring-card.jsx';
 import { toast, clearRowCache } from '../components/common.jsx';
+import { langPick } from '../lib/booklang.js';
+import { LANGS } from '../lib/freeclassics.js';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
 import { magnetApps } from '../lib/appwait.js';
@@ -1659,6 +1661,24 @@ function AddonLogo({ m }) {
   );
 }
 
+/** The language source results open in, when a book has releases in it. */
+function ResultsLanguage() {
+  const pick = useStore(langPick);
+  return (
+    <div class="set-row">
+      <div>
+        <b>Results language</b>
+        <small>Sources show this language first when they have it. "All" above the results shows every language.</small>
+      </div>
+      <select class="results-lang" value={pick} onChange={(e) => langPick.set(e.currentTarget.value)}>
+        {LANGS.filter(([c]) => c !== 'la').map(([c, name]) => (
+          <option value={c}>{c ? name.split(' · ').pop() : 'All languages'}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function AddonsCard() {
   const list = useStore(addons);
   const [url, setUrl] = useState('');
@@ -1696,6 +1716,7 @@ function AddonsCard() {
           {a.manifest.userConfig?.fields?.length > 0 && <AddonDetails a={a} />}
         </div>
       ))}
+      {list.some((a) => a.kind === 'source') && <ResultsLanguage />}
       <form
         class="set-form inline"
         onSubmit={async (e) => {
