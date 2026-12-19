@@ -836,6 +836,42 @@ public class InkwellPlayerPlugin extends Plugin {
         });
     }
 
+    // ------------------------------------------------------- home-screen player widget (#20)
+
+    /** What the player widget shows (chapter, time left, speed, sleep…), sent by the app when it changes. */
+    @PluginMethod
+    public void setWidget(PluginCall call) {
+        PlayerWidget.save(getContext(), call.getData());
+        call.resolve();
+    }
+
+    /** The cover of what's loaded now (a file:// or https:// address), or null. Main thread. */
+    @androidx.annotation.Nullable
+    static String widgetArtwork() {
+        InkwellPlayerPlugin p = instance;
+        if (p == null || p.player == null || p.player.getMediaItemCount() == 0) return null;
+        Uri u = p.player.getMediaMetadata().artworkUri;
+        return u == null ? null : u.toString();
+    }
+
+    /**
+     * A widget button: true when the app's player took it. Skips seek here at once (as the headset's
+     * do); play / pause, chapters, speed and sleep go to the app. False: nothing loaded (app closed).
+     */
+    static boolean widgetDo(String what) {
+        InkwellPlayerPlugin p = instance;
+        if (p == null || p.player == null || p.player.getMediaItemCount() == 0 || p.getBridge() == null) return false;
+        p.main.post(() -> {
+            if ("back".equals(what)) p.skipBy(-skipBackS, "previous");
+            else if ("fwd".equals(what)) p.skipBy(skipForwardS, "next");
+            else {
+                wake();
+                p.remote(what);
+            }
+        });
+        return true;
+    }
+
     /** A lock-screen button was tapped. Ask opens Driving mode (over the lock screen); the rest go to the app. */
     static void onLockButton(Context ctx, String id) {
         InkwellPlayerPlugin p = instance;

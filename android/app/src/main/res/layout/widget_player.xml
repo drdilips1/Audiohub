@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player widget, 4×2: big cover; title, author, chapter and time left; progress; back, play, forward. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pw_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/pw_bg" android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp">
+    <ImageView android:id="@+id/pw_cover" android:layout_width="112dp" android:layout_height="112dp"
+        android:scaleType="centerCrop" android:src="@drawable/pw_cover_empty" android:contentDescription="@string/widget_player" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_marginStart="12dp" android:orientation="vertical" android:gravity="center_vertical">
+        <TextView android:id="@+id/pw_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textColor="@color/pw_text" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:id="@+id/pw_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textColor="@color/pw_muted" android:textSize="12.5sp" />
+        <TextView android:id="@+id/pw_sub2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textColor="@color/pw_muted" android:textSize="12.5sp" />
+        <ProgressBar android:id="@+id/pw_progress" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp"
+            android:max="1000" android:progress="0" android:progressDrawable="@drawable/pw_progress" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/pw_back" android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp"
+                android:background="@drawable/pw_btn" android:src="@drawable/ic_pw_back" android:contentDescription="@string/widget_player_back" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <ImageView android:id="@+id/pw_play" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp"
+                android:background="@drawable/pw_play_bg" android:src="@drawable/ic_pw_play" android:contentDescription="@string/widget_player_play" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <ImageView android:id="@+id/pw_fwd" android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp"
+                android:background="@drawable/pw_btn" android:src="@drawable/ic_pw_fwd" android:contentDescription="@string/widget_player_fwd" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

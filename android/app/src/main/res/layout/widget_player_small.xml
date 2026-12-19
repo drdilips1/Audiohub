@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player widget, 4×1: cover, title, skip back, play / pause. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pw_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/pw_bg" android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+    <ImageView android:id="@+id/pw_cover" android:layout_width="52dp" android:layout_height="52dp"
+        android:scaleType="centerCrop" android:src="@drawable/pw_cover_empty" android:contentDescription="@string/widget_player" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:layout_marginStart="10dp" android:layout_marginEnd="6dp" android:orientation="vertical">
+        <TextView android:id="@+id/pw_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textColor="@color/pw_text" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/pw_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textColor="@color/pw_muted" android:textSize="12sp" />
+    </LinearLayout>
+    <ImageView android:id="@+id/pw_back" android:layout_width="38dp" android:layout_height="38dp" android:padding="9dp"
+        android:background="@drawable/pw_btn" android:src="@drawable/ic_pw_back" android:contentDescription="@string/widget_player_back" />
+    <ImageView android:id="@+id/pw_play" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:padding="11dp"
+        android:background="@drawable/pw_play_bg" android:src="@drawable/ic_pw_play" android:contentDescription="@string/widget_player_play" />
+</LinearLayout>

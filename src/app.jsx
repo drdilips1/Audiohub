@@ -21,7 +21,7 @@ import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Capacitor } from '@capacitor/core';
 import { nav } from './lib/nav.js';
-import { settings, useStore } from './lib/store.js';
+import { settings, useStore, progress } from './lib/store.js';
 import { applyTheme, onThemeApplied } from './lib/theme.js';
 import { Icon } from './components/icons.jsx';
 import { Toaster, Guard } from './components/common.jsx';
@@ -42,7 +42,7 @@ import { Opds } from './screens/Opds.jsx';
 import { Podcasts, Podcast } from './screens/Podcasts.jsx';
 import { PullToRefresh } from './components/pull-refresh.jsx';
 import { clearHttpCache } from './lib/http.js';
-import { cloud, hc } from './sources/index.js';
+import { cloud, hc, getDetails } from './sources/index.js';
 import { toast } from './components/common.jsx';
 import { KindleChooser } from './components/kindle-chooser.jsx';
 import { WhatsNew } from './components/whats-new.jsx';
@@ -84,11 +84,29 @@ function openShortcut(url) {
     if (q?.share) return setTimeout(() => shareQuote(q.share), 300);
     return setTimeout(() => (q ? nav.push('reader', { book: q.book, at: q.at }) : nav.push('notes')), 300);
   }
+  // The player widget with the app closed: ://player opens the player, ://resume plays the last book.
+  const w = /^app\.inkwell\.books:\/\/(player|resume)/.exec(url || '');
+  if (w) return setTimeout(() => widgetOpen(w[1] === 'resume'), 300);
   const m = /^app\.inkwell\.books:\/\/(drivescene|drive|ask|scene)/.exec(url || '');
   if (!m) return;
   if (m[1] === 'scene') return setTimeout(() => openScene(true), 400);
   // ://ask?lock=1: the lock screen's Ask button (Driving mode over the lock screen).
   setTimeout(() => openDrive(m[1] === 'ask' ? true : m[1] === 'drivescene' ? 'scene' : false, { lock: /[?&]lock=1/.test(url) }), 300);
+}
+/** The player (and, from the widget's play button, the book carrying on: the one loaded, else the last one listened to). */
+function widgetOpen(play) {
+  const st = player.getState();
+  if (st.book) {
+    nav.openOverlay('player');
+    if (play && !st.playing) player.toggle();
+    return;
+  }
+  const last = Object.values(progress.get())
+    .filter((p) => p?.book && !p.finished && p.book.kind !== 'text')
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (!last) return;
+  nav.openOverlay('player');
+  player.openAndPlay(last.book, getDetails, play ? undefined : { autoplay: false });
 }
 if (Capacitor.isNativePlatform()) {
   CapApp.addListener('appUrlOpen', ({ url }) => openShortcut(url));

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pw_bg">#EB1B1A22</color>
+    <color name="pw_stroke">#00000000</color>
+    <color name="pw_text">#FFF3EEE4</color>
+    <color name="pw_muted">#9EF3EEE4</color>
+    <color name="pw_btn">#26FFFFFF</color>
+    <color name="pw_icon">#FFF3EEE4</color>
+    <color name="pw_track">#29FFFFFF</color>
+</resources>

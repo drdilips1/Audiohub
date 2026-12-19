@@ -5,7 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import * as stats from './stats.js';
 import { catchUpFor } from './resume.js';
 import { pauseBefore } from './speechpause.js';
-import { LOCK_DEFAULT, nextSpeed, speedLabel, nextSleep, sleepLabel, chapterStep, cleanEq, isFlat } from './lockbuttons.js';
+import { LOCK_DEFAULT, nextSpeed, speedLabel, nextSleep, sleepLabel, chapterStep, cleanEq, isFlat, widgetInfo } from './lockbuttons.js';
 import { createEngine } from './engine.js';
 import { adoptPlace } from './nativeplace.js';
 import { explainFormatError, friendlyError } from './formaterror.js';
@@ -501,6 +501,7 @@ const handlers = {
   },
   remote(action, e = {}) {
     const s = settings.get();
+    if (action === 'toggle') return toggle(); // the home-screen widget's play button
     if (action === 'next') skip(s.skipForward || 30);
     else if (action === 'previous') skip(-(s.skipBack || 15));
     else lockButton(action, e);
@@ -604,6 +605,23 @@ setTimeout(() => {
   settings.subscribe(sendLock);
   subscribe(sendLock);
   setInterval(sendLock, 60e3); // the sleep minutes left
+});
+
+// The home-screen player widget (Android, #20): sent only when what it shows changes (about once a
+// minute while playing); the phone skips the redraw when no widget is on the home screen.
+let widgetSent = '';
+function sendWidget() {
+  if (!engine.setWidget) return;
+  const o = widgetInfo(state, state.book ? chapters() : [], state.book ? globalTime() : 0, state.book ? totalDuration() : 0);
+  if (!o) return;
+  const key = JSON.stringify(o);
+  if (key === widgetSent) return;
+  widgetSent = key;
+  engine.setWidget(o)?.catch?.(() => {});
+}
+setTimeout(() => {
+  subscribe(sendWidget);
+  setInterval(sendWidget, 60e3); // the sleep and chapter minutes left
 });
 
 // Per-show podcast settings: own speed, skip the intro / the outro.

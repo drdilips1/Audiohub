@@ -80,6 +80,7 @@ function nativeEngine(h) {
     setLeveling: nativeExtras ? (level) => Native.setLeveling({ level: Number(level) || 0 }) : undefined,
     /** Android: extra lock-screen buttons (ids) and what the speed / sleep ones say now. */
     setLockButtons: nativeExtras ? (o) => Native.setLockButtons(o) : undefined,
+    setWidget: nativeExtras ? (o) => Native.setWidget(o) : undefined,
     /** Android: Driving mode opened over the lock screen is done. */
     lockDone: nativeExtras ? () => Native.lockDone() : undefined,
     /** Android: loudness (dB per 20 ms) of the current file between two points — for the pause finder. */

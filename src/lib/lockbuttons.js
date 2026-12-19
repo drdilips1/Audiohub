@@ -74,3 +74,30 @@ export function presetOf(g) {
   const c = cleanEq(g).join();
   return EQ_PRESETS.find(([, v]) => v.join() === c)?.[0] || '';
 }
+
+/**
+ * What the home-screen player widget shows (Android, issue #20). Rounded so it changes about
+ * once a minute while playing, not every second: the widget is only redrawn when this changes.
+ */
+export function widgetInfo({ book, playing, rate, sleepUntil, sleepEndOfTrack } = {}, chapters = [], g = 0, total = 0, now = Date.now()) {
+  if (!book) return null;
+  const i = chapters.findIndex((c, k) => g >= c.start && g < (c.end ?? chapters[k + 1]?.start ?? Infinity));
+  const ch = chapters[i];
+  const start = ch ? ch.start : 0;
+  const end = ch ? (ch.end ?? chapters[i + 1]?.start ?? total) : total;
+  const min = Math.max(0, Math.ceil((end - g) / (+rate || 1) / 60));
+  const span = end - start;
+  const sleep = sleepEndOfTrack ? 'End of ch' : sleepUntil && sleepUntil > now ? `${Math.ceil((sleepUntil - now) / 60e3)} min` : '';
+  return {
+    title: book.title || '',
+    author: book.author || '',
+    narrator: book.narrator || '',
+    chapter: ch ? (chapters.length > 1 ? `Ch ${i + 1}` : '') : '',
+    chapterName: ch?.title && !/^(chapter|track|part)?\s*\d+$/i.test(ch.title.trim()) ? ch.title.trim() : '',
+    left: span > 0 && end > g ? `${min} min left` : '',
+    progress: span > 0 ? Math.min(1, Math.max(0, Math.round(((g - start) / span) * 50) / 50)) : 0,
+    speed: (+rate || 1) === 1 ? '' : speedLabel(rate),
+    sleep,
+    playing: !!playing,
+  };
+}

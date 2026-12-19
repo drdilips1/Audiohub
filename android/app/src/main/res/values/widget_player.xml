@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen player widget (#20): the quote widget's cream card in light, the scene widget's dark card at night. -->
+<resources>
+    <color name="pw_bg">#FFFAF6EC</color>
+    <color name="pw_stroke">#FFE3DAC6</color>
+    <color name="pw_text">#FF2B2822</color>
+    <color name="pw_muted">#FF6B6458</color>
+    <color name="pw_btn">#FFEFE7D6</color>
+    <color name="pw_icon">#FF2B2822</color>
+    <color name="pw_track">#38786E5A</color>
+    <color name="pw_gold">#FFB8902F</color>
+    <string name="widget_player">Now playing</string>
+    <string name="widget_player_long">Your book with its cover: play, pause, skip and chapters</string>
+    <string name="widget_player_empty">Tap play to carry on with your last book</string>
+    <string name="widget_player_play">Play or pause</string>
+    <string name="widget_player_back">Skip back</string>
+    <string name="widget_player_fwd">Skip forward</string>
+    <string name="widget_player_prev">Previous chapter</string>
+    <string name="widget_player_next">Next chapter</string>
+</resources>
