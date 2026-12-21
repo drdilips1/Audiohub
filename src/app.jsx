@@ -105,8 +105,24 @@ function widgetOpen(play) {
     .filter((p) => p?.book && !p.finished && p.book.kind !== 'text')
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
   if (!last) return;
-  nav.openOverlay('player');
-  player.openAndPlay(last.book, getDetails, play ? undefined : { autoplay: false });
+  if (!play) {
+    nav.openOverlay('player');
+    return player.openAndPlay(last.book, getDetails, { autoplay: false });
+  }
+  // Play on the widget with the app closed: start the book and go back to the home screen once it
+  // plays. If it can't play, the app stays open with the player, so the reason shows.
+  const off = player.subscribe((s) => {
+    if (s.playing) done(true);
+    else if (s.error) done(false);
+  });
+  const timer = setTimeout(() => done(false), 30e3);
+  function done(ok) {
+    off();
+    clearTimeout(timer);
+    if (ok) CapApp.minimizeApp();
+    else nav.openOverlay('player');
+  }
+  player.openAndPlay(last.book, getDetails);
 }
 if (Capacitor.isNativePlatform()) {
   CapApp.addListener('appUrlOpen', ({ url }) => openShortcut(url));

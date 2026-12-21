@@ -81,6 +81,20 @@ public class PlayerWidget extends AppWidgetProvider {
         new Handler(Looper.getMainLooper()).post(() -> refresh(app));
     }
 
+    /** Play / pause straight from the player, so the widget is right even when the app is gone. */
+    static void setPlaying(Context ctx, boolean playing) {
+        Context app = ctx.getApplicationContext();
+        int[] ids = AppWidgetManager.getInstance(app).getAppWidgetIds(new ComponentName(app, PlayerWidget.class));
+        if (ids == null || ids.length == 0) return;
+        JSONObject info = read(app);
+        if (info.optBoolean("playing", false) == playing) return;
+        try {
+            info.put("playing", playing);
+        } catch (Exception ignored) {}
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("info", info.toString()).apply();
+        refresh(app);
+    }
+
     static void refresh(Context ctx) {
         Context app = ctx.getApplicationContext();
         AppWidgetManager m = AppWidgetManager.getInstance(app);

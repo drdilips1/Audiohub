@@ -123,6 +123,7 @@ public class InkwellPlayerPlugin extends Plugin {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 emitState();
+                PlayerWidget.setPlaying(getContext(), isPlaying);
                 updateSleepWatch(isPlaying);
                 if (isPlaying && !ticking) {
                     ticking = true;
@@ -1450,5 +1451,7 @@ public class InkwellPlayerPlugin extends Plugin {
             player = null;
         }
         getContext().stopService(new Intent(getContext(), PlaybackService.class));
+        // Swiped away: playback stops with the app, so the widget shows it paused.
+        PlayerWidget.setPlaying(getContext(), false);
     }
 }
