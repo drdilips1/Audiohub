@@ -1,8 +1,7 @@
 import { neutral } from '../lib/edition.js';
-// Library → Ebooks: one search across the ebooks on this phone, in your TorBox /
-// Real-Debrid cloud, and in your source results (direct EPUB / PDF links), with
-// Read / Save right there.
+// Library → Ebooks: search this phone, your cloud, installed sources and your private OceanofPDF catalogue.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Cover, toast } from './common.jsx';
 import { Icon } from './icons.jsx';
 import { nav } from '../lib/nav.js';
@@ -12,8 +11,12 @@ import { localSrc, cloud } from '../sources/index.js';
 import { savedEbooks, loadCloudEbook, directEbookFile, directReaderBook } from '../lib/epub.js';
 import { searchSources, sourceLabel } from '../sources/sourceaddons.js';
 
+const OceanPDF = registerPlugin('OceanPDF');
+const CAN_OCEAN_PDF = Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('OceanPDF');
 const READER = /#ebook$/;
 const fmtMb = (n) => (n ? ` · ${(n / 1048576).toFixed(1)} MB` : '');
+const oceanTitle = (title) => String(title || '').replace(/^\\s*(?:\\[(?:PDF|EPUB)\\]\\s*)+/i, '').replace(/\\s+Download\\s*$/i, '').trim();
+const oceanFormats = (title) => ['PDF', 'EPUB'].filter((f) => new RegExp('\\\\[' + f + '\\\\]', 'i').test(String(title || '')));
 
 export function EbookSearchBox({ q, setQ }) {
   return (
@@ -35,7 +38,33 @@ export function EbookSearchResults({ q }) {
   const [cloudHits, setCloudHits] = useState(null);
   const [srcHits, setSrcHits] = useState(null);
   const [busy, setBusy] = useState('');
+  const [oceanHits, setOceanHits] = useState([]);
+  const [oceanQuery, setOceanQuery] = useState('');
+  const [oceanBusy, setOceanBusy] = useState(false);
   const term = q.trim();
+
+  // The native WebView returns results only after the user completes any site verification
+  // and explicitly presses Import results. The listener is retained while the Activity is open.
+  useEffect(() => {
+    if (!CAN_OCEAN_PDF) return;
+    let alive = true;
+    let handle;
+    OceanPDF.addListener('results', (event) => {
+      if (!alive) return;
+      const items = Array.isArray(event?.items) ? event.items : [];
+      setOceanHits(items);
+      setOceanQuery(String(event?.query || term));
+      setOceanBusy(false);
+      toast(items.length ? `Imported ${items.length} OceanofPDF result(s)` : 'No OceanofPDF results imported');
+    }).then((h) => {
+      if (alive) handle = h;
+      else h.remove();
+    }).catch(() => {});
+    return () => {
+      alive = false;
+      handle?.remove();
+    };
+  }, []);
 
   // On the phone: right away, as you type.
   const seen = new Set();
@@ -71,6 +100,27 @@ export function EbookSearchResults({ q }) {
     }, 700);
     return () => clearTimeout(t);
   }, [term]);
+
+  const searchOcean = async () => {
+    if (!term || term.length < 2) return toast('Enter at least two characters to search OceanofPDF');
+    setOceanBusy(true);
+    setOceanHits([]);
+    setOceanQuery(term);
+    try {
+      await OceanPDF.search({ query: term });
+    } catch (e) {
+      setOceanBusy(false);
+      toast(e?.message || 'Could not open OceanofPDF');
+    }
+  };
+
+  const openOceanBook = async (item) => {
+    try {
+      await OceanPDF.openBook({ url: item.url, title: oceanTitle(item.title) || 'OceanofPDF book' });
+    } catch (e) {
+      toast(e?.message || 'Could not open the OceanofPDF book page');
+    }
+  };
 
   const save = async (h) => {
     setBusy(h.r.link);
@@ -126,6 +176,35 @@ export function EbookSearchResults({ q }) {
             ))
           ) : (
             <p class="muted pad-s">No ebooks in your cloud match.</p>
+          )}
+        </>
+      )}
+
+      {CAN_OCEAN_PDF && (
+        <>
+          <h3 class="section-label pad">Your OceanofPDF catalogue</h3>
+          <div class="pad">
+            <button class="pill small" disabled={oceanBusy || term.length < 2} onClick={searchOcean}>
+              {oceanBusy ? <span class="spinner small" /> : 'Search OceanofPDF'}
+            </button>
+            <small class="muted">Private to this Audiohub installation. Complete any site verification in the in-app browser.</small>
+          </div>
+          {oceanHits.length > 0 && (
+            <>
+              <p class="muted pad-s">Results for “{oceanQuery}” · {oceanHits.length}</p>
+              {oceanHits.map((item) => {
+                const formats = oceanFormats(item.title);
+                return (
+                  <div class="lib-row er-src">
+                    <div>
+                      <b>{oceanTitle(item.title)}</b>
+                      <small>OceanofPDF{formats.length ? ` · ${formats.join(' / ')}` : ''}</small>
+                    </div>
+                    <button class="pill small" onClick={() => openOceanBook(item)}>Open</button>
+                  </div>
+                );
+              })}
+            </>
           )}
         </>
       )}
