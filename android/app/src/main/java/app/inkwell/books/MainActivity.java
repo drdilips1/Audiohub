@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(InkwellDownloadsPlugin.class);
         registerPlugin(InkwellTranscribePlugin.class);
         registerPlugin(InkwellWebPlugin.class);
+        registerPlugin(OceanPDFPlugin.class);
         registerPlugin(InkwellUpdatePlugin.class);
         registerPlugin(InkwellReadAloudPlugin.class);
         registerPlugin(InkwellListenPlugin.class);
@@ -50,8 +51,7 @@ public class MainActivity extends BridgeActivity {
      * The screen went off (or another app came up) while a book plays or the car is connected:
      * Android hides the app's page and slows it to a crawl, so after a minute or so the car's
      * picks, searches and the app's own steps (the next part, your place) stop being answered.
-     * Tell the page it's still shown; Android sends "hidden" a moment after this, hence the
-     * second go.
+     * Tell the page, so it can pause expensive work while it isn't visible.
      */
     @Override
     public void onStart() {
@@ -71,11 +71,6 @@ public class MainActivity extends BridgeActivity {
         h.postDelayed(keep, 2000);
     }
 
-    /**
-     * Out of sight (screen off or another app): the page is kept "shown" for the car and the
-     * player, so its animations would keep drawing unseen and drain the battery. Tell it, so it
-     * stops them (html[data-away]); the player also reports its place less often meanwhile.
-     */
     private void away(boolean gone) {
         InkwellPlayerPlugin.away = gone;
         try {
@@ -84,15 +79,10 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
     }
 
-    /**
-     * The comic reader asked for the volume buttons: they turn pages instead of changing the
-     * volume (only while a comic is open — see InkwellWebPlugin.volumeKeys).
-     */
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        int code = event.getKeyCode();
-        if (InkwellWebPlugin.wantsVolumeKeys() && (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) {
-            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) InkwellWebPlugin.volumeKey(code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ? "next" : "previous");
+        if (InkwellWebPlugin.wantsVolumeKeys() && (event.getKeyCode() == android.view.KeyEvent.KEYCODE_VOLUME_UP || event.getKeyCode() == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) InkwellWebPlugin.volumeKey(event.getKeyCode() == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ? "next" : "previous");
             return true;
         }
         return super.dispatchKeyEvent(event);
@@ -103,14 +93,11 @@ public class MainActivity extends BridgeActivity {
         if (intent == null || !"android.media.action.MEDIA_PLAY_FROM_SEARCH".equals(intent.getAction())) return;
         String q = intent.getStringExtra(android.app.SearchManager.QUERY);
         InkwellPlayerPlugin.voicePlay(this, q == null ? "" : q);
-        intent.setAction(Intent.ACTION_MAIN); // not again on rotation
+        intent.setAction(Intent.ACTION_MAIN);
     }
 
     // ------------------------------------------- Ask from the lock screen
-    // The lock screen's Ask button opens Driving mode on top of the lock screen (no unlocking):
-    // a full-screen notification, which Android turns straight into the screen while locked
-    // (unlocked, it shows as a "Tap to ask" banner). Closing Driving mode goes back to the lock.
-
+    // The lock screen Ask button opens Driving mode on top of the lock screen.
     static volatile boolean inFront = false;
     static final String ASK_URL = "app.inkwell.books://ask?lock=1";
     private static final int ASK_NOTE = 7311;
@@ -129,8 +116,8 @@ public class MainActivity extends BridgeActivity {
     }
 
     static void openOverLock(android.content.Context ctx) {
-        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ASK_URL), ctx, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(ASK_URL), ctx, MainActivity.class);
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
         i.putExtra("overLock", true);
         android.app.PendingIntent pi = android.app.PendingIntent.getActivity(ctx, ASK_NOTE, i, android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
         android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
@@ -159,7 +146,7 @@ public class MainActivity extends BridgeActivity {
 
     private void overLock(Intent intent) {
         if (intent == null || !intent.getBooleanExtra("overLock", false)) return;
-        intent.removeExtra("overLock"); // not again on rotation
+        intent.removeExtra("overLock");
         android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(ASK_NOTE);
         shownOverLock = true;
@@ -171,7 +158,6 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    /** Driving mode (opened from the lock screen) closed: stop showing over the lock; back to it if locked. */
     void leaveLock() {
         if (!shownOverLock) return;
         shownOverLock = false;
@@ -181,7 +167,5 @@ public class MainActivity extends BridgeActivity {
         } else {
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         }
-        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
-        if (km != null && km.isKeyguardLocked()) moveTaskToBack(true);
     }
 }
