@@ -19,6 +19,7 @@ import { PhoneButtons, usePhoneRun } from './Library.jsx';
 import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
 import { BringCard } from '../components/bring-card.jsx';
+import { CinderCatalog } from '../components/cinder-catalog.jsx';
 import { toast, clearRowCache } from '../components/common.jsx';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
@@ -1666,6 +1667,9 @@ function AddonsCard() {
   const [raw, setRaw] = useState(null);
   return (
     <>
+      <b class="set-sub">Cinder community repository</b>
+      <CinderCatalog />
+      <div class="set-divider" />
       <p class="muted pad-s">
         Paste an addon link: a source addon (a JSON link), a Stremio-style manifest, or an addon collection. Only install addons you trust.
       </p>
