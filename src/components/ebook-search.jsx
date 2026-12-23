@@ -12,7 +12,7 @@ import { savedEbooks, loadCloudEbook, directEbookFile, directReaderBook } from '
 import { searchSources, sourceLabel } from '../sources/sourceaddons.js';
 
 const OceanPDF = registerPlugin('OceanPDF');
-const CAN_OCEAN_PDF = Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('OceanPDF');
+const CAN_OCEAN_PDF = import.meta.env.VITE_OCEANPDF_PRIVATE === 'true' && Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('OceanPDF');
 const READER = /#ebook$/;
 const fmtMb = (n) => (n ? ` · ${(n / 1048576).toFixed(1)} MB` : '');
 const oceanTitle = (title) => String(title || '').replace(/^(\[(?:PDF|EPUB)\]\s*)+/i, '').replace(/\s+Download\s*$/i, '').trim();
