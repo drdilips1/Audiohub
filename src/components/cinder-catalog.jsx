@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Icon } from './icons.jsx';
 
 const REPO_URL = 'https://raw.githubusercontent.com/TrexxyMon/Cinder-Extensions/main/repo.json';
 const REPO_PAGE = 'https://github.com/TrexxyMon/Cinder-Extensions';
