@@ -49,14 +49,19 @@ export function EbookSearchResults({ q }) {
     if (!CAN_OCEAN_PDF) return;
     let alive = true;
     let handle;
-    OceanPDF.addListener('results', (event) => {
+    const resultsListener = OceanPDF.addListener('results', (event) => {
       if (!alive) return;
       const items = Array.isArray(event?.items) ? event.items : [];
       setOceanHits(items);
       setOceanQuery(String(event?.query || term));
       setOceanBusy(false);
       toast(items.length ? `Imported ${items.length} OceanofPDF result(s)` : 'No OceanofPDF results imported');
-    }).then((h) => {
+    });
+    const cancelledListener = OceanPDF.addListener('cancelled', () => {
+      if (alive) setOceanBusy(false);
+    });
+    Promise.all([resultsListener, cancelledListener]).then((handles) => {
+      const h = { remove: () => handles.forEach((item) => item.remove()) };
       if (alive) handle = h;
       else h.remove();
     }).catch(() => {});
