@@ -16,7 +16,7 @@ const CAN_OCEAN_PDF = Capacitor.getPlatform() === 'android' && Capacitor.isPlugi
 const READER = /#ebook$/;
 const fmtMb = (n) => (n ? ` · ${(n / 1048576).toFixed(1)} MB` : '');
 const oceanTitle = (title) => String(title || '').replace(/^\\s*(?:\\[(?:PDF|EPUB)\\]\\s*)+/i, '').replace(/\\s+Download\\s*$/i, '').trim();
-const oceanFormats = (title) => ['PDF', 'EPUB'].filter((f) => new RegExp('\\\\[' + f + '\\\\]', 'i').test(String(title || '')));
+const oceanFormats = (title) => ['PDF', 'EPUB'].filter((f) => String(title || '').toUpperCase().includes('[' + f + ']'));
 
 export function EbookSearchBox({ q, setQ }) {
   return (
