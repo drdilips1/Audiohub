@@ -35,6 +35,7 @@ public class OceanPDFActivity extends Activity {
     private TextView importButton;
     private String query = "";
     private boolean searchMode;
+    private boolean importedResults;
 
     private int dp(int value) {
         return (int) TypedValue.applyDimension(
@@ -173,7 +174,7 @@ public class OceanPDFActivity extends Activity {
         Uri uri = current == null ? null : Uri.parse(current);
         if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())
             || !"oceanofpdf.com".equalsIgnoreCase(uri.getHost())
-            || !uri.getPath().startsWith("/wp-json/wp/v2/search")) {
+            || uri.getPath() == null || !uri.getPath().startsWith("/wp-json/wp/v2/search")) {
             showNote("Open the OceanofPDF search-results JSON page first.");
             return;
         }
@@ -215,6 +216,7 @@ public class OceanPDFActivity extends Activity {
                     }
                 }
                 if (safe.length() == 0) throw new Exception("No usable book results were found on this page");
+                importedResults = true;
                 OceanPDFPlugin.imported(safe, query);
                 runOnUiThread(() -> {
                     Toast.makeText(this, safe.length() + " OceanofPDF result(s) added to Audiohub", Toast.LENGTH_LONG).show();
@@ -243,6 +245,7 @@ public class OceanPDFActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (searchMode && !importedResults) OceanPDFPlugin.cancelled(query);
         CookieManager.getInstance().flush();
         if (web != null) {
             web.stopLoading();
