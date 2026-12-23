@@ -144,6 +144,31 @@ final class CarCatalog {
         } catch (Exception ignored) {}
     }
 
+    /**
+     * Played to the end in the car without the app: off Continue listening (it stays in Recently
+     * played), and the app marks it finished when it next opens.
+     */
+    static void finish(Context c, String id) {
+        try {
+            JSONObject all = new JSONObject(prefs(c).getString("progress", "{}"));
+            JSONObject p = all.optJSONObject(id);
+            if (p == null) p = new JSONObject();
+            p.put("finished", true);
+            p.put("at", System.currentTimeMillis());
+            all.put(id, p);
+            JSONObject cat = get(c);
+            JSONArray a = list(c, "continue");
+            JSONArray out = new JSONArray();
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.optJSONObject(i);
+                if (x != null && !id.equals(x.optString("id"))) out.put(x);
+            }
+            cat.put("continue", out);
+            prefs(c).edit().putString("progress", all.toString()).putString("catalog", cat.toString()).apply();
+            cached = cat;
+        } catch (Exception ignored) {}
+    }
+
     /** What the car asked for and what happened (the last 20), for Report a problem. No addresses. */
     static void log(Context c, String what) {
         try {

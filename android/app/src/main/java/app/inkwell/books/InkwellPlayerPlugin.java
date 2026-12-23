@@ -314,6 +314,8 @@ public class InkwellPlayerPlugin extends Plugin {
     public void setSkips(PluginCall call) {
         skipForwardS = Math.max(5, call.getDouble("forward", 30.0));
         skipBackS = Math.max(5, call.getDouble("back", 15.0));
+        getContext().getSharedPreferences("carSkips", Context.MODE_PRIVATE).edit()
+            .putFloat("forward", (float) skipForwardS).putFloat("back", (float) skipBackS).apply();
         call.resolve();
     }
 

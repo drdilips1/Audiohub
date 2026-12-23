@@ -1,12 +1,15 @@
 package app.inkwell.books;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DataSource;
@@ -111,22 +114,89 @@ public class PlaybackService extends MediaLibraryService {
                 if (isPlaying) main.postDelayed(keepPlace, 15000);
             }
 
+            // The end of the book or episode: finished, so the car's Play doesn't come back to it.
+            @Override
+            public void onPlaybackStateChanged(int state) {
+                if (state != Player.STATE_ENDED || CarLibrary.carBook == null) return;
+                CarCatalog.finish(PlaybackService.this, CarLibrary.carBook);
+                CarCatalog.log(PlaybackService.this, "finished in the car with the app closed");
+            }
+
             @Override
             public void onPlayerError(@androidx.annotation.NonNull androidx.media3.common.PlaybackException error) {
                 CarCatalog.log(PlaybackService.this, "couldn't play (" + error.getErrorCodeName() + ") — saved links may have expired: open the app once");
             }
         });
-        ownSession = new MediaLibrarySession.Builder(this, ownPlayer, new CarLibrary(this))
+        ownSession = new MediaLibrarySession.Builder(this, withSkips(ownPlayer), new CarLibrary(this))
             .setPeriodicPositionUpdateEnabled(false) // see InkwellPlayerPlugin: Bluetooth crash (#18)
             .setBitmapLoader(InkwellPlayerPlugin.smallCovers(this))
             .build();
         session = ownSession;
     }
 
+    /**
+     * The car's next / previous become skip forward / back by your skip lengths (Settings), as with
+     * the app open: a podcast episode is one part, so "next part" did nothing (#21).
+     */
+    private Player withSkips(ExoPlayer p) {
+        SharedPreferences sp = getSharedPreferences("carSkips", Context.MODE_PRIVATE);
+        return new ForwardingPlayer(p) {
+            @Override
+            public Player.Commands getAvailableCommands() {
+                return super.getAvailableCommands().buildUpon()
+                    .add(Player.COMMAND_SEEK_TO_NEXT).add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM).add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                    .build();
+            }
+
+            @Override
+            public boolean isCommandAvailable(int command) {
+                return command == Player.COMMAND_SEEK_TO_NEXT || command == Player.COMMAND_SEEK_TO_PREVIOUS ||
+                    command == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM || command == Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM ||
+                    super.isCommandAvailable(command);
+            }
+
+            @Override
+            public void seekToNext() {
+                skip(sp.getFloat("forward", 30f));
+            }
+
+            @Override
+            public void seekToNextMediaItem() {
+                skip(sp.getFloat("forward", 30f));
+            }
+
+            @Override
+            public void seekToPrevious() {
+                skip(-sp.getFloat("back", 15f));
+            }
+
+            @Override
+            public void seekToPreviousMediaItem() {
+                skip(-sp.getFloat("back", 15f));
+            }
+
+            private void skip(float seconds) {
+                if (p.getMediaItemCount() == 0) return;
+                long to = p.getCurrentPosition() + (long) (seconds * 1000);
+                long dur = p.getDuration();
+                int i = p.getCurrentMediaItemIndex();
+                if (dur != C.TIME_UNSET && to >= dur) {
+                    // Past this part's end: the start of the next part, else just before the end.
+                    if (i + 1 < p.getMediaItemCount()) p.seekTo(i + 1, 0);
+                    else p.seekTo(i, Math.max(0, dur - 1000));
+                } else {
+                    p.seekTo(i, Math.max(0, to));
+                }
+            }
+        };
+    }
+
     private static void savePlace() {
         ExoPlayer p = ownPlayer;
         PlaybackService s = running;
         if (p == null || s == null || CarLibrary.carBook == null || p.getMediaItemCount() == 0) return;
+        if (p.getPlaybackState() == Player.STATE_ENDED) return; // finished: CarCatalog.finish has it
         int track = p.getCurrentMediaItemIndex() + CarLibrary.carTrackOffset;
         double time = p.getCurrentPosition() / 1000.0;
         CarCatalog.saveProgress(s, CarLibrary.carBook, track, time);
@@ -160,9 +230,9 @@ public class PlaybackService extends MediaLibraryService {
     public void onDestroy() {
         savePlace();
         if (ownSession != null) {
+            if (session == ownSession) session = null;
             ownSession.release();
             ownSession = null;
-            if (session != null && session.getPlayer() == ownPlayer) session = null;
         }
         if (ownPlayer != null) {
             ownPlayer.release();

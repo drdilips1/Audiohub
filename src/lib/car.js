@@ -154,7 +154,10 @@ if (ON) {
         for (const uid of ids) {
           const g = got[uid];
           const cur = all[uid];
-          if (!cur || (cur.updatedAt || 0) < g.at) next[uid] = { ...(cur || { kind: 'audio', book: bookFor(uid) }), track: g.track, time: g.time, updatedAt: g.at };
+          if (cur && (cur.updatedAt || 0) >= g.at) continue;
+          const base = cur || { kind: 'audio', book: bookFor(uid) };
+          // Played to the end in the car with the app closed (#21).
+          next[uid] = g.finished ? { ...base, finished: true, percent: 1, updatedAt: g.at } : { ...base, track: g.track, time: g.time, updatedAt: g.at };
         }
         return next;
       });
