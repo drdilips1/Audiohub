@@ -92,4 +92,12 @@ public class OceanPDFPlugin extends Plugin {
         payload.put("query", query == null ? "" : query);
         plugin.notifyListeners("results", payload, true);
     }
+
+    static void cancelled(String query) {
+        OceanPDFPlugin plugin = instance;
+        if (plugin == null) return;
+        JSObject payload = new JSObject();
+        payload.put("query", query == null ? "" : query);
+        plugin.notifyListeners("cancelled", payload, true);
+    }
 }
