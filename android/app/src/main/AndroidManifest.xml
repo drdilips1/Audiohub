@@ -17,12 +17,6 @@
             android:exported="false" />
 
         <activity
-            android:name=".OceanPDFActivity"
-            android:theme="@style/AppTheme.NoActionBar"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode"
-            android:exported="false" />
-
-        <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
@@ -35,11 +29,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- "Hey Google, play … on AudioYam" (phone and Android Auto): Assistant only offers
+                 apps that take this; the book is found in yours and played. -->
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
+            <!-- Sign-in redirect (Supabase OAuth) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -47,6 +44,7 @@
                 <data android:scheme="app.inkwell.books" android:host="auth" />
             </intent-filter>
 
+            <!-- App shortcuts: Driving mode, and Ask AI by voice straight away -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -54,12 +52,14 @@
                 <data android:scheme="app.inkwell.books" android:host="ask" />
                 <data android:scheme="app.inkwell.books" android:host="scene" />
             </intent-filter>
+            <!-- Shared quotes: audiohub://q/… (from the link page's "Open in Audiohub") -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="audiohub" android:host="q" />
             </intent-filter>
+            <!-- Open with / Share: EPUB and PDF files open in the reader -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -68,6 +68,7 @@
                 <data android:scheme="file" />
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/pdf" />
+                <!-- Comics: tapping a downloaded .cbz / .cbr offers AudioYam (comic reader). -->
                 <data android:mimeType="application/vnd.comicbook+zip" />
                 <data android:mimeType="application/vnd.comicbook-rar" />
                 <data android:mimeType="application/x-cbz" />
@@ -78,11 +79,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/pdf" />
+                <!-- Comics: tapping a downloaded .cbz / .cbr offers AudioYam (comic reader). -->
                 <data android:mimeType="application/vnd.comicbook+zip" />
                 <data android:mimeType="application/vnd.comicbook-rar" />
                 <data android:mimeType="application/x-cbz" />
                 <data android:mimeType="application/x-cbr" />
             </intent-filter>
+            <!-- "Find books in…": a link, a list or a picture shared from another app. -->
             <intent-filter android:label="Find books in AudioYam">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -90,8 +93,16 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
         </activity>
 
+        <activity
+            android:name=".OceanPDFActivity"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode"
+            android:exported="false" />
+
+        <!-- Home-screen widget: Play a scene, Driving mode -->
         <receiver
             android:name=".SceneWidget"
             android:label="@string/widget_scene"
@@ -99,9 +110,10 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/scene_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_scene_info" />
         </receiver>
 
+        <!-- Home-screen widget: a quote from your highlights, new each day -->
         <receiver
             android:name=".QuoteWidget"
             android:label="@string/widget_quote"
@@ -109,13 +121,15 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quote_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_info" />
         </receiver>
 
+        <!-- Android Auto: shows the app with the book that's playing (see CarLibrary) -->
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
 
+        <!-- Background audiobook playback (Media3) -->
         <service
             android:name=".PlaybackService"
             android:exported="true"
@@ -127,11 +141,13 @@
             </intent-filter>
         </service>
 
+        <!-- Reading aloud keeps going with the screen off / app closed -->
         <service
             android:name=".ReadAloudService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Keeps long downloads (voices) going when you leave the app -->
         <service
             android:name=".BackgroundWorkService"
             android:exported="false"
@@ -142,18 +158,24 @@
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"></meta-data>
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
         </provider>
     </application>
 
+    <!-- Let the app see installed text-to-speech engines (Android 11+) -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Google's speech input, for voice questions in Ask AI -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <!-- The StoryShots app, opened from a book's "S" (found by id, else by name) -->
         <package android:name="com.storyshots.android" />
+        <!-- Torrent apps (LibreTorrent, Flud…): listed in Settings → Torrent app, and handed magnet links -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="magnet" />
@@ -164,16 +186,22 @@
         </intent>
     </queries>
 
+    <!-- Permissions -->
+    <!-- In-app updates: open the installer for a downloaded new version -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Background audiobook playback with lock-screen / notification controls -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The lock screen Ask button opens Driving mode over the lock screen. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Whisper Notes: your own voice note at a moment of a book (asked for only when you record one). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 </manifest>
