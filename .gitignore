@@ -9,3 +9,5 @@ android/capacitor-cordova-android-plugins/
 *.keystore
 *.jks
 out/
+.env.local
+.env.*.local
