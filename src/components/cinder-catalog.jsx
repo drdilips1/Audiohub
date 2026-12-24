@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Icon } from './icons.jsx';
 
 const REPO_URL = 'https://raw.githubusercontent.com/TrexxyMon/Cinder-Extensions/main/repo.json';
 const REPO_PAGE = 'https://github.com/TrexxyMon/Cinder-Extensions';
@@ -13,7 +14,7 @@ const CATEGORIES = [
 ];
 
 function categoryOf(extension) {
-  const values = [extension.contentType, ...(extension.contentTypes || [])].map((x) => String(x || '').toLowerCase());
+  const values = [extension.contentType, ...(Array.isArray(extension.contentTypes) ? extension.contentTypes : [])].map((x) => String(x || '').toLowerCase());
   if (values.some((x) => /audio/.test(x))) return 'audiobook';
   if (values.some((x) => /ebook|book/.test(x))) return 'books';
   if (values.some((x) => /manga/.test(x))) return 'manga';
@@ -72,7 +73,7 @@ export function CinderCatalog() {
     const q = query.trim().toLowerCase();
     return (repo?.extensions || []).filter((item) => {
       const matchesCategory = category === 'all' || categoryOf(item) === category;
-      const text = [item.name, item.id, item.description, item.language, item.contentType, ...(item.contentTypes || [])].join(' ').toLowerCase();
+      const text = [item.name, item.id, item.description, item.language, item.contentType, ...(Array.isArray(item.contentTypes) ? item.contentTypes : [])].join(' ').toLowerCase();
       return matchesCategory && (!q || text.includes(q));
     });
   }, [repo, query, category]);
