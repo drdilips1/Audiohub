@@ -8,28 +8,21 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'dec-2026-c';
+const EDITION = 'dec-2026-d';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
   {
-    icon: 'sparkle',
-    title: 'Real books in your picks',
-    bold: 'Home and Discover.',
-    text: 'Picked for you, your topic shelves and Discover now show real books only — no 10-minute book summaries, no podcast episodes posing as books, nothing under an hour. Podcasts stay in the Podcasts tab, as before.',
+    icon: 'grid',
+    title: 'A player on your home screen',
+    bold: 'Long-press your home screen → Widgets → AudioYam.',
+    text: 'The book’s cover with play / pause, skip back and forward, chapters, speed and the sleep timer — in three sizes. Play starts the book in the background without opening the app, and the widget shows paused once you swipe the app away.',
   },
   {
-    icon: 'search',
-    title: 'Releases in your language, on tap',
-    bold: 'A book page → Sources.',
-    text: 'With Discover → Books in set to Deutsch, Français, Español or Italiano, a book’s sources show “Search Deutsch releases”. One tap finds the book’s title in that language (Der Astronaut for Project Hail Mary) and searches it once — nothing runs until you tap, so browsing stays quick.',
-    full: true,
-  },
-  {
-    icon: 'moon',
-    title: 'Fell asleep? Go back further',
-    bold: 'Settings → Playback.',
-    text: 'Choose how far “Go back” on “You drifted off?” takes you after the sleep timer: 5 to 60 minutes (10 as before).',
+    icon: 'car',
+    title: 'Android Auto, with the app closed',
+    bold: 'In the car.',
+    text: 'The skip buttons now jump by your skip lengths (15 seconds back and forward, or whatever you set) instead of doing nothing. A podcast episode you finish in the car leaves Continue and counts as finished, so Play starts the next one rather than the same episode again.',
   },
 ];
 // The store edition: no torrent card, and no book sites named.
