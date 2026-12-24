@@ -108,7 +108,6 @@ export function CinderCatalog() {
           {visible.map((item) => {
             const script = safeScriptUrl(item.scriptUrl);
             const categoryName = categoryOf(item);
-            const ocean = item.id === 'oceanofpdf';
             return (
               <div class="set-row cinder-extension" key={item.id}>
                 <span class="addon-logo"><Icon name="puzzle" size={18} /></span>
@@ -116,7 +115,7 @@ export function CinderCatalog() {
                   <b>{item.name}</b>
                   <small>v{item.version || '—'} · {item.language || 'Unknown language'} · {categoryName === 'other' ? item.contentType || 'Other' : categoryName}</small>
                   {item.description && <small>{item.description}</small>}
-                  <small class="muted">{ocean ? 'Audiohub has a separate private OceanofPDF browser integration.' : 'Cinder runtime required · not directly installable in Audiohub'}</small>
+                  <small class="muted">Cinder runtime required · not directly installable in Audiohub</small>
                   {item.isAdult && <small class="muted">Adult content extension</small>}
                 </div>
                 {script && <a class="pill small" href={script} target="_blank" rel="noopener noreferrer">Script</a>}
