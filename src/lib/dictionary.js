@@ -14,6 +14,18 @@ const strip = (html) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// Meanings that only point at another word ("The state of being interdependent.", "Plural of
+// cat.", "In a happy manner."): that word's own meaning is shown with them.
+const POINTER = /^(?:(?:the )?(?:state|quality|condition|fact|act|process|property|result|instance) of (?:being )?|(?:an? |the )?(?:plural|(?:simple )?past(?: tense)?|past participle|present participle|third-person singular|comparative|superlative|alternative (?:form|spelling)|obsolete (?:form|spelling)|misspelling|abbreviation|initialism|synonym)(?: form)? of |in an? .{0,40}? (?:manner|way)$|one who |someone who |that which |(?:of|relating to|pertaining to) (?:or relating to )?)/i;
+const firstLink = (html) => {
+  const m = /<a [^>]*href="\/wiki\/([^"#?]+)/.exec(String(html || ''));
+  try {
+    return m ? decodeURIComponent(m[1]).replace(/_/g, ' ') : '';
+  } catch {
+    return '';
+  }
+};
+
 /** The word as a dictionary wants it: no quotes or punctuation around it. */
 export function cleanWord(text) {
   return String(text || '')
@@ -33,7 +45,11 @@ export function readEntries(json, want = 'en') {
   for (const code of langs) {
     for (const part of Array.isArray(json[code]) ? json[code] : []) {
       const defs = (part.definitions || [])
-        .map((d) => ({ text: strip(d.definition), example: strip((d.examples || [])[0] || (d.parsedExamples || [])[0]?.example || '') }))
+        .map((d) => {
+          const text = strip(d.definition);
+          const ref = text.length < 90 && POINTER.test(text) ? firstLink(d.definition) : '';
+          return { text, example: strip((d.examples || [])[0] || (d.parsedExamples || [])[0]?.example || ''), ...(ref ? { ref } : {}) };
+        })
         .filter((d) => d.text)
         .slice(0, 3);
       if (defs.length) out.push({ language: part.language || code, pos: part.partOfSpeech || '', defs });
@@ -59,7 +75,14 @@ export async function lookUp(text, want = 'en') {
     const p = (async () => {
       let json = await fetchWord(word);
       if (!readEntries(json, want).length && word !== word.toLowerCase()) json = await fetchWord(word.toLowerCase());
-      return readEntries(json, want);
+      const entries = readEntries(json, want);
+      // Words only pointed at: their own first meanings (two at most), shown under the pointer.
+      const refs = [...new Set(entries.flatMap((e) => e.defs.map((d) => d.ref)).filter((r) => r && r.toLowerCase() !== word.toLowerCase()))].slice(0, 2);
+      const meant = Object.fromEntries(
+        await Promise.all(refs.map(async (r) => [r, readEntries(await fetchWord(r).catch(() => null), want)[0]?.defs.slice(0, 2).map((d) => d.text) || []])),
+      );
+      for (const e of entries) for (const d of e.defs) if (meant[d.ref]?.length) d.refDefs = meant[d.ref];
+      return entries;
     })();
     cache.set(key, p);
     p.catch(() => cache.delete(key));
