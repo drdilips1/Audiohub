@@ -144,6 +144,7 @@ export function Discover() {
 // Results are drawn separately from the search box so typing doesn't redraw every grid.
 // Royal Road (full edition only: the store edition names no site, so it isn't even in that build).
 const WebNovels = import.meta.env.VITE_EDITION === 'store' ? null : lazy(() => import('../components/web-novels.jsx').then((m) => ({ default: m.WebNovels })));
+const MangaResults = import.meta.env.VITE_EDITION === 'store' ? null : lazy(() => import('../components/manga-results.jsx').then((m) => ({ default: m.MangaResults })));
 
 const Results = memo(function Results({ results, filter, setFilter, term, pending }) {
   const groups = Object.entries(results)
@@ -168,6 +169,11 @@ const Results = memo(function Results({ results, filter, setFilter, term, pendin
         <ResultGroup key={src} src={src} items={items} />
       ))}
       {sourceAddons().length > 0 && (filter === 'all' || filter === 'audio' || filter === 'text') && <SourceResults query={term} title={term} />}
+      {MangaResults && !STORE && settings.get().mangadex !== false && (filter === 'all' || filter === 'text') && (
+        <Suspense fallback={null}>
+          <MangaResults term={term} />
+        </Suspense>
+      )}
       {WebNovels && !STORE && settings.get().webNovels !== false && (filter === 'all' || filter === 'text') && (
         <Suspense fallback={null}>
           <WebNovels term={term} />

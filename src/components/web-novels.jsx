@@ -7,6 +7,7 @@ import { nav } from '../lib/nav.js';
 import { useStore } from '../lib/store.js';
 import { savedEbooks } from '../lib/epub.js';
 import { rrSearch, rrEpub } from '../sources/royalroad.js';
+import { logError } from '../lib/report.js';
 
 const cache = new Map();
 export const rrBook = (s) => ({ uid: `rr:${s.id}`, source: 'rr', kind: 'text', title: s.title, author: s.author, cover: s.cover, ebookFormat: 'EPUB', link: s.link });
@@ -52,18 +53,31 @@ function Row({ s }) {
 export function WebNovels({ term }) {
   const q = String(term || '').trim();
   const [hits, setHits] = useState(() => cache.get(q) || null);
+  const [error, setError] = useState('');
   useEffect(() => {
+    setError('');
     if (q.length < 3) return setHits(null);
     if (cache.has(q)) return setHits(cache.get(q));
     let alive = true;
-    const t = setTimeout(() => rrSearch(q).then((r) => (cache.set(q, r.slice(0, 5)), alive && setHits(r.slice(0, 5))), () => alive && setHits([])), 700);
+    setHits(null);
+    const t = setTimeout(
+      () =>
+        rrSearch(q).then(
+          (r) => (cache.set(q, r.slice(0, 5)), alive && setHits(r.slice(0, 5))),
+          (e) => (logError('Royal Road', e.message), alive && (setHits([]), setError(e.message || 'No answer'))),
+        ),
+      700,
+    );
     return () => ((alive = false), clearTimeout(t));
   }, [q]);
-  if (!hits?.length) return null;
+  if (q.length < 3) return null;
   return (
     <section class="web-novels">
       <h3 class="section-label pad">Web novels</h3>
-      {hits.map((s) => (
+      {!hits && !error && <p class="muted small pad">Searching Royal Road…</p>}
+      {error && <p class="muted small pad">Royal Road didn’t answer: {error}</p>}
+      {hits && !hits.length && !error && <p class="muted small pad">No web novels on Royal Road for “{q}”.</p>}
+      {(hits || []).map((s) => (
         <Row key={s.id} s={s} />
       ))}
     </section>

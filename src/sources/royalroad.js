@@ -87,7 +87,13 @@ export function readChapter(html) {
   return toXhtml(box.innerHTML);
 }
 
-export const rrSearch = async (q) => (String(q || '').trim() ? readSearch(await page(`${RR}/fictions/search?globalFilters=true&title=${encodeURIComponent(q.trim())}`)) : []);
+export async function rrSearch(q) {
+  if (!String(q || '').trim()) return [];
+  const html = await page(`${RR}/fictions/search?globalFilters=true&title=${encodeURIComponent(q.trim())}`);
+  // A "checking your browser" page instead of results: said, not shown as "nothing found".
+  if (!/fiction-list-item|fictions\/search/i.test(html) && /just a moment|cf-chl|challenge-platform|captcha/i.test(html)) throw new Error('Royal Road asked for a human check — open royalroad.com once in the browser, then try again');
+  return readSearch(html);
+}
 
 /** The whole story as EPUB bytes. onProgress(done, total). */
 export async function rrEpub(id, onProgress = () => {}) {
