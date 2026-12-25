@@ -200,10 +200,18 @@ function ContinueSeries() {
 
 // ---- For you ----------------------------------------------------------------------
 /** One strong pick from your taste, opened ready to play (the 🎲 by the tabs). */
-async function surprise() {
+// Picks already shown this session: the dice doesn't land on them again until all have been seen.
+const shown = new Set();
+/** `again`: from the book page's own 🎲 — that page is swapped for the next pick (Back still goes to Discover). */
+export async function surprise(again = false) {
   const list = (cachedRow('homeRec') || []).length ? cachedRow('homeRec') : await recommendedForYou();
   const top = (list || []).filter((b) => b?.title).slice(0, 15);
-  if (top.length) nav.push('book', { book: top[Math.floor(Math.random() * top.length)] });
+  if (!top.length) return;
+  let fresh = top.filter((b) => !shown.has(b.uid || b.title));
+  if (!fresh.length) (shown.clear(), (fresh = top));
+  const pick = fresh[Math.floor(Math.random() * fresh.length)];
+  shown.add(pick.uid || pick.title);
+  nav[again ? 'replace' : 'push']('book', { book: pick, surprise: true });
 }
 
 /**

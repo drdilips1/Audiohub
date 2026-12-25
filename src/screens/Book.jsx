@@ -120,7 +120,8 @@ function ComicVineInfo({ book, hasText }) {
   );
 }
 
-export function Book({ book: initial }) {
+export function Book({ book: initial, surprise: fromDice }) {
+  const [rolling, setRolling] = useState(false);
   const [book, setBook] = useState(initial);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -287,6 +288,23 @@ export function Book({ book: initial }) {
           </button>
           <span />
           <div class="topbar-right">
+            {/* Opened by the dice: roll again right here. */}
+            {fromDice && (
+              <button
+                class="icon-btn glass dice-again"
+                aria-label="Another pick"
+                title="Another pick"
+                disabled={rolling}
+                onClick={() => {
+                  setRolling(true);
+                  import("../components/discover-tabs.jsx")
+                    .then((m) => m.surprise(true))
+                    .finally(() => setRolling(false));
+                }}
+              >
+                {rolling ? <span class="spinner small" /> : "🎲"}
+              </button>
+            )}
             {book.source !== "pod" && (
               <button
                 class="icon-btn glass"
