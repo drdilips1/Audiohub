@@ -476,7 +476,7 @@ function remember(uid, doc) {
 // Listen and Read aloud don't download them again and work offline.
 const CACHE = 'kathava-ebooks';
 const cacheKey = (uid) => `https://kathava.local/ebook/${encodeURIComponent(uid)}`;
-async function cachedBytes(uid) {
+export async function cachedBytes(uid) {
   // Kept in Downloads/Audiohub (Android): read from there. Deleted there (Files app): forgotten,
   // so it downloads again like any book not kept.
   const kept = savedEbooks.get()[uid];
