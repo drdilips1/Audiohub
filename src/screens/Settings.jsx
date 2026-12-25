@@ -2113,7 +2113,38 @@ export function Settings() {
       <Section icon="download" title="Storage" keys="storage space size room clear cache gb mb full phone">
         <StorageCard />
       </Section>
-      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur shadow animation motion effects">
+      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur shadow animation motion effects design journal magazine">
+        {/* Design: Classic (as always) or Journal — a calm magazine look with the cover's colours behind the page. */}
+        <div class="set-row column">
+          <div>
+            <b>Design</b>
+            <small>Journal: reads like a small magazine about books — serif headings, thin lines, one brass accent, and the cover's colours glowing softly behind the page. Every button and setting stays.</small>
+          </div>
+          <div class="chips">
+            {[
+              ['classic', 'Classic'],
+              ['journal', 'Journal'],
+            ].map(([m, label]) => (
+              <button class={'pill small' + ((st.design === 'journal' ? 'journal' : 'classic') === m ? ' active' : '')} onClick={() => settings.patch({ design: m })}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {st.design === 'journal' && (
+            <div class="chips">
+              {[
+                ['ink', 'Ink'],
+                ['paper', 'Paper'],
+                ['noir', 'Noir'],
+                ['yours', 'Your theme'],
+              ].map(([m, label]) => (
+                <button class={'pill small' + ((st.journalPalette || 'ink') === m ? ' active' : '')} onClick={() => settings.patch({ journalPalette: m })}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div class="set-row column">
           <div>
             <b>Mode</b>

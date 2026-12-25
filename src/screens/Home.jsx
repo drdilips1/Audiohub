@@ -38,6 +38,7 @@ import { comeBackTo, comeBackDismissed, wantRecap, awayText } from '../lib/resur
 import { bookmarks } from '../lib/store.js';
 import { STORE, neutral } from '../lib/edition.js';
 import { StoreWelcome } from '../components/store-welcome.jsx';
+import { JrMasthead, JrFeature, JrContinue, JrShelf, JrList, JrNumbered } from '../components/journal-home.jsx';
 
 // Store edition: no service named — a cloud row is "Your cloud".
 const cloudName = (n) => (STORE ? 'cloud' : n);
@@ -912,8 +913,16 @@ export function Home() {
       ),
   };
   const me = firstName(st.myName, acct);
+  // Journal design: the daily edition (same books, magazine layout). A book shown above isn't repeated below.
+  const jr = st.design === 'journal';
+  const [featured, setFeatured] = useState('');
   return (
-    <div class="screen home">
+    <div class={'screen home' + (jr ? ' jr-page' : '')}>
+      {jr ? (
+        <JrMasthead>
+          <ThemeDice />
+        </JrMasthead>
+      ) : (
       <header class="home-top home-bar">
         <div class="home-logo">
           <svg viewBox="0 0 512 512" aria-hidden="true" class="ay-mark">
@@ -947,7 +956,8 @@ export function Home() {
           <ThemeDice />
         </div>
       </header>
-      <Greeting me={me} />
+      )}
+      {!jr && <Greeting me={me} />}
 
       {offline && <p class="home-offline">You’re offline — showing your own books</p>}
       {STORE && !offline && <StoreWelcome />}
@@ -955,11 +965,11 @@ export function Home() {
         if (homeHidden(st).includes(id) && !(offline && id === 'mine')) return null;
         switch (id) {
           case 'hero':
-            return <Hero key={id} />;
+            return jr ? <JrFeature key={id} load={recommendedForYou} cacheKey="homeRec" skip={setFeatured} /> : <Hero key={id} />;
           case 'continue':
             return (
               <Fragment key={id}>
-                <ContinueRow />
+                {jr ? <JrContinue /> : <ContinueRow />}
                 <FollowRow />
                 <WaitingRow />
               </Fragment>
@@ -971,6 +981,13 @@ export function Home() {
           case 'plan':
             return <PlanRow key={id} />;
           case 'rec':
+            if (jr)
+              return (
+                <Fragment key={id}>
+                  <JrShelf load={recommendedForYou} cacheKey="homeRec" skip={[featured]} sub={settings.get().tasteFiction ? 'From your listening and ratings' : 'Non-fiction from your listening and ratings'} />
+                  <TasteShelves />
+                </Fragment>
+              );
             return (
               <Fragment key={id}>
                 <Row title="Recommended for you" subtitle={settings.get().tasteFiction ? "From your listening and ratings" : "Non-fiction from your listening and ratings"} icon="sparkle" cacheKey="homeRec" shuffle rec load={recommendedForYou} deps={[]} />
@@ -978,8 +995,10 @@ export function Home() {
               </Fragment>
             );
           case 'new':
+            if (jr) return <JrList key={id} kicker="Recently released" title="New this season" sub={`In ${topicNames()}`} load={newReleases} cacheKey="homeNew" skip={[featured]} />;
             return <Row key={id} title="New releases" subtitle={`New in ${topicNames()}`} icon="flame" cacheKey="homeNew" shuffle rec load={newReleases} deps={[]} />;
           case 'top':
+            if (jr) return <JrNumbered key={id} kicker="The month’s list" title="Top titles" sub={`Best sellers in ${topicNames()}`} load={topThisMonth} cacheKey="homeTop" skip={[featured]} />;
             return <Row key={id} title="Top titles this month" subtitle={`Best sellers in ${topicNames()}`} icon="star" cacheKey="homeTop" shuffle load={topThisMonth} deps={[]} />;
           case 'sources':
             return (
@@ -994,6 +1013,7 @@ export function Home() {
             return null;
         }
       })}
+      {jr && <p class="jr-end">— End of today’s edition —</p>}
       <button class="btn ghost-wide home-customise" onClick={() => setEditing(true)}>
         <Icon name="grid" size={16} /> Customise Home
       </button>

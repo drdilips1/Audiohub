@@ -1,0 +1,291 @@
+/* Journal design. Everything sits under :root[data-design='journal'], so switching it off
+   gives the usual look back untouched. Load it last (after styles.css and premium.css). */
+:root[data-design='journal'] {
+  --serif: 'DM Serif Display', 'Noto Serif Devanagari', Georgia, serif;
+  --font: 'Manrope Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --display: var(--serif);
+  --edge: 22px;   /* side margin of every page */
+  --gap: 44px;    /* space above every section */
+  --radius: 4px;
+  --radius-sm: 2px;
+}
+/* Ink: charcoal, paper-coloured text, muted brass (the default). */
+:root[data-journal='ink'] {
+  --bg: #101112; --bg-2: #191a1c; --elevated: #252629; --floating: #2e2f33;
+  --text: #e9e4db; --muted: #aaa69e; --faint: #aaa69e; --border: #34353a;
+  --accent: #b98b64; --on-accent: #101112; --wine: #8a4f55; --danger: #d9817a; --ok: #8fa98a;
+  --surface: rgba(233, 228, 219, 0.06); --surface-2: rgba(233, 228, 219, 0.1); color-scheme: dark;
+}
+/* Paper: a warm sepia page, espresso ink, deep brass. */
+:root[data-journal='paper'] {
+  --bg: #f3ede2; --bg-2: #fbf7f0; --elevated: #e8e0d2; --floating: #ddd3c2;
+  --text: #2a2420; --muted: #6b5f55; --faint: #6b5f55; --border: #d8cdbb;
+  --accent: #8c5a2e; --on-accent: #fbf7f0; --wine: #8a4f55; --danger: #a8443c; --ok: #5c7a55;
+  --surface: rgba(42, 36, 32, 0.06); --surface-2: rgba(42, 36, 32, 0.1); color-scheme: light;
+}
+/* Noir: true black, ivory type, pale gold. */
+:root[data-journal='noir'] {
+  --bg: #000; --bg-2: #0e0e0f; --elevated: #1a1a1b; --floating: #242425;
+  --text: #f2eee6; --muted: #a39e95; --faint: #a39e95; --border: #2a2a2b;
+  --accent: #d8c3a0; --on-accent: #0a0a0a; --wine: #7a2e36; --danger: #e08a84; --ok: #93ad8e;
+  --surface: rgba(242, 238, 230, 0.06); --surface-2: rgba(242, 238, 230, 0.1); color-scheme: dark;
+}
+
+/* Words on the page. Over the cover's colours they lean a third toward the main text colour,
+   so small brass and grey words stay readable (glow.js counts on these same mixes). */
+:root[data-design='journal'] { --ink-accent: var(--accent); --ink-muted: var(--muted); }
+:root[data-design='journal'][data-glow] {
+  --ink-accent: color-mix(in srgb, var(--accent) 65%, var(--text));
+  --ink-muted: color-mix(in srgb, var(--muted) 65%, var(--text));
+}
+
+/* ---- Type ---- */
+.jr-kicker { margin: 0; font: 600 11px/14px var(--font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-accent); }
+.jr-kicker.quiet { color: var(--ink-muted); }
+.jr-kicker.small { font-size: 10px; letter-spacing: 1.2px; }
+/* DM Serif Display has one weight. Always 400: a browser's made-up bold looks smeared. */
+.jr-title, .jr-display, .jr-h2, .jr-h3, .jr-serif { margin: 0; font-family: var(--serif); font-weight: 400; color: var(--text); text-wrap: balance; }
+.jr-title { font-size: 42px; line-height: 46px; letter-spacing: -0.5px; }
+.jr-display { font-size: 36px; line-height: 40px; letter-spacing: -0.3px; }
+.jr-h2 { font-size: 25px; line-height: 30px; letter-spacing: -0.2px; }
+.jr-h3 { font-size: 22px; line-height: 27px; }
+.jr-body { margin: 0; font: 400 15px/23px var(--font); color: color-mix(in srgb, var(--text) 86%, var(--ink-muted)); }
+.jr-sub { margin: 0; font: 400 14px/21px var(--font); color: var(--ink-muted); }
+.jr-small { margin: 0; font: 500 12px/17px var(--font); color: var(--ink-muted); }
+.jr-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 4); overflow: hidden; }
+
+/* ---- Masthead ---- */
+.jr-mast { padding: calc(env(safe-area-inset-top, 0px) + 18px) var(--edge) 22px; }
+.jr-mast-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 0.5px solid var(--border); }
+.jr-name { font: 400 34px/36px var(--serif); color: var(--text); }
+.jr-name i { font-style: normal; color: var(--ink-accent); }
+.jr-mast-top .jr-kicker { padding-bottom: 6px; white-space: nowrap; }
+.jr-mast > .jr-kicker { margin-top: 12px; }
+.jr-mast > .jr-display { margin-top: 10px; }
+
+/* ---- Section ---- */
+.jr-sec { margin-top: var(--gap); }
+.jr-head { margin: 0 var(--edge) 14px; padding-top: 14px; border-top: 0.5px solid var(--border); }
+.jr-head .jr-h2 { margin-top: 6px; }
+.jr-head .jr-sub { margin-top: 4px; }
+
+/* ---- Buttons and links ---- */
+.jr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 12px 16px; border: 0; border-radius: 2px;
+  font: 700 11px/14px var(--font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--text); background: var(--surface); cursor: pointer; }
+.jr-btn.main { background: var(--accent); color: var(--on-accent); }
+.jr-btn.wide { flex: 1; min-height: 52px; font-size: 13px; }
+.jr-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 14px/18px var(--font); letter-spacing: 0.3px; color: var(--ink-accent); }
+.jr-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+:root[data-design='journal'] :is(button, a, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---- Covers: no card, no frame, no shadow. Audiobooks 1:1, ebooks 2:3, never cropped. ---- */
+.jr-cover { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: var(--elevated); }
+.jr-cover.tall { aspect-ratio: 2 / 3; }
+.jr-book { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+.jr-book b { display: block; margin-top: 8px; font: 600 15px/20px var(--font); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- The day's feature ---- */
+.jr-feature-art { display: grid; place-items: center; padding: 8px var(--edge) 26px; }
+.jr-feature-art .jr-cover { width: min(74vw, 320px); }
+.jr-feature { padding: 0 var(--edge); }
+.jr-feature .jr-title { margin-top: 8px; }
+.jr-feature .jr-kicker.quiet { margin-top: 10px; }
+.jr-feature .jr-body { margin-top: 12px; }
+
+/* ---- Rows that scroll sideways ---- */
+.jr-row { display: flex; gap: 14px; padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; }
+.jr-row > * { flex: none; width: 116px; }
+.jr-row.wide > * { width: 250px; }
+.jr-line { height: 1.5px; margin-top: 8px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.jr-line i { display: block; height: 100%; background: var(--accent); }
+.jr-cont { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: center; }
+.jr-cont b { margin-top: 2px; }
+
+/* ---- Curator's shelf: one large, two offset, the rest numbered ---- */
+.jr-shelf { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; padding: 0 var(--edge); }
+.jr-shelf > div:last-child { display: grid; gap: 12px; align-content: start; }
+.jr-shelf > div:last-child > :nth-child(1) { padding-right: 18px; }
+.jr-shelf > div:last-child > :nth-child(2) { padding-left: 18px; }
+.jr-num { display: grid; grid-template-columns: 40px 1fr; width: 100%; padding: 12px var(--edge); border: 0; background: none; text-align: left; cursor: pointer; }
+.jr-num > span { font: 400 22px/27px var(--serif); color: var(--ink-accent); }
+.jr-num .jr-kicker { margin-top: 4px; }
+
+/* ---- Two staggered columns ---- */
+.jr-wall { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 var(--edge); }
+.jr-wall > div { display: grid; gap: 18px; align-content: start; }
+.jr-wall > div:last-child { padding-top: 48px; }
+
+/* ---- Editorial list: small cover, name, first lines ---- */
+.jr-item { display: grid; grid-template-columns: 72px 1fr; gap: 14px; width: 100%; padding: 10px var(--edge); border: 0; background: none; text-align: left; cursor: pointer; }
+.jr-item .jr-kicker { margin-top: 4px; }
+.jr-item .jr-small { margin-top: 6px; }
+.jr-end { margin: var(--gap) 0 0; text-align: center; font: 600 12px/15px var(--font); letter-spacing: 1.4px; color: var(--ink-muted); }
+
+/* ---- Section bar: words, not icons ---- */
+.jr-tabs { position: fixed; inset: auto 0 0; z-index: 20; display: flex; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 0.5px solid color-mix(in srgb, var(--border) 50%, transparent); }
+.jr-tabs button { flex: 1 1 0; min-width: 0; height: 58px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 11px/15px var(--font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); }
+.jr-tabs button::before { content: ''; display: block; width: 0; height: 1.5px; margin: 0 auto 8px; background: var(--accent); }
+.jr-tabs button[aria-selected='true'] { font-weight: 700; color: var(--text); }
+.jr-tabs button[aria-selected='true']::before { width: 22px; }
+/* Five words need a tighter setting than four to fit a 320 px phone. */
+.jr-tabs.five button { font-size: clamp(8.5px, 2.75vw, 11px); letter-spacing: clamp(0.2px, 0.2vw, 0.8px); }
+
+/* ---- Small tabs inside a page (Library's shelves) ---- */
+.jr-subtabs { display: flex; gap: 18px; padding: 14px var(--edge); overflow-x: auto; scrollbar-width: none; }
+.jr-subtabs button { flex: none; min-height: 44px; padding: 6px 0; border: 0; background: none; cursor: pointer; font: 600 12px/15px var(--font); letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-muted); }
+.jr-subtabs button::after { content: ''; display: block; width: 0; height: 1.5px; margin-top: 6px; background: var(--accent); }
+.jr-subtabs button[aria-selected='true'] { color: var(--text); }
+.jr-subtabs button[aria-selected='true']::after { width: 18px; }
+
+/* ---- Magazine pages ---- */
+.jr-pull { margin: 22px var(--edge) 0; padding-left: 14px; border-left: 2px solid var(--accent); }
+.jr-pull p { margin: 0; font: 400 22px/28px var(--serif); color: var(--text); }
+.jr-contents { margin: 20px var(--edge) 0; padding: 12px 0; border: solid var(--border); border-width: 0.5px 0; }
+.jr-contents .jr-sub { margin-top: 6px; }
+.jr-lead { margin: 14px var(--edge) 0; font: 400 22px/30px var(--serif); color: var(--text); }
+.jr-lead.drop::first-letter { font-size: 50px; line-height: 40px; color: var(--ink-accent); }
+.jr-quote { margin: var(--gap) var(--edge) 0; }
+.jr-quote::before { content: '“'; display: block; height: 44px; font: 400 72px/72px var(--serif); color: var(--ink-accent); }
+.jr-quote p { margin: 0; font: 400 26px/34px var(--serif); color: var(--text); }
+.jr-panel { margin-top: var(--gap); padding: 24px 0; background: var(--bg-2); }
+.jr-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 2px var(--edge) 0; }
+.jr-figs b { display: block; font: 400 30px/34px var(--serif); color: var(--text); }
+.jr-people { display: flex; gap: 18px; padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; }
+.jr-people button { flex: none; width: 84px; padding: 0; border: 0; background: none; text-align: center; color: var(--text); font: 600 13px/17px var(--font); cursor: pointer; }
+.jr-face { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 8px; border-radius: 50%; background: var(--wine); color: #fff; font: 400 26px/1 var(--serif); object-fit: cover; }
+.jr-read { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; z-index: 30; width: 100%; height: 2px; background: var(--accent); transform-origin: 0 0; transform: scaleX(var(--read, 0)); }
+
+/* ---- The cover's colours behind the page. One still layer: gradients only, no blur filter. ---- */
+.jr-glow { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); }
+:root[data-glow='dark'] .jr-glow { background:
+  radial-gradient(circle 95vw at 40% 26vh, color-mix(in srgb, var(--g-light) 27%, transparent), transparent),
+  radial-gradient(circle 82vw at 78% 62vh, color-mix(in srgb, var(--g-bottom) 42%, transparent), transparent),
+  linear-gradient(var(--g-top), color-mix(in srgb, var(--g-top) 85%, var(--bg)) 35%, color-mix(in srgb, var(--g-bottom) 80%, var(--bg)) 75%, color-mix(in srgb, var(--g-bottom) 60%, var(--bg))), var(--bg); }
+:root[data-glow='light'] .jr-glow { background:
+  radial-gradient(circle 110vw at 40% 26vh, color-mix(in srgb, var(--g-top) 28%, transparent), transparent),
+  radial-gradient(circle 94vw at 78% 62vh, color-mix(in srgb, var(--g-bottom) 22%, transparent), transparent),
+  linear-gradient(color-mix(in srgb, var(--g-top) 22%, transparent), color-mix(in srgb, var(--g-bottom) 10%, transparent) 45%, transparent 80%), var(--bg); }
+
+/* ---- Tablet and desktop: magazine columns, not a stretched phone ---- */
+@media (min-width: 760px) {
+  :root[data-design='journal'] { --edge: 32px; }
+  .jr-page { max-width: 1080px; margin: 0 auto; }
+  .jr-day { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; }
+  .jr-row > * { width: 150px; }
+  .jr-list2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .jr-text { max-width: 68ch; }
+}
+
+/* ======================================================================================
+   Fitting the Journal over AudioYam's own screens (only under data-design='journal').
+   ====================================================================================== */
+:root[data-design='journal'] body { font-family: var(--font); }
+:root[data-design='journal'] .ambient { display: none; }
+/* The glow sits behind the page: nothing above it paints a background of its own. */
+:root[data-design='journal'] .app, :root[data-design='journal'] .page, :root[data-design='journal'] .screen.home { background: transparent; }
+
+/* Bottom bar: solid, flush, words only (the Classic bar's rules undone). */
+:root[data-design='journal'] .tabbar.jr-tabs {
+  left: 0; right: 0; bottom: 0; z-index: 40; justify-content: stretch; gap: 0; margin: 0; width: auto; height: auto;
+  padding: 0 4px env(safe-area-inset-bottom, 0px); border-radius: 0; box-shadow: none;
+  background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none;
+  border-top: 0.5px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+:root[data-design='journal'] .tabbar.jr-tabs button {
+  flex: 1 1 0; max-width: none; flex-direction: column; justify-content: center; gap: 0; height: 58px; padding: 0;
+  border-radius: 0; background: none; box-shadow: none; color: var(--muted); white-space: nowrap;
+  font: 600 11px/15px var(--font); letter-spacing: 1.6px; text-transform: uppercase;
+}
+:root[data-design='journal'] .tabbar.jr-tabs.five button { font-size: clamp(8.5px, 2.75vw, 11px); letter-spacing: clamp(0.2px, 0.2vw, 0.8px); }
+:root[data-design='journal'] .tabbar.jr-tabs button::before { content: ''; position: static; display: block; width: 0; height: 1.5px; margin: 0 auto 8px; border-radius: 0; background: var(--accent); }
+:root[data-design='journal'] .tabbar.jr-tabs button[aria-selected='true'] { color: var(--text); font-weight: 700; }
+:root[data-design='journal'] .tabbar.jr-tabs button[aria-selected='true']::before { width: 22px; }
+
+/* Masthead: the date and the theme dice on the right. */
+.jr-mast-right { display: inline-flex; align-items: center; gap: 8px; }
+.jr-mast-right .jr-kicker { padding-bottom: 6px; }
+.jr-mast-right .icon-btn { width: 36px; height: 36px; margin-bottom: 2px; background: none; box-shadow: none; }
+
+/* Feature and blocks */
+.jr-day { margin-top: 6px; }
+.jr-feature .jr-by { margin-top: 12px; }
+.jr-feature .jr-link { margin-top: 6px; }
+.jr-book .jr-cover, .jr-item .jr-cover, .jr-cont .jr-cover { box-shadow: none; }
+.jr-nums { margin-top: 14px; }
+.jr-num + .jr-num { border-top: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.jr-num > div { min-width: 0; }
+.jr-item > div { min-width: 0; align-self: center; }
+.jr-cont > div { min-width: 0; }
+.jr-cont .jr-small { margin-top: 2px; }
+.jr-row.wide > .jr-cont { width: 260px; }
+.jr-end { margin-bottom: 8px; }
+
+/* The Classic rows still on the page (your services, taste shelves, up next…) under Journal headings. */
+:root[data-design='journal'] .row { margin-top: var(--gap); }
+:root[data-design='journal'] .row-head { margin: 0 var(--edge) 14px; padding: 14px 0 0; border-top: 0.5px solid var(--border); }
+:root[data-design='journal'] .row-head h2 { font: 400 25px/30px var(--serif); letter-spacing: -0.2px; color: var(--text); }
+:root[data-design='journal'] .row-head h2 .icon { display: none; }
+:root[data-design='journal'] .row-head p { font: 400 14px/21px var(--font); color: var(--ink-muted); }
+:root[data-design='journal'] .row-scroll { padding-left: var(--edge); padding-right: var(--edge); }
+:root[data-design='journal'] .home-customise { margin: var(--gap) var(--edge) 0; border-radius: 2px; font: 700 11px/14px var(--font); letter-spacing: 1.6px; text-transform: uppercase; }
+/* The glow shows through: only the root paints the page colour. */
+:root[data-design='journal'] body { background: transparent; }
+.jr-shelf { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.jr-shelf > *, .jr-shelf > div > * { min-width: 0; }
+
+/* ---- Book page (Journal) ---- */
+:root[data-design='journal'] .screen.book { background: transparent; }
+:root[data-design='journal'] .screen.book .book-hero { background: none; padding-bottom: 0; }
+:root[data-design='journal'] .screen.book .book-hero-bg { display: none; }
+:root[data-design='journal'] .screen.book .topbar .icon-btn { background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+:root[data-design='journal'] .screen.book .book-hero-content { align-items: flex-start; text-align: left; padding: 0 var(--edge); }
+:root[data-design='journal'] .screen.book .book-hero-content > .cover.book-cover { align-self: center; width: min(74vw, 320px); margin: 8px auto 26px; border-radius: 4px; box-shadow: none; }
+:root[data-design='journal'] .screen.book .book-hero-content > .jr-kicker { margin-top: 0; order: 0; }
+:root[data-design='journal'] .screen.book .book-hero-content h1 { margin: 8px 0 0; font: 400 42px/46px var(--serif); letter-spacing: -0.5px; text-align: left; color: var(--text); text-wrap: balance; }
+:root[data-design='journal'] .screen.book .book-sub { margin-top: 6px; font: 400 20px/26px var(--serif); color: var(--ink-muted); text-align: left; }
+:root[data-design='journal'] .screen.book .book-facts { margin-top: 10px; font: 600 11px/16px var(--font); letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-muted); text-align: left; }
+:root[data-design='journal'] .screen.book .book-pills { justify-content: flex-start; }
+:root[data-design='journal'] .screen.book .book-pills > * { border-radius: 2px; background: var(--surface); box-shadow: none; }
+:root[data-design='journal'] .screen.book .book-source { text-align: left; color: var(--ink-muted); }
+:root[data-design='journal'] .screen.book .book-source a { color: var(--ink-accent); }
+/* Written by · Read by: both in serif, the narrator with the same standing as the author. */
+:root[data-design='journal'] .screen.book .book-people { justify-content: flex-start; gap: 28px; margin-top: 22px; padding: 14px 0 0; border-top: 0.5px solid var(--border); background: none; width: 100%; text-align: left; }
+:root[data-design='journal'] .screen.book .book-people > i { display: none; }
+:root[data-design='journal'] .screen.book .book-people small { display: block; font: 600 11px/14px var(--font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-muted); }
+:root[data-design='journal'] .screen.book .book-people small::after { content: ''; }
+:root[data-design='journal'] .screen.book .book-people > div:first-child small { font-size: 0; }
+:root[data-design='journal'] .screen.book .book-people > div:first-child small::before { content: 'Written by'; font-size: 11px; }
+:root[data-design='journal'] .screen.book .book-people a, :root[data-design='journal'] .screen.book .book-people button { font: 400 22px/27px var(--serif); color: var(--text); text-align: left; }
+/* Actions: one wide brass LISTEN, the rest quiet. */
+:root[data-design='journal'] .screen.book .book-body { background: transparent; padding-left: var(--edge); padding-right: var(--edge); }
+:root[data-design='journal'] .screen.book .book-actions .btn { border-radius: 2px; box-shadow: none; background-image: none; font: 700 12px/14px var(--font); letter-spacing: 1.6px; text-transform: uppercase; }
+:root[data-design='journal'] .screen.book .book-actions .btn.primary { background: var(--accent); color: var(--on-accent); min-height: 52px; }
+:root[data-design='journal'] .screen.book .book-actions .btn.secondary { background: var(--surface); color: var(--text); border: 0; }
+:root[data-design='journal'] .screen.book .book-actions .btn.sq { border-radius: 50%; width: 48px; height: 48px; min-height: 0; background: var(--surface); }
+/* Sections below in Journal dress: no cards, a thin line and a serif heading. */
+:root[data-design='journal'] .screen.book .book-body :is(.about-card, .card, section[class$='-card']) { background: none; border: 0; box-shadow: none; border-radius: 0; padding-left: 0; padding-right: 0; border-top: 0.5px solid var(--border); margin-top: var(--gap); padding-top: 14px; }
+:root[data-design='journal'] .screen.book .about-title, :root[data-design='journal'] .screen.book .book-body h3 { font: 400 25px/30px var(--serif); letter-spacing: -0.2px; color: var(--text); }
+:root[data-design='journal'] .screen.book .book-body .description { font: 400 15px/23px var(--font); color: color-mix(in srgb, var(--text) 86%, var(--ink-muted)); }
+:root[data-design='journal'] .screen.book .book-body .jr-pull { margin: 14px 0 16px; }
+:root[data-design='journal'] .screen.book .book-body .link-btn { color: var(--ink-accent); }
+
+/* Order in the head: cover, kicker and title, the facts, the people, then the small buttons. */
+:root[data-design='journal'] .screen.book .book-hero-content > * { order: 3; }
+:root[data-design='journal'] .screen.book .book-hero-content > .cover { order: 0; }
+:root[data-design='journal'] .screen.book .book-hero-content > :is(.jr-kicker, h1, .book-sub, .book-facts, .book-source) { order: 1; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-people { order: 2; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-pills { order: 4; margin-top: 18px; }
+:root[data-design='journal'] .screen.book .book-people > div { flex: 1 1 0; min-width: 0; }
+:root[data-design='journal'] .screen.book .book-body { margin-top: 0; border-radius: 0; box-shadow: none; padding-top: 0; }
+:root[data-design='journal'] .screen.book .book-body::before { display: none; }
+:root[data-design='journal'] .screen.book .about-title { text-transform: none; }
+:root[data-design='journal'] .screen.book .book-actions .btn.big { border-radius: 2px; font-size: 13px; }
+:root[data-design='journal'] .screen.book .book-actions .btn.big.sq { border-radius: 50%; }
+:root[data-design='journal'] .screen.book .book-hero-content { align-items: stretch; }
+:root[data-design='journal'] .screen.book .book-hero-content > :not(.cover) { align-self: stretch; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-pills { align-self: flex-start; }
+:root[data-design='journal'] .screen.book .book-hero-content { display: flex; flex-direction: column; }
+:root[data-design='journal'] .screen.book .book-people { display: grid; grid-template-columns: 1fr 1fr; }
+:root[data-design='journal'] .screen.book .book-people.one { grid-template-columns: 1fr; }
+:root[data-design='journal'] .screen.book .book-meta { justify-content: flex-start; }
+:root[data-design='journal'] .screen.book .book-meta .badge { border-radius: 2px; }

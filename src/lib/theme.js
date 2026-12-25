@@ -71,9 +71,51 @@ export function applyTheme(st) {
   // Soft pastel pair for gradients and tints, whatever the mode.
   root.style.setProperty('--tint', a.a);
   root.style.setProperty('--tint-2', a.b);
+  let barColor = mode === 'amoled' ? '#000000' : pal?.bg || (light ? '#fdf7ff' : '#131218');
+  let barLight = light;
+  // Journal design (Settings → Appearance → Design): its own type and layouts; Ink / Paper / Noir
+  // colours, or Your theme's colours with the Journal's type. Classic: nothing of it stays.
+  const jr = journalOf(st);
+  if (jr) {
+    root.dataset.design = 'journal';
+    delete root.dataset.polish; // floating bar, sheen and grain work against this look
+    if (jr !== 'yours') {
+      const j = JOURNAL[jr];
+      root.dataset.journal = jr;
+      root.dataset.mode = j.mode;
+      root.dataset.palette = 'default';
+      delete root.dataset.variant;
+      for (const k of ['--accent', '--accent-2', '--tint', '--tint-2']) root.style.setProperty(k, j.accent);
+      root.style.removeProperty('--on-accent');
+      barColor = j.bg;
+      barLight = j.mode === 'light';
+    } else {
+      delete root.dataset.journal;
+      root.style.setProperty('--on-accent', onAccent(light && a.l ? a.l : a.a));
+    }
+  } else {
+    delete root.dataset.design;
+    delete root.dataset.journal;
+    root.style.removeProperty('--on-accent');
+  }
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.content = mode === 'amoled' ? '#000000' : pal?.bg || (light ? '#fdf7ff' : '#131218');
-  onApplied?.(light);
+  if (meta) meta.content = barColor;
+  onApplied?.(barLight);
+}
+
+/** The Journal's colours, or 'yours' (your theme's), or null when the design is Classic. */
+export const JOURNAL = {
+  ink: { mode: 'dark', bg: '#101112', accent: '#b98b64' },
+  paper: { mode: 'light', bg: '#f3ede2', accent: '#8c5a2e' },
+  noir: { mode: 'amoled', bg: '#000000', accent: '#d8c3a0' },
+};
+export const journalOf = (st) => (st?.design === 'journal' ? (st.journalPalette === 'yours' || JOURNAL[st.journalPalette] ? st.journalPalette : 'ink') : null);
+/** Black or white, whichever reads better on a colour like #b98b64. */
+export function onAccent(hex) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(String(hex || ''));
+  if (!m) return '#ffffff';
+  const l = [m[1], m[2], m[3]].map((h) => ((h = parseInt(h, 16) / 255) <= 0.04045 ? h / 12.92 : ((h + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  return (l + 0.05) / 0.05 > 1.05 / (l + 0.05) ? '#000000' : '#ffffff';
 }
 
 /** Whole-app colour themes. Dark ones apply in Dark mode, light ones in Light mode. */

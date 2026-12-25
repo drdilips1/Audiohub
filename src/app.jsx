@@ -180,7 +180,14 @@ export function App() {
   useEffect(() => {
     if (Capacitor.isNativePlatform()) onThemeApplied((light) => StatusBar.setStyle({ style: light ? Style.Light : Style.Dark }).catch(() => {}));
     applyTheme(st);
-  }, [st.mode, st.accent, st.palette, st.paletteLight, st.paletteDark, st.finish]);
+  }, [st.mode, st.accent, st.palette, st.paletteLight, st.paletteDark, st.finish, st.design, st.journalPalette]);
+  // Journal on: picking a theme or accent (or the theme dice) shows the Journal in that theme.
+  const lastLook = useRef(`${st.accent}|${st.palette}|${st.paletteLight}|${st.paletteDark}|${st.mode}`);
+  useEffect(() => {
+    const look = `${st.accent}|${st.palette}|${st.paletteLight}|${st.paletteDark}|${st.mode}`;
+    if (look !== lastLook.current && st.design === 'journal' && st.journalPalette !== 'yours') settings.set((s) => ({ ...s, journalPalette: 'yours' }));
+    lastLook.current = look;
+  }, [st.accent, st.palette, st.paletteLight, st.paletteDark, st.mode]);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const h = CapApp.addListener('backButton', () => {
@@ -238,6 +245,7 @@ export function App() {
 
   return (
     <div class={'app' + (ps.book ? ' has-player' : '')}>
+      {st.design === 'journal' && <div class="jr-glow" aria-hidden="true" />}
       <div class="ambient" aria-hidden="true">
         <span />
         <span />
@@ -263,14 +271,25 @@ export function App() {
       {!inReader && (
         <>
           <MiniPlayer />
-          <nav class="tabbar">
-            {TABS.filter(([k]) => k !== 'podcasts' || st.podcastsTab !== false).map(([k, label, icon]) => (
-              <button class={route.tab === k ? 'on' : ''} onClick={() => nav.tab(k)}>
-                <Icon name={icon} size={22} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
+          {st.design === 'journal' ? (
+            // Journal: words only, a short brass line over the current one; solid, flush with the bottom.
+            <nav class={'tabbar jr-tabs' + (st.podcastsTab !== false ? ' five' : '')} role="tablist">
+              {TABS.filter(([k]) => k !== 'podcasts' || st.podcastsTab !== false).map(([k, label]) => (
+                <button role="tab" aria-selected={route.tab === k ? 'true' : 'false'} class={route.tab === k ? 'on' : ''} onClick={() => nav.tab(k)}>
+                  {k === 'home' ? 'Journal' : label}
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <nav class="tabbar">
+              {TABS.filter(([k]) => k !== 'podcasts' || st.podcastsTab !== false).map(([k, label, icon]) => (
+                <button class={route.tab === k ? 'on' : ''} onClick={() => nav.tab(k)}>
+                  <Icon name={icon} size={22} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+          )}
         </>
       )}
       {route.overlay === 'player' && <FullPlayer />}

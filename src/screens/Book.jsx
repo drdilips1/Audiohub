@@ -21,7 +21,8 @@ import {
   hc,
   sourceOf,
 } from "../sources/index.js";
-import { library, progress, toggleLibrary, useStore } from "../lib/store.js";
+import { library, progress, toggleLibrary, useStore, settings } from "../lib/store.js";
+import { useCoverGlow } from "../lib/useglow.js";
 import { readLater, toggleReadLater } from "../lib/readlists.js";
 import { namesIn } from "../lib/people.js";
 import { BookSearch } from "../components/book-search.jsx";
@@ -272,6 +273,9 @@ export function Book({ book: initial, surprise: fromDice }) {
   const srcTitle = searchTitle(ident !== book ? ident.title : (found?.fixed || fileNamed) && found?.title ? found.title : book.title);
   const srcAuthor = ((found?.fixed || !book.author) && found?.author ? found.author : book.author || "").split(",")[0].trim();
 
+  // Journal design: the cover's colours glow behind the page; the layout is in journal.css.
+  const jr = useStore(settings).design === "journal";
+  useCoverGlow(book.cover);
   return (
     <div class="screen book" style={color ? { "--dyn": color } : null}>
       <div class="book-hero">
@@ -319,6 +323,7 @@ export function Book({ book: initial, surprise: fromDice }) {
         <div class="book-hero-content">
           <Cover book={book} class="book-cover" eager />
           {book.source !== "pod" && book.source !== "sum" && <HeroPills book={book} />}
+          {jr && <p class="jr-kicker">{book.source === "pod" ? "The episode" : book.comic ? "The comic" : book.kind === "text" ? "The book" : "The audiobook"}</p>}
           <h1>{splitTitle(book).main}</h1>
           {splitTitle(book).sub && <p class="book-sub">{splitTitle(book).sub}</p>}
           <HeroFacts book={book} rate={ident} tracks={tracks} />
@@ -1194,6 +1199,7 @@ function bestDescription(own, fromGr) {
 
 /** The description, 5 lines at first; "Read more" only when there's more to show. */
 function Description({ text, expanded, setExpanded, gr = null, children }) {
+  const jr = useStore(settings).design === "journal";
   const ref = useRef(null);
   const [more, setMore] = useState(false);
   useEffect(() => {
@@ -1204,6 +1210,16 @@ function Description({ text, expanded, setExpanded, gr = null, children }) {
   return (
     <section class="about-card">
       <h3 class="about-title">About</h3>
+      {/* Journal: the first sentence as a large serif line beside a brass rule; the rest below. */}
+      {jr && text && (() => {
+        const all = tidyDescription(text);
+        const m = /^(.{20,170}?[.!?])\s+(?=[A-Z“"‘'(])/.exec(all);
+        return m ? (
+          <div class="jr-pull">
+            <p>{m[1]}</p>
+          </div>
+        ) : null;
+      })()}
       {text && (
         <>
           <p
@@ -1211,7 +1227,7 @@ function Description({ text, expanded, setExpanded, gr = null, children }) {
             class={"description" + (expanded ? " open" : more ? " fade" : "")}
             onClick={() => more && setExpanded(!expanded)}
           >
-            {tidyDescription(text)}
+            {jr ? tidyDescription(text).replace(/^(.{20,170}?[.!?])\s+(?=[A-Z“"‘'(])/, "") : tidyDescription(text)}
           </p>
           {(more || expanded) && (
             <button class="link-btn about-more" onClick={() => setExpanded(!expanded)}>
