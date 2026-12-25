@@ -42,3 +42,12 @@ describe('Hardcover sync', () => {
     expect(syncable('ab:2', { book: {} })).toBe(false);
   });
 });
+
+describe('dictionary pointers', () => {
+  it('marks meanings that only point at another word', async () => {
+    const { readEntries } = await import('../src/lib/dictionary.js');
+    const [e] = readEntries({ en: [{ partOfSpeech: 'Noun', language: 'English', definitions: [{ definition: 'The state of being <a rel="mw:WikiLink" href="/wiki/interdependent" title="interdependent">interdependent</a>.' }, { definition: 'A <a href="/wiki/mutual">mutual</a> reliance between things.' }] }] });
+    expect(e.defs[0].ref).toBe('interdependent');
+    expect(e.defs[1].ref).toBeUndefined();
+  });
+});

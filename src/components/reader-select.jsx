@@ -182,6 +182,11 @@ export function AiSheet({ kind: firstKind, text, context, book, onClose, onKeep 
                     {e.defs.map((d) => (
                       <li>
                         {d.text}
+                        {d.refDefs && (
+                          <span class="dict-ref">
+                            <b>{d.ref}</b>: {d.refDefs.join(' · ')}
+                          </span>
+                        )}
                         {d.example && <i class="dict-ex"> “{d.example}”</i>}
                       </li>
                     ))}
