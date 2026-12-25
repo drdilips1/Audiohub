@@ -6,7 +6,8 @@ import { Icon } from '../components/icons.jsx';
 import { gb } from '../sources/index.js';
 import { loadSummary } from '../sources/summaries.js';
 import { loadStoryShots } from '../sources/storyshots.js';
-import { isCloudEbook, loadCloudEbook, savedEbooks, fillImages } from '../lib/epub.js';
+import { isCloudEbook, loadCloudEbook, savedEbooks, fillImages, cachedBytes } from '../lib/epub.js';
+import { koConnected, documentId, koPull, koPush } from '../lib/kosync.js';
 import { ComicReader } from '../components/comic-reader.jsx';
 import { progress, settings, summarize, useStore } from '../lib/store.js';
 import { nav, useBackClose } from '../lib/nav.js';
@@ -109,6 +110,7 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
   // Page slider: the place being looked at while dragging, and your place to go back to.
   const [drag, setDrag] = useState(null); // { pct, i }
   const [backTo, setBackTo] = useState(null); // { pos, label }
+  const [koPlace, setKoPlace] = useState(null); // KOReader's place in this book: { percentage, device }
   const dragFrom = useRef(null);
   // Tap a paragraph: a small menu on it — the audiobook from here (when it has one), or read aloud.
   const [tapMenu, setTapMenu] = useState(null); // { el, y }
@@ -692,6 +694,40 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
     return () => el.removeEventListener('scroll', onScroll);
   }, [doc, chrome]);
 
+  // KOReader Sync: on opening, where KOReader is (offered, not jumped to); while reading, your place
+  // goes there 20 s after you stop turning pages and when you leave the book.
+  useEffect(() => {
+    if (!doc || doc.pdf || doc.comic || !koConnected()) return;
+    let alive = true;
+    let docId = null;
+    let sentPct = null;
+    let t;
+    const push = () => {
+      const p = progress.get()[book.uid]?.percent;
+      if (!docId || p == null || (sentPct != null && Math.abs(p - sentPct) < 0.005)) return;
+      sentPct = p;
+      koPush(docId, p).catch(() => (sentPct = null));
+    };
+    const off = progress.subscribe(() => (clearTimeout(t), (t = setTimeout(push, 20000))));
+    const hide = () => document.visibilityState === 'hidden' && push();
+    document.addEventListener('visibilitychange', hide);
+    setTimeout(async () => {
+      docId = await documentId(book.uid, cachedBytes).catch(() => null);
+      if (!docId || !alive) return;
+      const remote = await koPull(docId);
+      const here = progress.get()[book.uid]?.percent || 0;
+      sentPct = here;
+      if (alive && remote && !remote.mine && Math.abs(remote.percentage - here) > 0.01) setKoPlace(remote);
+    }, 1500);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      off();
+      document.removeEventListener('visibilitychange', hide);
+      push();
+    };
+  }, [doc]);
+
   const selAt = useRef(0); // when words were last selected: a tap then isn't a page turn
   const selecting = () => Date.now() - selAt.current < 900 || !(window.getSelection()?.isCollapsed ?? true);
   const lastTap = useRef(null);
@@ -982,6 +1018,28 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
             {paged && pg ? `Page ${Math.round(drag.pct * (pageNo.of - 1)) + 1} of ${pageNo.of} · ` : ''}
             {Math.round(drag.pct * 100)}% · let go to go there
           </small>
+        </div>
+      )}
+      {koPlace && !backTo && !drag && (
+        <div class="reader-back">
+          <span>
+            <small>KOReader · {koPlace.device}</small>
+            <b>{Math.round(koPlace.percentage * 100)}% through</b>
+          </span>
+          <button
+            class="pill small"
+            onClick={() => {
+              const el = scroller.current;
+              if (el) dragFrom.current = { pos: pagedRef.current ? el.scrollLeft : el.scrollTop, label: placeLabel() };
+              goToFrac(koPlace.percentage);
+              setKoPlace(null);
+            }}
+          >
+            Go there
+          </button>
+          <button class="icon-btn" onClick={() => setKoPlace(null)} aria-label="Stay here">
+            <Icon name="close" size={14} />
+          </button>
         </div>
       )}
       {backTo && !drag && (

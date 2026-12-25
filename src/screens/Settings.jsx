@@ -20,6 +20,7 @@ import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
 import { BringCard } from '../components/bring-card.jsx';
 import { toast, clearRowCache } from '../components/common.jsx';
+import { kosync, koSignIn, koSignOut, DEFAULT_SERVER } from '../lib/kosync.js';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
 import { magnetApps } from '../lib/appwait.js';
@@ -1596,6 +1597,56 @@ function HardcoverCard() {
   );
 }
 
+function KoSyncCard() {
+  const cfg = useStore(kosync);
+  const [f, setF] = useState({ server: cfg.server || DEFAULT_SERVER, user: '', password: '' });
+  const [busy, setBusy] = useState('');
+  if (cfg.user && cfg.key) {
+    return (
+      <div class="set-row">
+        <div>
+          <b>Signed in as {cfg.user}</b>
+          <small>Your place in EPUBs goes to KOReader; opening a book shows where KOReader is · {cfg.server.replace(/^https?:\/\//, '')}</small>
+        </div>
+        <button class="pill danger small" onClick={koSignOut}>
+          Sign out
+        </button>
+      </div>
+    );
+  }
+  const go = async (create) => {
+    setBusy(create ? 'create' : 'in');
+    try {
+      await koSignIn({ ...f, user: f.user.trim(), create });
+      toast(create ? 'Account made and signed in' : 'Signed in to KOReader Sync');
+    } catch (err) {
+      toast(/401|unauthor/i.test(err.message) ? 'Wrong user name or password' : /402/.test(err.message) ? 'That user name is taken' : err.message);
+    } finally {
+      setBusy('');
+    }
+  };
+  const set = (k) => (e) => setF({ ...f, [k]: e.currentTarget.value });
+  return (
+    <form class="set-form" onSubmit={(e) => (e.preventDefault(), go(false))}>
+      <p class="muted">
+        Keep your place in a book the same here and in KOReader on your e-reader (KOReader → Tools → Progress sync, same account). Works for EPUBs saved on this phone that are the
+        same file as on the e-reader.
+      </p>
+      <input placeholder="Server" value={f.server} onInput={set('server')} autocapitalize="off" autocorrect="off" spellcheck={false} />
+      <input placeholder="User name" value={f.user} onInput={set('user')} autocapitalize="off" autocorrect="off" spellcheck={false} />
+      <input placeholder="Password" type="password" value={f.password} onInput={set('password')} />
+      <div class="btn-row">
+        <button class="btn primary" disabled={!!busy || !f.user.trim() || !f.password}>
+          {busy === 'in' ? <span class="spinner" /> : <Icon name="link" size={16} />} Sign in
+        </button>
+        <button type="button" class="btn secondary" disabled={!!busy || !f.user.trim() || !f.password} onClick={() => go(true)}>
+          {busy === 'create' ? <span class="spinner" /> : null} Create account
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function GoodreadsCard() {
   const data = useStore(goodreads);
   const counts = gr.shelves().map((s) => `${s.replace(/-/g, ' ')} ${gr.shelf(s).length}`).join(' · ');
@@ -2027,6 +2078,9 @@ export function Settings() {
       </Section>
       <Section icon="book" title="Hardcover">
         <HardcoverCard />
+      </Section>
+      <Section icon="replay" title="KOReader Sync">
+        <KoSyncCard />
       </Section>
       <Section icon="library" title="Goodreads">
         <GoodreadsCard />
