@@ -4,6 +4,7 @@ import { webdavSrc, dropboxSrc, smbSrc } from './clouddrive.js';
 import { mergeMeta } from '../lib/mergemeta.js';
 import * as ia from './archive.js';
 import * as lv from './librivox.js';
+import { fla, bab } from './wpaudio.js';
 import * as gb from './gutenberg.js';
 import * as gba from './gutenbergaudio.js';
 import * as ol from './openlibrary.js';
@@ -29,6 +30,13 @@ import { translit, hasDevanagari } from '../lib/translit.js';
 export const SOURCES = {
   ia: { name: 'Internet Archive', short: 'Archive', hue: 28, kind: 'Listen', blurb: 'LibriVox mirror, old-time radio & spoken word', impl: ia, hidden: true, free: true },
   lv: { name: 'LibriVox', short: 'LibriVox', hue: 350, kind: 'Listen', blurb: '20,000+ volunteer-read public-domain audiobooks', impl: lv, hidden: true, free: true },
+  // Free full-length audiobooks posted as MP3 parts: shown in a book's Sources (free-streams.jsx), not searched here.
+  ...(STORE
+    ? {}
+    : {
+        fla: { name: 'FullLengthAudioBooks', short: 'FullLength', hue: 12, kind: 'Listen', blurb: 'Free full-length audiobooks, played from the site', impl: fla, hidden: true, free: true },
+        bab: { name: 'BookAudioBooks', short: 'BookAudioBooks', hue: 40, kind: 'Listen', blurb: 'Free full-length audiobooks, played from the site', impl: bab, hidden: true, free: true },
+      }),
   se: { name: 'Standard Ebooks', short: 'Standard Ebooks', hue: 205, kind: 'Read', blurb: 'Beautifully made free classics — read in-app or send to Kindle', impl: se, hidden: true, free: true },
   gb: { name: 'Project Gutenberg', short: 'Gutenberg', hue: 150, kind: 'Read', blurb: '75,000+ free classic ebooks, read in-app', impl: gb, hidden: true, free: true },
   // Opened from Discover → Free classics only (free catalogues stay out of search, see below).

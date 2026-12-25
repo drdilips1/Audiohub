@@ -16,6 +16,7 @@ import { booksIn, MARKETS } from '../sources/catalogs.js';
 import * as qb from '../sources/qbit.js';
 import { cleanTitle, providerName } from '../sources/debrid.js';
 import { mainTitle, searchTitle, surname } from '../lib/match.js';
+import { FreeStreams } from './free-streams.jsx';
 
 // Search words for your tracker: the book's main title and the author's surname (what a
 // tracker's search matches best). Without a book (Discover search), the torrent's own
@@ -663,6 +664,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       )}
       {!pending && !total && entries.length > 0 && <p class="muted pad-s">{looseCount ? 'No results that are clearly this book.' : 'No source results.'}</p>}
       {showKind === 'audio' && section('Audiobooks', audioGroups, moreAudio, setMoreAudio)}
+      {!STORE && showKind === 'audio' && title && !book?.comic && <FreeStreams title={title} author={author} />}
       {showKind === 'ebook' && section('Ebooks', ebookGroups, moreEbooks, setMoreEbooks)}
       {market && title && author && !book?.comic && !pending && (
         <button class="btn ghost-wide src-other" disabled={!!other.state} onClick={searchOther}>
