@@ -51,6 +51,7 @@ import { BookActionsSheet } from './components/book-actions.jsx';
 import { parseQuoteLink, openSharedQuote, shareQuote } from './lib/quoteshare.js';
 // Comic downloads still going when the app closed: watched again, added to Comics when done.
 import './lib/comicdl.js';
+import './lib/hcsync.js'; // your place in a book goes to Hardcover
 import './lib/appwait.js'; // books waiting in your torrent app play when they arrive
 import { swipeTab, keepsSwipe } from './lib/swipetabs.js';
 import { refreshFeedsNext } from './sources/podcasts.js';

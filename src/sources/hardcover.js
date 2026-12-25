@@ -181,3 +181,45 @@ export async function setStatus(book, status) {
   shelvesPromise = null; // refresh shelves next time
   return status;
 }
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Your place in a book, sent to Hardcover: the book goes to Reading (Read once finished), and the
+ * current read gets its pages (ebooks) or seconds (audiobooks) from Hardcover's own page count / length.
+ */
+export async function syncProgress(book, { pct, finished, audio }) {
+  const bookId = await findBookId(book);
+  const d = await gql(
+    'query P($id: Int!) { me { user_books(where: { book_id: { _eq: $id } }) { id status_id user_book_reads(order_by: { id: desc }, limit: 1) { id finished_at } } } books(where: { id: { _eq: $id } }, limit: 1) { pages audio_seconds } }',
+    { id: bookId },
+  );
+  const want = finished ? STATUS.read : STATUS.reading;
+  let ub = me(d).user_books?.[0];
+  if (!ub?.id) {
+    const r = await gql('mutation M($b: Int!, $s: Int!) { insert_user_book(object: { book_id: $b, status_id: $s }) { id error } }', { b: bookId, s: want });
+    if (r.insert_user_book?.error) throw new Error(r.insert_user_book.error);
+    ub = { id: r.insert_user_book?.id, status_id: want, user_book_reads: [] };
+  } else if (ub.status_id !== want && !(ub.status_id === STATUS.read && !finished)) {
+    await gql('mutation M($id: Int!, $s: Int!) { update_user_book(id: $id, object: { status_id: $s }) { id error } }', { id: ub.id, s: want });
+  }
+  if (!ub.id) return;
+  const info = d.books?.[0] || {};
+  const read = {};
+  if (audio && info.audio_seconds) read.progress_seconds = Math.round(pct * info.audio_seconds);
+  else if (!audio && info.pages) read.progress_pages = Math.max(1, Math.round(pct * info.pages));
+  if (finished) read.finished_at = today();
+  if (!Object.keys(read).length) return; // Hardcover doesn't know its length: the status is enough
+  const last = ub.user_book_reads?.[0];
+  if (last?.id && !last.finished_at) {
+    const r = await gql('mutation R($id: Int!, $o: DatesReadInput!) { update_user_book_read(id: $id, object: $o) { id error } }', { id: last.id, o: read });
+    if (r.update_user_book_read?.error) throw new Error(r.update_user_book_read.error);
+  } else {
+    const r = await gql('mutation R($ub: Int!, $o: DatesReadInput!) { insert_user_book_read(user_book_id: $ub, user_book_read: $o) { id error } }', {
+      ub: ub.id,
+      o: { started_at: today(), ...read },
+    });
+    if (r.insert_user_book_read?.error) throw new Error(r.insert_user_book_read.error);
+  }
+  shelvesPromise = null;
+}

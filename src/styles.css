@@ -14439,3 +14439,9 @@ html[data-motion='off'] *::after {
 
 /* Settings → Playback: after the sleep timer, go back (room for "60 min"). */
 .set-row select.sleep-back { flex: 0 0 auto; min-width: 112px; }
+
+/* Reader → Define: the free dictionary's meanings */
+.sel-answer.dict .dict-part { margin-bottom: 8px; }
+.sel-answer.dict ol { margin: 2px 0 0; padding-left: 20px; }
+.sel-answer.dict li { margin: 2px 0; line-height: 1.45; }
+.dict-ex { display: block; opacity: 0.75; font-size: 0.92em; }

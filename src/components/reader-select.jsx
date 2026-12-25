@@ -6,6 +6,7 @@ import { Answer } from '../screens/Ask.jsx';
 import { LANGS, lang, trCfg, targetFor, translateText, speakText, stopSpeakingText } from '../lib/translate.js';
 import { useStore, settings } from '../lib/store.js';
 import { HL_COLORS, colorOf } from '../lib/highlights.js';
+import { lookUp } from '../lib/dictionary.js';
 
 /** The four highlight colours as dots; `on` is the chosen one. */
 export function HlDots({ on, onPick }) {
@@ -29,7 +30,7 @@ const PROMPTS = {
   ask: ({ text, book, question }) =>
     `From the book "${book.title}"${book.author ? ` by ${book.author}` : ''}, this passage: """${clip(text, 1500)}"""\n\nQuestion: ${question}\nAnswer clearly in under 150 words. Say when something isn't in the passage and comes from general knowledge.`,
 };
-const TITLES = { explain: 'Explain', define: 'Define', translate: 'Translate', ask: 'Ask about this' };
+const TITLES = { explain: 'Explain', define: 'Meaning here', dict: 'Dictionary', translate: 'Translate', ask: 'Ask about this' };
 
 /**
  * The bar for selected words, fixed at the bottom (it doesn't move about or cover the
@@ -55,10 +56,12 @@ export function SelectionBar({ sel, onAction, onGrow }) {
         <button class={`hl-btn c-${color}`} onClick={() => onAction('highlight', color)}>
           Highlight
         </button>
+        {/* One word: the free dictionary (no AI key needed); the AI's meaning-in-context is a tap away there. */}
+        {single && <button onClick={() => onAction('dict')}>Define</button>}
         {aiOn() && (
           <>
             <button onClick={() => onAction('explain')}>Explain</button>
-            <button onClick={() => onAction('define')}>{single ? 'Define' : 'Meaning'}</button>
+            {!single && <button onClick={() => onAction('define')}>Meaning</button>}
             <button onClick={() => onAction('ask')}>Ask</button>
             <button onClick={() => onAction('translate')}>Translate</button>
           </>
@@ -69,7 +72,9 @@ export function SelectionBar({ sel, onAction, onGrow }) {
 }
 
 /** The AI answer for a selection (or a question box for Ask). */
-export function AiSheet({ kind, text, context, book, onClose, onKeep }) {
+export function AiSheet({ kind: firstKind, text, context, book, onClose, onKeep }) {
+  const [kind, setKind] = useState(firstKind);
+  const [entries, setEntries] = useState(null); // the dictionary's meanings
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,13 +82,27 @@ export function AiSheet({ kind, text, context, book, onClose, onKeep }) {
   const [to, setTo] = useState(() => targetFor(text));
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => speaking && stopSpeakingText(), [speaking]);
-  const run = async (q = '', into = to) => {
+  const run = async (q = '', into = to, k = kind) => {
+    if (k === 'dict') {
+      setBusy(true);
+      try {
+        const found = await lookUp(text, String(book.language || 'en').slice(0, 2).toLowerCase());
+        setEntries(found);
+        setAnswer(found.map((e) => `${e.pos ? e.pos.toLowerCase() + ': ' : ''}${e.defs.map((d) => d.text).join('; ')}`).join('\n'));
+      } catch (e) {
+        setEntries([]);
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!aiReady()) return toast(aiHint());
     setBusy(true);
     try {
       if (kind === 'translate') return setAnswer(await translateText(text, into));
       const rule = spoilerRule(book);
-      setAnswer((await askAi(PROMPTS[kind]({ text, context, book, question: q }) + (rule ? `\n\n${rule}` : ''))).trim());
+      setAnswer((await askAi(PROMPTS[k]({ text, context, book, question: q }) + (rule ? `\n\n${rule}` : ''))).trim());
     } catch (e) {
       setAnswer('');
       toast(e.message);
@@ -138,13 +157,49 @@ export function AiSheet({ kind, text, context, book, onClose, onKeep }) {
       )}
       {busy ? (
         <p class="muted">
-          <span class="spinner small" /> Thinking…
+          <span class="spinner small" /> {kind === 'dict' ? 'Looking it up…' : 'Thinking…'}
         </p>
+      ) : kind === 'dict' && !answer ? (
+        <>
+          <p class="muted">{entries ? 'Not in the free dictionary.' : ''}</p>
+          {aiOn() && entries && (
+            <button class="btn secondary" onClick={() => (setKind('define'), setAnswer(''), run('', to, 'define'))}>
+              Meaning here (AI)
+            </button>
+          )}
+        </>
       ) : answer ? (
         <>
-          <div class="sel-answer">
-            <Answer text={answer} />
-          </div>
+          {kind === 'dict' ? (
+            <div class="sel-answer dict">
+              {entries.map((e) => (
+                <div class="dict-part">
+                  <small class="muted">
+                    {e.pos}
+                    {e.language && e.language !== 'English' ? ` · ${e.language}` : ''}
+                  </small>
+                  <ol>
+                    {e.defs.map((d) => (
+                      <li>
+                        {d.text}
+                        {d.example && <i class="dict-ex"> “{d.example}”</i>}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+              <small class="muted">From Wiktionary</small>
+            </div>
+          ) : (
+            <div class="sel-answer">
+              <Answer text={answer} />
+            </div>
+          )}
+          {kind === 'dict' && aiOn() && (
+            <button class="link-btn" onClick={() => (setKind('define'), setAnswer(''), run('', to, 'define'))}>
+              Meaning here (AI)
+            </button>
+          )}
           <div class="btn-row">
             {kind === 'translate' && (
               <button

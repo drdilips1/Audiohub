@@ -1512,6 +1512,18 @@ function DebridCard({ provider, label, keyHint, keyUrl }) {
   );
 }
 
+function HcSyncToggle() {
+  const s = useStore(settings);
+  return (
+    <Toggle
+      label="Sync my progress"
+      hint="As you read or listen, the book moves to Reading (Read when you finish) with your page or time, a minute after you stop"
+      on={s.hcSync !== false}
+      onChange={(v) => settings.patch({ hcSync: v })}
+    />
+  );
+}
+
 function HardcoverCard() {
   const cfg = useStore(hardcover);
   const [tok, setTok] = useState('');
@@ -1529,6 +1541,7 @@ function HardcoverCard() {
             Sign out
           </button>
         </div>
+        <HcSyncToggle />
         <div class="set-row">
           <div>
             <b>Shelves</b>
