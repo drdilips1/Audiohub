@@ -3,6 +3,7 @@ import { Grid, Empty, BookCover, toast, BookCard } from '../components/common.js
 import { Icon } from '../components/icons.jsx';
 import { library, progress, useStore, forgetBook, persisted, clearPodcastHistory, bookTags } from '../lib/store.js';
 import { allTags } from '../components/book-tags.jsx';
+import { FolderGrid, FolderHead } from '../components/lib-folders.jsx';
 import { categoriesFor } from '../lib/categories.js';
 import { localSrc } from '../sources/index.js';
 import { fmtDuration } from '../lib/format.js';
@@ -32,6 +33,7 @@ const TABS = [
   ['later', 'Read later'],
   ['audio', 'Audiobooks'],
   ['text', 'Ebooks'],
+  ['folders', 'Folders'],
   ['comics', 'Comics'],
   ['podcasts', 'Podcasts'],
   ['finished', 'Finished'],
@@ -279,7 +281,7 @@ export function Library() {
   const mode = view.mode || (view.list ? 'list' : 'grid');
   const setTab = (t) => libView.set((v) => ({ ...v, tab: t, where: 'all' }));
   const detail = !!view.open;
-  const openTab = (t) => (libView.set((v) => ({ ...v, tab: t, where: 'all', open: true })), window.scrollTo(0, 0));
+  const openTab = (t, w = 'all') => (libView.set((v) => ({ ...v, tab: t, where: w, open: true })), window.scrollTo(0, 0));
   const closeTab = () => (libView.set((v) => ({ ...v, open: false })), setEditing(false), window.scrollTo(0, 0));
   const setWhere = (w) => libView.set((v) => ({ ...v, where: w }));
   const [editing, setEditing] = useState(false);
@@ -336,6 +338,11 @@ export function Library() {
       // Episodes you've started and not finished.
       podcasts: started.filter((p) => !p.finished && p.book.source === 'pod').map((p) => p.book),
       audio: byKind('audio'),
+      // Folders: every book you have, once (a folder can hold audiobooks, ebooks and comics).
+      get everything() {
+        const seen = new Set();
+        return [...this.progress, ...this.audio.all, ...this.text.all, ...(this.comics?.all || []), ...this.later, ...this.finished].filter((b) => b?.uid && !seen.has(b.uid) && seen.add(b.uid));
+      },
       // Comics have their own shelf: the same lists as Ebooks, split in two.
       ...withStatuses(splitComics(byKind('text'), kept), { prog, later, rated, cstatus, ok }),
     };
@@ -353,7 +360,12 @@ export function Library() {
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [subs]);
   const inCat = (c) => subs.all.filter((b) => catsOf(b).includes(c));
-  const fresh = subs ? (where.startsWith('tag:') ? tagged(where.slice(4)) : where.startsWith('cat:') ? inCat(where.slice(4)) : subs[where] || subs.all) : groups[tab] || [];
+  const folder = tab === 'folders' && where.startsWith('tag:') ? where.slice(4) : null;
+  const everything = useMemo(() => (tab === 'folders' ? groups.everything : []), [groups, tab]);
+  const fresh = subs
+    ? where.startsWith('tag:') ? tagged(where.slice(4)) : where.startsWith('cat:') ? inCat(where.slice(4)) : subs[where] || subs.all
+    : tab === 'folders' ? (folder ? everything.filter((b) => (tagMap[b.uid] || []).includes(folder)) : [])
+    : groups[tab] || [];
   // Phone books are listed once a folder has been scanned.
   useEffect(() => {
     if ((tab === 'audio' || tab === 'text' || tab === 'comics') && localSrc.connected() && !local.scannedAt) localSrc.rescan().catch(() => {});
@@ -518,11 +530,14 @@ export function Library() {
           </div>
         </div>
       )}
+      {folder && <FolderHead name={folder} count={items.length} onRenamed={(to) => setWhere('tag:' + to)} onGone={() => setWhere('all')} />}
       {tab !== 'podcasts' && tab !== 'found' && <MissingCovers items={items} local={local} silent />}
       {subs && where === 'phone' && !items.length ? (
         <PhoneEmpty />
       ) : tab === 'found' ? (
         <FoundShelves shelves={shelves} />
+      ) : tab === 'folders' && !folder ? (
+        <FolderGrid books={everything} prog={prog} onOpen={(n) => setWhere('tag:' + n)} />
       ) : tab === 'podcasts' ? (
         <div class="lib-pods">
           {items.length > 0 && (
@@ -579,7 +594,11 @@ export function Library() {
       ) : items.length ? (
         mode === 'shelves' ? <Shelves items={items} by={view.sort === 'series' ? 'series' : 'author'} /> : view.sort === 'series' ? <SeriesGroups items={items} mode={mode} prog={prog} /> : view.sort === 'category' ? <CategoryGroups items={items} mode={mode} prog={prog} /> : <Books items={items} mode={mode} prog={prog} />
       ) : (
-        tab === 'later' ? (
+        folder ? (
+          <Empty icon="folder" title="Nothing in this folder yet">
+            Press and hold a book’s cover (or its ⋯ menu) → Add to folder → “{folder}”.
+          </Empty>
+        ) : tab === 'later' ? (
           <Empty icon="bookmark" title="Nothing to read later yet">
             Press and hold any book → Read later. It leaves this list once you start it.
           </Empty>

@@ -4,9 +4,9 @@ import { neutral } from '../lib/edition.js';
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { Cover, toast } from './common.jsx';
-import { useStore, library, progress, bookTags, toggleLibrary, hideFromContinue, summarize, forgetBook } from '../lib/store.js';
+import { addToFolder } from './lib-folders.jsx';
+import { useStore, library, progress, toggleLibrary, hideFromContinue, summarize, forgetBook } from '../lib/store.js';
 import { nav, useBackClose } from '../lib/nav.js';
-import { allTags } from './book-tags.jsx';
 import { FixDetails, EditDetails } from './fix-details.jsx';
 import { upNext, addUpNext, removeUpNext } from '../lib/upnext.js';
 import { markNotInterested, markAlreadyRead } from '../lib/taste.js';
@@ -167,16 +167,6 @@ export function BookActionsSheet() {
       toast(e.message);
     }
   };
-  const tag = () => {
-    const have = bookTags.get()[book.uid] || [];
-    const others = allTags().filter((t) => !have.includes(t)).slice(0, 8);
-    const t = window.prompt(`Tag “${book.title}”${others.length ? `\nYour tags: ${others.join(', ')}` : ''}`, '');
-    const tag = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 30);
-    if (!tag) return;
-    if (!have.some((x) => x.toLowerCase() === tag.toLowerCase())) bookTags.set((all) => ({ ...all, [book.uid]: [...have, tag] }));
-    toast(`Tagged ${tag}`);
-    close();
-  };
   const setDone = (finished) =>
     progress.set((all) => ({
       ...all,
@@ -291,8 +281,8 @@ export function BookActionsSheet() {
         <button class="menu-item danger" disabled={!!busy} onClick={del}>
           <Icon name="trash" size={18} /> Delete…
         </button>
-        <button class="menu-item" onClick={tag}>
-          <Icon name="plus" size={18} /> Add a tag
+        <button class="menu-item" onClick={() => (addToFolder(book), close())}>
+          <Icon name="folder" size={18} /> Add to folder
         </button>
         {p?.finished ? (
           <button class="menu-item" onClick={act(() => (setDone(false), toast('Marked as not finished')))}>
