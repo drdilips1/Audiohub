@@ -12,8 +12,8 @@ import { PageSheet, RecapCard } from './comic-extras.jsx';
 import { comicStatus, setComicStatus } from '../lib/comicstatus.js';
 import { aiReady } from '../lib/ai.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { comicJson } from '../sources/mangadex.js';
 import { keptChapter, keepChapter, forgetChapter, keptChapters, canKeepChapters, seriesList } from '../lib/chapters.js';
-import { getJson } from '../lib/http.js';
 import { fmtSize } from '../sources/sourceaddons.js';
 import { openExternal } from '../sources/summaries.js';
 import { startComicDownload, follow, runningFor, canDownloadInBackground } from '../lib/comicdl.js';
@@ -104,7 +104,7 @@ function ComicView({ book, startChapter = '', startPage = null, onReplace }) {
   const pagesOf = async (url) =>
     prefetched.current[url] ||
     (await keptChapter(url)) ||
-    getJson(url, { timeout: 30000 }).then((d) => {
+    comicJson(url, { timeout: 30000 }).then((d) => {
       const pages = pageList(d);
       if (!pages.length) throw new Error(d?.error || 'No pages found for this chapter');
       return { comic: true, pages, urls: [] };

@@ -17,6 +17,8 @@ import * as qb from '../sources/qbit.js';
 import { cleanTitle, providerName } from '../sources/debrid.js';
 import { mainTitle, searchTitle, surname } from '../lib/match.js';
 import { FreeStreams } from './free-streams.jsx';
+import { comicJson, mdSearch, mdOn } from '../sources/mangadex.js';
+import { logError } from '../lib/report.js';
 
 // Search words for your tracker: the book's main title and the author's surname (what a
 // tracker's search matches best). Without a book (Discover search), the torrent's own
@@ -75,7 +77,7 @@ function IssueList({ url, title, note, series = {}, unit = 'issue' }) {
   const [open, setOpen] = useState('');
   const load = () => {
     setState({ busy: true, list: [], error: '' });
-    getJson(url, { fresh: true, timeout: 30000 })
+    comicJson(url, { fresh: true, timeout: 30000 })
       .then((d) => setState({ busy: false, list: issueList(d, url), error: '' }))
       .catch((e) => setState({ busy: false, list: [], error: e?.message || 'No answer' }));
   };
@@ -401,6 +403,11 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const search = (only = null) => {
     setPending(true);
     const q = lastQuery.current;
+    // Manga on MangaDex: in searches and on comic pages (not on an audiobook's or ebook's page).
+    if ((!only || only.includes('MangaDex')) && mdOn() && (!book || book.comic) && (title || query))
+      mdSearch(String(title || query).replace(/\s+(?:#|vol\.?\s*|volume\s+)\d.*$/i, ''))
+        .then((results) => mounted.current && lastQuery.current === q && results.length && setGroups((g) => ({ ...g, MangaDex: { results, error: null } })))
+        .catch((e) => logError('source MangaDex', e.message));
     return searchSources(
       // The book's whole title too: comic sources search by it (sourceaddons.js runOnce).
       { title, author, query, fullTitle: translit(String(book?.title || rawTitle).replace(/[\[(][^\])]*[\])]/g, ' ').replace(/\s+/g, ' ').trim()) },

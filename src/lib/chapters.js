@@ -3,7 +3,8 @@
 // Pictures are fetched by the phone app itself (the sites don't let a web page save them),
 // so downloading works in the Android and iPhone apps.
 import { Capacitor } from '@capacitor/core';
-import { getJson, getBytes } from './http.js';
+import { comicJson } from '../sources/mangadex.js';
+import { getBytes } from './http.js';
 import { persisted } from './store.js';
 import { pageList } from './comics.js';
 
@@ -38,7 +39,7 @@ export async function keptChapter(pagesUrl) {
 
 /** Download a chapter's pages to the phone. `onProgress(done, total)`. */
 export async function keepChapter(pagesUrl, title, onProgress = () => {}) {
-  const pages = pageList(await getJson(pagesUrl, { timeout: 30000 }));
+  const pages = pageList(await comicJson(pagesUrl, { timeout: 30000 }));
   if (!pages.length) throw new Error('No pages found for this chapter');
   const cache = await caches.open(CACHE);
   let done = 0;
@@ -91,7 +92,7 @@ export async function forgetChapter(pagesUrl) {
 export async function seriesList(issuesUrl) {
   const cache = await caches.open(CACHE).catch(() => null);
   try {
-    const data = await getJson(issuesUrl, { timeout: 30000 });
+    const data = await comicJson(issuesUrl, { timeout: 30000 });
     cache?.put(key(issuesUrl), new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })).catch(() => {});
     return data;
   } catch (e) {
