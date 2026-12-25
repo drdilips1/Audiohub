@@ -1842,6 +1842,29 @@ function MetadataCard() {
           <input type="checkbox" class="switch" checked={on[k] !== false} onChange={(e) => settings.patch({ metaProviders: { ...on, [k]: e.currentTarget.checked } })} />
         </div>
       ))}
+      {!STORE && (
+        <div class="set-row">
+          <div>
+            <b>Comic Vine</b>
+            <small>
+              Publisher, year, issues and summaries on comic pages. Your free key:{' '}
+              <a href="https://comicvine.gamespot.com/api/" target="_blank" rel="noopener noreferrer">
+                comicvine.gamespot.com/api
+              </a>
+            </small>
+          </div>
+          <input
+            class="cv-key"
+            type="password"
+            placeholder="API key"
+            value={st.comicvineKey || ''}
+            onChange={(e) => settings.patch({ comicvineKey: e.currentTarget.value.trim() })}
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck={false}
+          />
+        </div>
+      )}
       <div class="set-row">
         <b>Metadata cache</b>
         <button
