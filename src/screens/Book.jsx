@@ -44,6 +44,7 @@ import { mainTitle, searchTitle, matches, surname } from "../lib/match.js";
 import { STARTERS } from "../lib/askbook.js";
 import { SourceResults } from "../components/source-results.jsx";
 import { UsenetResults } from "../components/usenet-results.jsx";
+import { comicInfo, cvKey } from '../lib/comicvine.js';
 import { STORE, neutral } from "../lib/edition.js";
 import { NotInYourBooks } from "../components/not-in-your-books.jsx";
 import { FixDetails } from "../components/fix-details.jsx";
@@ -89,6 +90,34 @@ function AbsSending({ uid }) {
     : u.status === 'done' ? `On your Audiobookshelf${u.library ? ` (${u.library})` : ''} ✓`
     : `Couldn't send to Audiobookshelf: ${u.error || 'unknown error'}`;
   return <p class={'book-finish' + (u.status === 'error' ? ' bad' : '')}>{text}</p>;
+}
+
+/** Comics, with a Comic Vine key: publisher · year · issues, and its summary when the page has none. */
+function ComicVineInfo({ book, hasText }) {
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    if (!cvKey()) return;
+    let alive = true;
+    comicInfo(book.title).then((i) => alive && setInfo(i), () => {});
+    return () => (alive = false);
+  }, [book.title]);
+  if (!info) return null;
+  return (
+    <div class="cv-info pad">
+      <small class="muted">
+        {[info.publisher, info.year && `since ${info.year}`, info.issues && `${info.issues} issues`].filter(Boolean).join(' · ')}
+        {info.link && (
+          <>
+            {' · '}
+            <a href={info.link} target="_blank" rel="noopener noreferrer">
+              Comic Vine
+            </a>
+          </>
+        )}
+      </small>
+      {!hasText && info.summary && <p>{info.summary}</p>}
+    </div>
+  );
 }
 
 export function Book({ book: initial }) {
@@ -488,6 +517,7 @@ export function Book({ book: initial }) {
           <p class="err pad">Couldn't load details: {neutral(error)}</p>
         ))}
 
+      {comic && <ComicVineInfo book={book} hasText={!!bestDescription(ownDescription(book, found), gr?.description)} />}
       <Description
         text={bestDescription(ownDescription(book, found), gr?.description)}
         expanded={expanded}

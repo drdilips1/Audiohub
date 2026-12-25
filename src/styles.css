@@ -14464,3 +14464,8 @@ html[data-motion='off'] *::after {
 .free-row { display: flex; align-items: center; gap: 10px; padding: 8px 16px; }
 .free-open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: none; border: 0; color: inherit; text-align: left; padding: 0; }
 .free-open small { opacity: 0.7; font-size: 12.5px; }
+
+/* Comic Vine: settings key and the line on comic pages */
+.set-row input.cv-key { flex: 0 0 120px; min-width: 0; }
+.cv-info { margin: 4px 0 8px; }
+.cv-info p { margin: 6px 0 0; line-height: 1.5; font-size: 14px; }
