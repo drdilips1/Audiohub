@@ -17,7 +17,7 @@ import * as qb from '../sources/qbit.js';
 import { cleanTitle, providerName } from '../sources/debrid.js';
 import { mainTitle, searchTitle, surname } from '../lib/match.js';
 import { FreeStreams } from './free-streams.jsx';
-import { comicJson } from '../sources/mangadex.js';
+import { comicJson } from '../lib/comicjson.js';
 
 // Search words for your tracker: the book's main title and the author's surname (what a
 // tracker's search matches best). Without a book (Discover search), the torrent's own

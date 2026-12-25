@@ -3,7 +3,7 @@
 // Pictures are fetched by the phone app itself (the sites don't let a web page save them),
 // so downloading works in the Android and iPhone apps.
 import { Capacitor } from '@capacitor/core';
-import { comicJson } from '../sources/mangadex.js';
+import { comicJson } from './comicjson.js';
 import { getBytes } from './http.js';
 import { persisted } from './store.js';
 import { pageList } from './comics.js';

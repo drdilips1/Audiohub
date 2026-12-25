@@ -12,7 +12,7 @@ import { PageSheet, RecapCard } from './comic-extras.jsx';
 import { comicStatus, setComicStatus } from '../lib/comicstatus.js';
 import { aiReady } from '../lib/ai.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { comicJson } from '../sources/mangadex.js';
+import { comicJson } from '../lib/comicjson.js';
 import { keptChapter, keepChapter, forgetChapter, keptChapters, canKeepChapters, seriesList } from '../lib/chapters.js';
 import { fmtSize } from '../sources/sourceaddons.js';
 import { openExternal } from '../sources/summaries.js';
