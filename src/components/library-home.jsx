@@ -4,7 +4,8 @@ import { useState } from 'preact/hooks';
 import { BookCard, BookCover, Empty } from './common.jsx';
 import { Icon } from './icons.jsx';
 import { nav } from '../lib/nav.js';
-import { useStore, progress } from '../lib/store.js';
+import { useStore, progress, bookTags } from '../lib/store.js';
+import { folderNames, emptyFolders } from './lib-folders.jsx';
 import { aiOff } from '../lib/ai.js';
 import { fmtDuration } from '../lib/format.js';
 import * as player from '../lib/player.js';
@@ -65,6 +66,31 @@ function ContinueCard({ book }) {
   );
 }
 
+/** Your folders as chips; tap one to open it. */
+function FolderRow({ onAll, onOpen }) {
+  const names = folderNames(useStore(bookTags), useStore(emptyFolders));
+  if (!names.length) return null;
+  return (
+    <section class="lh-row">
+      <header class="lh-head">
+        <h3>
+          Folders <small>{names.length}</small>
+        </h3>
+        <button class="lh-all" onClick={onAll}>
+          See all
+        </button>
+      </header>
+      <div class="row-scroll lf-chips">
+        {names.map((n) => (
+          <button class="pill" onClick={() => onOpen(n)}>
+            <Icon name="folder" size={14} /> {n}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone }) {
   const inProgress = groups.progress.filter((b) => b.source !== 'pod');
   const [top, ...rest] = inProgress;
@@ -90,6 +116,7 @@ export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone })
       <Shelf title="Found" count={found.length} items={found} onAll={() => openTab('found')} />
       <Shelf title="Audiobooks" count={groups.audio.all.length} items={groups.audio.all} onAll={() => openTab('audio')} />
       <Shelf title="Ebooks" count={groups.text.all.length} items={groups.text.all} onAll={() => openTab('text')} />
+      <FolderRow onAll={() => openTab('folders')} onOpen={(n) => openTab('folders', 'tag:' + n)} />
       <Shelf title="Comics" count={groups.comics?.all.length || 0} items={groups.comics?.all || []} onAll={() => openTab('comics')} />
       <Shelf title="Podcast episodes" count={groups.podcasts.length} items={groups.podcasts} onAll={() => openTab('podcasts')} />
       <Shelf title="Finished" count={groups.finished.length} items={groups.finished} onAll={() => openTab('finished')} />
