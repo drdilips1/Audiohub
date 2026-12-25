@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { memo } from 'preact/compat';
+import { memo, lazy, Suspense } from 'preact/compat';
 import { Grid, Empty, Skeleton, AskButton } from '../components/common.jsx';
 import { Icon } from '../components/icons.jsx';
 import { searchAll, SOURCES, sourceRank } from '../sources/index.js';
-import { persisted, useStore } from '../lib/store.js';
+import { persisted, useStore, settings } from '../lib/store.js';
+import { STORE } from '../lib/edition.js';
 import { nav } from '../lib/nav.js';
 import { BooksellerAnswer, askNow, looksLikeRequest } from '../components/bookseller.jsx';
 import { SourceResults } from '../components/source-results.jsx';
@@ -141,6 +142,9 @@ export function Discover() {
 }
 
 // Results are drawn separately from the search box so typing doesn't redraw every grid.
+// Royal Road (full edition only: the store edition names no site, so it isn't even in that build).
+const WebNovels = import.meta.env.VITE_EDITION === 'store' ? null : lazy(() => import('../components/web-novels.jsx').then((m) => ({ default: m.WebNovels })));
+
 const Results = memo(function Results({ results, filter, setFilter, term, pending }) {
   const groups = Object.entries(results)
     .map(([src, r]) => [src, r.items.filter((b) => filter === 'all' || b.kind === filter)])
@@ -164,6 +168,11 @@ const Results = memo(function Results({ results, filter, setFilter, term, pendin
         <ResultGroup key={src} src={src} items={items} />
       ))}
       {sourceAddons().length > 0 && (filter === 'all' || filter === 'audio' || filter === 'text') && <SourceResults query={term} title={term} />}
+      {WebNovels && !STORE && settings.get().webNovels !== false && (filter === 'all' || filter === 'text') && (
+        <Suspense fallback={null}>
+          <WebNovels term={term} />
+        </Suspense>
+      )}
       {(results.au || !pending) && seed && <RelatedRows book={seed} label={seed.title} />}
       {!pending && !total && !sourceAddons().length && (
         <Empty icon="search" title="No matches">

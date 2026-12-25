@@ -547,7 +547,7 @@ setTimeout(async () => {
   }
 }, 20000);
 
-async function keepBytes(book, bytes, format) {
+export async function keepBytes(book, bytes, format) {
   // Android: one copy in the phone's storage (Downloads/Audiohub/Comics or …/Ebooks), not inside the app.
   if (sharedOk) {
     try {

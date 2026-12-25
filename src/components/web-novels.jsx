@@ -1,0 +1,71 @@
+// Discover search → "Web novels": Royal Road stories by title; "Get the book" makes an EPUB of its
+// chapters on the phone (kept in Library → Ebooks) and opens it in the reader.
+import { useEffect, useState } from 'preact/hooks';
+import { Icon } from './icons.jsx';
+import { toast } from './common.jsx';
+import { nav } from '../lib/nav.js';
+import { useStore } from '../lib/store.js';
+import { savedEbooks } from '../lib/epub.js';
+import { rrSearch, rrEpub } from '../sources/royalroad.js';
+
+const cache = new Map();
+export const rrBook = (s) => ({ uid: `rr:${s.id}`, source: 'rr', kind: 'text', title: s.title, author: s.author, cover: s.cover, ebookFormat: 'EPUB', link: s.link });
+
+function Row({ s }) {
+  const kept = useStore(savedEbooks)[`rr:${s.id}`];
+  const [busy, setBusy] = useState('');
+  const get = async () => {
+    setBusy('Getting the chapter list…');
+    try {
+      const fic = await rrEpub(s.id, (done, total) => setBusy(`Chapter ${done} of ${total}…`));
+      const book = rrBook({ ...s, title: fic.title || s.title, author: fic.author || s.author, cover: fic.cover || s.cover });
+      const { keepBytes } = await import('../lib/epub.js');
+      await keepBytes(book, fic.bytes, 'EPUB');
+      if (fic.more > 0) toast(`The first chapters are in; ${fic.more} more are on Royal Road`);
+      nav.push('reader', { book });
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      setBusy('');
+    }
+  };
+  return (
+    <div class="src-row free-row">
+      {s.cover ? <img class="wn-cover" src={s.cover} alt="" loading="lazy" /> : <span class="wn-cover" />}
+      <div class="free-open">
+        <b>{s.title}</b>
+        <small>{busy || [s.author, s.chapters && `${s.chapters} chapters`, 'Royal Road · free'].filter(Boolean).join(' · ')}</small>
+      </div>
+      {kept ? (
+        <button class="pill small" onClick={() => nav.push('reader', { book: kept.book ? { ...rrBook(s), ...kept.book } : rrBook(s) })}>
+          <Icon name="book" size={14} /> Read
+        </button>
+      ) : (
+        <button class="pill small" disabled={!!busy} onClick={get}>
+          {busy ? <span class="spinner small" /> : <Icon name="download" size={14} />} Get the book
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function WebNovels({ term }) {
+  const q = String(term || '').trim();
+  const [hits, setHits] = useState(() => cache.get(q) || null);
+  useEffect(() => {
+    if (q.length < 3) return setHits(null);
+    if (cache.has(q)) return setHits(cache.get(q));
+    let alive = true;
+    const t = setTimeout(() => rrSearch(q).then((r) => (cache.set(q, r.slice(0, 5)), alive && setHits(r.slice(0, 5))), () => alive && setHits([])), 700);
+    return () => ((alive = false), clearTimeout(t));
+  }, [q]);
+  if (!hits?.length) return null;
+  return (
+    <section class="web-novels">
+      <h3 class="section-label pad">Web novels</h3>
+      {hits.map((s) => (
+        <Row key={s.id} s={s} />
+      ))}
+    </section>
+  );
+}

@@ -14469,3 +14469,4 @@ html[data-motion='off'] *::after {
 .set-row input.cv-key { flex: 0 0 120px; min-width: 0; }
 .cv-info { margin: 4px 0 8px; }
 .cv-info p { margin: 6px 0 0; line-height: 1.5; font-size: 14px; }
+.wn-cover { flex: 0 0 40px; width: 40px; height: 56px; border-radius: 6px; object-fit: cover; background: rgba(127, 127, 127, 0.15); }
