@@ -57,6 +57,8 @@ export function CinderCatalog() {
       const unique = new Map();
       for (const item of data.extensions) {
         if (!item || typeof item.id !== 'string' || typeof item.name !== 'string') continue;
+        // Ebook-download extensions are left out entirely: several of them are sites AudioYam never lists.
+        if (item.contentType === 'books' || (Array.isArray(item.contentTypes) && item.contentTypes.includes('ebook'))) continue;
         if (!unique.has(item.id)) unique.set(item.id, item);
       }
       setRepo({ ...data, extensions: [...unique.values()] });
