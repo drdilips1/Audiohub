@@ -321,7 +321,7 @@ export function Book({ book: initial, surprise: fromDice }) {
           </div>
         </header>
         <div class="book-hero-content">
-          <Cover book={book} class="book-cover" eager />
+          <Cover book={book} class={"book-cover" + (jr && book.kind !== "text" && !book.comic ? " jr-bleed" : "")} eager />
           {book.source !== "pod" && book.source !== "sum" && <HeroPills book={book} />}
           {jr && <p class="jr-kicker">{book.source === "pod" ? "The episode" : book.comic ? "The comic" : book.kind === "text" ? "The book" : "The audiobook"}</p>}
           <h1>{splitTitle(book).main}</h1>

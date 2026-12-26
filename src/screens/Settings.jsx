@@ -2136,6 +2136,7 @@ export function Settings() {
                 ['ink', 'Ink'],
                 ['paper', 'Paper'],
                 ['noir', 'Noir'],
+                ['rose', 'Rosé'],
                 ['yours', 'Your theme'],
               ].map(([m, label]) => (
                 <button class={'pill small' + ((st.journalPalette || 'ink') === m ? ' active' : '')} onClick={() => settings.patch({ journalPalette: m })}>

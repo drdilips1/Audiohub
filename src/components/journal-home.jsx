@@ -12,6 +12,7 @@ import { nav } from '../lib/nav.js';
 import { getDetails } from '../sources/index.js';
 import * as player from '../lib/player.js';
 import { useCoverGlow } from '../lib/useglow.js';
+import { useTileRating } from '../lib/ratings.js';
 
 const tall = (b) => b?.kind === 'text' || b?.kind === 'comic';
 const dayOfYear = (d = new Date()) => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
@@ -99,12 +100,21 @@ export function JrFeature({ load, cacheKey, skip }) {
   }, [pick?.uid]);
   useCoverGlow(b?.cover);
   const saved = !!useStore(library)[b?.uid];
+  const rt = useTileRating(b || null);
   if (!b) return null;
+  const text = about || String(pick.description || '').trim();
   const bits = [b.year || meta?.year, (meta?.genres || [])[0], b.duration ? fmtDuration(b.duration) : ''].filter(Boolean);
   return (
     <section class="jr-day">
-      <button class="jr-feature-art jr-book" onClick={() => open(b)} aria-label={b.title}>
-        <BookCover book={b} class={'jr-cover' + (tall(b) ? ' tall' : '')} />
+      {/* A square cover fills the width and fades into the page (nothing cropped); a tall one stays framed. */}
+      <button class={'jr-band jr-book' + (tall(b) ? ' framed' : '')} onClick={() => open(b)} aria-label={b.title}>
+        <BookCover book={b} class={'jr-cover' + (tall(b) ? ' tall' : ' jr-bleed')} />
+        {rt?.rating > 0 && (
+          <span class="jr-score">
+            <b>{Number(rt.rating).toFixed(1)}</b>
+            <small>{rt.count > 0 ? `from ${Number(rt.count).toLocaleString()} ratings` : 'average rating'}</small>
+          </span>
+        )}
       </button>
       <div class="jr-feature">
         <p class="jr-kicker">The feature listen</p>
@@ -112,11 +122,12 @@ export function JrFeature({ load, cacheKey, skip }) {
           {b.title}
         </h2>
         {bits.length > 0 && <p class="jr-kicker quiet">{bits.join(' · ')}</p>}
-        {about && (
+        {text && (
           <p class="jr-body jr-clamp" style={{ '--lines': 4 }}>
-            {about}
+            {text}
           </p>
         )}
+        {pick.why && <p class="jr-small jr-why">{pick.why}</p>}
         {(b.author || b.narrator) && <p class="jr-small jr-by">{[b.author && `By ${b.author}`, b.narrator && `read by ${b.narrator}`].filter(Boolean).join(' · ')}</p>}
         <div class="jr-btns">
           <button class="jr-btn main" onClick={() => listen(b)}>
@@ -155,18 +166,15 @@ export function JrContinue() {
           const pct = Math.round(Math.min(1, p.total ? p.global / p.total : p.pct || 0) * 100);
           const left = p.kind === 'text' ? 'Reading' : p.total ? `${fmtDuration(p.total - p.global)} left` : 'Listening';
           return (
-            <button key={uid} class="jr-book jr-cont" onClick={() => listen(p.book)}>
+            <button key={uid} class="jr-book jr-cont2" onClick={() => listen(p.book)}>
               <BookCover book={p.book} class={'jr-cover' + (tall(p.book) ? ' tall' : '')} />
-              <div>
-                <p class="jr-kicker small">
-                  {pct}% {p.kind === 'text' ? 'read' : 'heard'}
-                </p>
-                <b>{p.book.title}</b>
-                <p class="jr-small">{left}</p>
-                <div class="jr-line">
-                  <i style={{ width: pct + '%' }} />
-                </div>
+              <div class="jr-line">
+                <i style={{ width: pct + '%' }} />
               </div>
+              <p class="jr-kicker small">
+                {pct}% {p.kind === 'text' ? 'read' : 'heard'} · {left}
+              </p>
+              <b>{p.book.title}</b>
             </button>
           );
         })}
@@ -231,7 +239,13 @@ export function JrList({ load, cacheKey, kicker, title, sub, skip = [] }) {
               {b.title}
             </p>
             {b.author && <p class="jr-kicker quiet">{b.author}</p>}
-            {(b.narrator || b.duration) && <p class="jr-small">{[b.narrator && `Read by ${b.narrator}`, b.duration && fmtDuration(b.duration)].filter(Boolean).join(' · ')}</p>}
+            {b.description ? (
+              <p class="jr-sub jr-clamp" style={{ '--lines': 3 }}>
+                {b.description}
+              </p>
+            ) : (
+              (b.narrator || b.duration) && <p class="jr-small">{[b.narrator && `Read by ${b.narrator}`, b.duration && fmtDuration(b.duration)].filter(Boolean).join(' · ')}</p>
+            )}
           </div>
         </button>
       ))}
@@ -257,6 +271,35 @@ export function JrNumbered({ load, cacheKey, kicker, title, sub, skip = [] }) {
           </div>
         </button>
       ))}
+    </section>
+  );
+}
+
+/** A world worth exploring: one large cover with its first lines, then two staggered beside each other. */
+export function JrWorld({ load, cacheKey, skip = [] }) {
+  const list = useList(load, cacheKey).filter((b) => !skip.includes(b.uid) && b.cover);
+  if (list.length < 3) return null;
+  const [big, a, c] = list;
+  return (
+    <section class="jr-sec">
+      <JrHead kicker="A world worth exploring" title="Three books. Three different worlds." />
+      <button class="jr-book jr-world-big" onClick={() => open(big)}>
+        <BookCover book={big} class={'jr-cover' + (tall(big) ? ' tall' : '')} />
+        <p class="jr-h3">{big.title}</p>
+        {big.description && (
+          <p class="jr-sub jr-clamp" style={{ '--lines': 2 }}>
+            {big.description}
+          </p>
+        )}
+      </button>
+      <div class="jr-wall">
+        <div>
+          <Tile b={a} />
+        </div>
+        <div>
+          <Tile b={c} />
+        </div>
+      </div>
     </section>
   );
 }

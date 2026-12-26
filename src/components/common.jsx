@@ -313,8 +313,9 @@ export const clearRowCache = (keys) =>
 export const cachedRow = (key) => rowCache.get()[key] || [];
 /** Keep a list for a cached row (the Journal's blocks share the rows' saved lists). */
 export const keepRow = (key, list) => Array.isArray(list) && rowCache.set((c) => ({ ...c, [key]: list.slice(0, 24).map(slim) }));
-const ROW_KEEP = ['uid', 'source', 'kind', 'title', 'author', 'narrator', 'cover', 'year', 'duration', 'addedAt', 'hash', 'format', 'fetching', 'genres', 'why', 'match'];
-const slim = (b) => Object.fromEntries(ROW_KEEP.filter((k) => b?.[k] !== undefined).map((k) => [k, b[k]]));
+const ROW_KEEP = ['uid', 'source', 'kind', 'title', 'author', 'narrator', 'cover', 'year', 'duration', 'addedAt', 'hash', 'format', 'fetching', 'genres', 'why', 'match', 'description'];
+// The description kept short (the Journal's lists show its first lines).
+const slim = (b) => Object.fromEntries(ROW_KEEP.filter((k) => b?.[k] !== undefined).map((k) => [k, k === 'description' ? String(b[k]).slice(0, 280) : b[k]]));
 
 export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false }) {
   const hidden = useStore(notInterested);

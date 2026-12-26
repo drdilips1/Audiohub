@@ -108,6 +108,7 @@ export const JOURNAL = {
   ink: { mode: 'dark', bg: '#101112', accent: '#b98b64' },
   paper: { mode: 'light', bg: '#f3ede2', accent: '#8c5a2e' },
   noir: { mode: 'amoled', bg: '#000000', accent: '#d8c3a0' },
+  rose: { mode: 'light', bg: '#ebe3e1', accent: '#8a3a55' },
 };
 export const journalOf = (st) => (st?.design === 'journal' ? (st.journalPalette === 'yours' || JOURNAL[st.journalPalette] ? st.journalPalette : 'ink') : null);
 /** Black or white, whichever reads better on a colour like #b98b64. */

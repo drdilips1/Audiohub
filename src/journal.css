@@ -492,3 +492,58 @@
 :root[data-design='journal'] .screen.discover .screen-title { margin: 0 !important; padding: 0 !important; }
 :root[data-design='journal'] .copies-check .cc-line { background: none !important; padding: 0 !important; border: 0 !important; }
 :root[data-design='journal'] .copies-check .cc-more { text-align: left !important; color: var(--ink-accent) !important; width: auto !important; }
+
+/* ======================================================================================
+   Round 5 (owner, 26 Dec: "Dipash looks more polished and premium"): big edge-to-edge pictures,
+   real lines of text under titles, a score on the picture, varied blocks, and a Rosé page.
+   ====================================================================================== */
+/* Rosé: warm grey-pink page, wine ink. */
+:root[data-journal='rose'] {
+  --bg: #ebe3e1; --bg-2: #f4efed; --elevated: #ddd3d0; --floating: #d2c6c3;
+  --text: #1d1719; --muted: #5d5256; --faint: #5d5256; --border: #cdbfbc;
+  --accent: #8a3a55; --on-accent: #fbf5f6; --wine: #8a3a55; --danger: #a8443c; --ok: #5c7a55;
+  --surface: rgba(29, 23, 25, 0.06); --surface-2: rgba(29, 23, 25, 0.1); color-scheme: light;
+}
+:root[data-journal='rose'] .jr-tabs { background: #f3efee; }
+
+/* The day's feature: a square cover fills the width and fades into the page at the bottom. */
+.jr-band { position: relative; display: block; width: 100%; padding: 0; margin: 4px 0 18px; border: 0; background: none; }
+.jr-band .jr-cover.jr-bleed { width: 100%; aspect-ratio: 1 / 1; border-radius: 0 !important; box-shadow: none !important; }
+.jr-band .jr-cover.jr-bleed img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.jr-band::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 34%; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 70%, transparent) 60%, var(--bg)); }
+.jr-band.framed { display: grid; place-items: center; padding: 8px var(--edge) 26px; }
+.jr-band.framed::after { display: none; }
+.jr-band.framed .jr-cover { width: min(74vw, 320px); }
+.jr-score { position: absolute; z-index: 1; left: var(--edge); bottom: 18%; display: flex; align-items: baseline; gap: 10px; color: #fff; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55); }
+.jr-score b { font: 400 54px/1 var(--serif); }
+.jr-score small { font: 500 14px/18px var(--font); }
+.jr-band.framed .jr-score { position: static; margin-top: 12px; color: var(--text); text-shadow: none; }
+.jr-band.framed .jr-score b { font-size: 40px; }
+.jr-why { margin-top: 10px; letter-spacing: 0.3px; }
+
+/* Continue: big covers with a hairline of progress under each. */
+.jr-cont2 { display: grid; gap: 8px; width: min(62vw, 250px); flex: none; text-align: left; background: none; border: 0; padding: 0; }
+.jr-cont2 .jr-cover { width: 100%; }
+.jr-cont2 .jr-line { margin-top: 4px; }
+.jr-cont2 .jr-kicker { margin: 2px 0 0; }
+.jr-cont2 b { font: 500 16px/21px var(--font); color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jr-row.wide > .jr-cont2 { width: min(62vw, 250px); }
+
+/* A world worth exploring: one large picture with its first lines, then two staggered. */
+.jr-world-big { display: grid; gap: 10px; width: calc(100% - 2 * var(--edge)); margin: 0 var(--edge) 22px; padding: 0; border: 0; background: none; text-align: left; }
+.jr-world-big .jr-cover { width: 100%; }
+.jr-world-big .jr-cover.tall { width: 72%; }
+.jr-world-big .jr-h3 { margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Lists: descriptions in the body type. */
+.jr-item .jr-sub.jr-clamp { margin-top: 6px; }
+
+/* Book page: a square audiobook cover goes edge to edge too. */
+:root[data-design='journal'] .screen.book .book-hero-content > .cover.book-cover.jr-bleed {
+  width: calc(100% + 2 * var(--edge)) !important; max-width: none !important; margin: 0 calc(-1 * var(--edge)) 4px !important;
+  border-radius: 0 !important; box-shadow: none !important; aspect-ratio: 1 / 1;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+:root[data-design='journal'] .screen.book .book-hero-content > .cover.book-cover.jr-bleed img { border-radius: 0 !important; }
+:root[data-design='journal'] .screen.book .book-hero { padding-top: 0 !important; }

@@ -38,7 +38,7 @@ import { comeBackTo, comeBackDismissed, wantRecap, awayText } from '../lib/resur
 import { bookmarks } from '../lib/store.js';
 import { STORE, neutral } from '../lib/edition.js';
 import { StoreWelcome } from '../components/store-welcome.jsx';
-import { JrMasthead, JrFeature, JrContinue, JrShelf, JrList, JrNumbered } from '../components/journal-home.jsx';
+import { JrMasthead, JrFeature, JrContinue, JrShelf, JrList, JrNumbered, JrWorld } from '../components/journal-home.jsx';
 
 // Store edition: no service named — a cloud row is "Your cloud".
 const cloudName = (n) => (STORE ? 'cloud' : n);
@@ -998,7 +998,13 @@ export function Home() {
             if (jr) return <JrList key={id} kicker="Recently released" title="New this season" sub={`In ${topicNames()}`} load={newReleases} cacheKey="homeNew" skip={[featured]} />;
             return <Row key={id} title="New releases" subtitle={`New in ${topicNames()}`} icon="flame" cacheKey="homeNew" shuffle rec load={newReleases} deps={[]} />;
           case 'top':
-            if (jr) return <JrNumbered key={id} kicker="The month’s list" title="Top titles" sub={`Best sellers in ${topicNames()}`} load={topThisMonth} cacheKey="homeTop" skip={[featured]} />;
+            if (jr)
+              return (
+                <Fragment key={id}>
+                  <JrWorld load={topThisMonth} cacheKey="homeTop" skip={[featured]} />
+                  <JrNumbered kicker="The month’s list" title="Top titles" sub={`Best sellers in ${topicNames()}`} load={async () => (await topThisMonth()).slice(3)} cacheKey="homeTopRest" skip={[featured]} />
+                </Fragment>
+              );
             return <Row key={id} title="Top titles this month" subtitle={`Best sellers in ${topicNames()}`} icon="star" cacheKey="homeTop" shuffle load={topThisMonth} deps={[]} />;
           case 'sources':
             return (
