@@ -118,6 +118,11 @@ async function run(addon, params, onSlow) {
   const { title = '', author = '', query = '' } = params;
   const attempts = [params];
   if (author) attempts.push({ title, query, fullTitle: params.fullTitle });
+  // A short title is also searched with the author in the words — at the same time, not after
+  // (unless the addon limits requests per minute: then only if the first finds nothing that fits).
+  const both = title && author && shortTitle(title) ? `${searchTitle(title)} ${author}` : '';
+  const ask = () => runOnce(addon, { title: both, query: both }, 0).catch(() => []);
+  const early = both && !addon.manifest.rateLimit?.requestsPerMinute ? ask() : null;
   let lastErr = null;
   for (const p of attempts) {
     for (let retry = 0; retry < 2; retry++) {
@@ -128,10 +133,9 @@ async function run(addon, params, onSlow) {
         if (r.length) {
           if (!(title && author)) return r;
           const checked = Object.assign(sameBook(r, title, author), { partial: r.partial });
-          if (checked.some((x) => !x.loose) || !shortTitle(title)) return checked;
-          // A short title with nothing that fits: once more with the author in the search words.
-          const both = `${searchTitle(title)} ${author}`;
-          const more = sameBook(await runOnce(addon, { title: both, query: both }, 0).catch(() => []), title, author);
+          if (checked.some((x) => !x.loose) || !both) return checked;
+          // A short title with nothing that fits: the search with the author in the words.
+          const more = sameBook(await (early || ask()), title, author);
           const seen = new Set(checked.map((x) => x.hash || x.title));
           return Object.assign([...more.filter((x) => !x.loose), ...checked, ...more.filter((x) => x.loose && !seen.has(x.hash || x.title))], { partial: r.partial });
         }
