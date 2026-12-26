@@ -9,7 +9,8 @@ import { useStore, library, progress, toggleLibrary, hideFromContinue, summarize
 import { nav, useBackClose } from '../lib/nav.js';
 import { FixDetails, EditDetails } from './fix-details.jsx';
 import { upNext, addUpNext, removeUpNext } from '../lib/upnext.js';
-import { markNotInterested, markAlreadyRead } from '../lib/taste.js';
+import { markNotInterested, markAlreadyRead, myRatings, rateKey, rateBook } from '../lib/taste.js';
+import { settings } from '../lib/store.js';
 import { readLater, toggleReadLater } from '../lib/readlists.js';
 import { canSendToAbs, sendToAbs, absUploads } from '../lib/absupload.js';
 import { downloads, removeDownload, cancelDownload, fmtBytes } from '../lib/downloads.js';
@@ -275,6 +276,19 @@ export function BookActionsSheet() {
             <Icon name="bookmark" size={18} fill={!!later[book.uid]} /> {later[book.uid] ? 'Remove from Read later' : 'Read later'}
           </button>
         )}
+        {/* Journal has no thumbs row on the book page: your verdict lives here instead. */}
+        {settings.get().design === 'journal' &&
+          [
+            ['like', 'Liked it', 'Liked — more like this'],
+            ['dislike', 'Not for me', 'Noted — fewer like this'],
+          ].map(([k, label, said]) => {
+            const on = myRatings.get()[rateKey(book)]?.verdict === k;
+            return (
+              <button key={k} class="menu-item" onClick={act(() => (rateBook(book, { verdict: on ? '' : k }), toast(on ? 'Rating removed' : said)))}>
+                <span class="menu-emoji" aria-hidden="true">{k === 'like' ? '👍' : '👎'}</span> {on ? `✓ ${label}` : label}
+              </button>
+            );
+          })}
         <button class="menu-item" onClick={act(() => (toggleLibrary(book), toast(saved ? 'Removed from your library' : 'Added to your library')))}>
           <Icon name="heart" size={18} fill={saved} /> {saved ? 'Remove from library' : 'Add to library'}
         </button>

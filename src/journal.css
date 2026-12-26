@@ -547,3 +547,33 @@
 }
 :root[data-design='journal'] .screen.book .book-hero-content > .cover.book-cover.jr-bleed img { border-radius: 0 !important; }
 :root[data-design='journal'] .screen.book .book-hero { padding-top: 0 !important; }
+
+/* ======================================================================================
+   Round 6 (owner, 27 Dec): no "daily edition"; Picked for you as a carousel; nothing faded —
+   covers full colour with no fade, text darker; no heart / thumbs row (verdict is in ⋯).
+   ====================================================================================== */
+.jr-mast { padding-bottom: 6px; }
+.jr-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.jr-carousel::-webkit-scrollbar { display: none; }
+.jr-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; min-width: 0; }
+.jr-dots { display: flex; justify-content: center; gap: 8px; padding: 4px 0 8px; }
+.jr-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--text) 25%, transparent); }
+.jr-dots button.on { width: 20px; border-radius: 4px; background: var(--accent); }
+/* No fades over pictures. */
+.jr-band::after { display: none !important; }
+.jr-band { margin-bottom: 14px; }
+.jr-band .jr-cover.jr-bleed { width: calc(100% - 2 * var(--edge)); margin: 0 var(--edge); border-radius: 6px !important; box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.55) !important; }
+.jr-band .jr-cover.jr-bleed img { border-radius: 6px; }
+.jr-feature .jr-score { position: static; display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; color: var(--text); text-shadow: none; }
+.jr-feature .jr-score b { font: 400 40px/1 var(--serif); }
+.jr-feature .jr-score small { font: 600 13.5px/18px var(--font); color: var(--ink-muted); }
+.jr-btns .jr-link { margin-left: auto; padding: 0; }
+:root[data-design='journal'] .screen.book .book-hero-content > .cover.book-cover.jr-bleed { -webkit-mask-image: none !important; mask-image: none !important; }
+/* Darker, clearer secondary text on every page (the glow made greys faint). */
+:root[data-design='journal'], :root[data-design='journal'][data-glow] { --ink-muted: color-mix(in srgb, var(--muted) 55%, var(--text)); }
+:root[data-design='journal'] :is(.muted, .tile-sub, .tile-meta, .book-card .sub, .book-card small, .bc-meta, .bc-narr, .src-meta) { color: var(--ink-muted) !important; opacity: 1 !important; }
+:root[data-design='journal'] img { filter: none !important; }
+/* Book page: no heart / thumbs; Read later as a clear word. */
+:root[data-design='journal'] .screen.book .book-pill.thumbs { display: none !important; }
+:root[data-design='journal'] .screen.book .book-pills .book-pill { background: none !important; border: 1px solid color-mix(in srgb, var(--text) 40%, transparent) !important; border-radius: 2px !important;
+  color: var(--text) !important; font: 600 13px/18px var(--font) !important; padding: 8px 14px !important; box-shadow: none !important; }

@@ -352,8 +352,11 @@ const NOISE = /^(\d+|\d+kbps|kbps|mp3|m4b|m4a|aac|flac|opus|epub|pdf|mobi|azw3|a
  * - a long title (3+ words) with every word present: yes, even without the author
  * Anything else is marked loose: hidden behind "Show loose matches", never lost.
  */
-function sameBook(list, title, author) {
-  const t = searchTitle(title);
+export function sameBook(list, title, author) {
+  // A title that carries its author ("Hero by Rhonda Byrne", from a file name): the title alone.
+  const { last: sur } = names(author);
+  const by = /^(.+?)\s+by\s+(.+)$/i.exec(String(title));
+  const t = searchTitle(by && sur.some((n) => words(by[2]).includes(n)) ? by[1] : title);
   const tw = new Set(words(t));
   const { last, first } = names(author);
   const long = tw.size >= 3;

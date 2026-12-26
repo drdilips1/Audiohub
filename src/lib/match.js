@@ -83,7 +83,9 @@ export function otherBook(resultTitle, title, author) {
   const same = (a, b) => a === b || (b.length > 3 && a.startsWith(b));
   for (let p = 0; p + want.length <= tokens.length; p++) {
     if (!want.every((w, k) => same(tokens[p + k], w))) continue;
-    if (p > 0) return true;
+    // Words before the title: another book, unless they're only the title's own words again — a
+    // series name in front ("Harry Potter 1 Harry Potter and the Sorcerer's Stone").
+    if (p > 0 && !tokens.slice(0, p).every((w) => want.some((x) => same(w, x)))) return true;
     // A short title followed straight on by another word ("Dune Messiah", "The Secret Daily
     // Teachings"): another book. A subtitle comes after ":", "-", "(" (or "by" the author).
     if (want.length <= 2) {

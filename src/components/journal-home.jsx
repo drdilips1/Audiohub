@@ -1,10 +1,10 @@
 // Journal design: Home as "the daily edition" — a masthead, one feature listen a day, then a few
 // composed blocks (where you left off, the curator's shelf, recently released, a numbered list).
 // The same books and loaders as the Classic Home; only the layout differs.
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BookCover, cachedRow, keepRow, toast, withMeta } from './common.jsx';
 import { useMeta } from '../lib/meta.js';
-import { progress, library, toggleLibrary, persisted, useStore } from '../lib/store.js';
+import { progress, library, toggleLibrary, useStore } from '../lib/store.js';
 import { notInterested, alreadyRead, isHiddenRec } from '../lib/taste.js';
 import { fmtDuration } from '../lib/format.js';
 import { sameWork } from '../lib/works.js';
@@ -15,7 +15,6 @@ import { useCoverGlow } from '../lib/useglow.js';
 import { useTileRating } from '../lib/ratings.js';
 
 const tall = (b) => b?.kind === 'text' || b?.kind === 'comic';
-const dayOfYear = (d = new Date()) => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
 const listen = (b) => {
   if (b.kind === 'text') return nav.push('reader', { book: b });
   nav.openOverlay('player');
@@ -48,15 +47,8 @@ export function JrHead({ kicker, title, sub }) {
   );
 }
 
-const HEADLINES = [
-  [5, 'A quiet morning for a good beginning.'],
-  [12, 'An afternoon with room for a chapter.'],
-  [17, 'Tonight deserves a good story.'],
-];
 export function JrMasthead({ children }) {
   const now = new Date();
-  const h = now.getHours();
-  const line = h < 5 ? HEADLINES[2][1] : [...HEADLINES].reverse().find(([from]) => h >= from)[1];
   return (
     <header class="jr-mast">
       <div class="jr-mast-top">
@@ -68,56 +60,39 @@ export function JrMasthead({ children }) {
           {children}
         </span>
       </div>
-      <p class="jr-kicker">The daily edition · Nº {dayOfYear(now)}</p>
-      <h1 class="jr-display">{line}</h1>
     </header>
   );
 }
 
-// The day's feature stays the same all day.
-const featureOfDay = persisted('jrFeature', { day: '', book: null });
-
-/** The feature listen: the whole cover on its glow, a few lines about it, Listen and Save. */
-export function JrFeature({ load, cacheKey, skip }) {
-  const list = useList(load, cacheKey);
-  const today = new Date().toDateString();
-  const kept = useStore(featureOfDay);
-  const pick = kept.day === today && kept.book ? kept.book : list.find((b) => b.cover && b.kind !== 'text') || null;
-  useEffect(() => {
-    if (pick && kept.day !== today) featureOfDay.set({ day: today, book: pick });
-  }, [pick?.uid]);
-  useEffect(() => skip?.(pick?.uid), [pick?.uid]);
+/** One slide: the whole cover, clear and unfaded; the rating under it; a few lines; Listen and Save. */
+function Slide({ pick, active }) {
   const meta = useMeta(pick);
-  const b = pick && withMeta(pick, meta);
+  const b = withMeta(pick, meta);
   const [about, setAbout] = useState('');
   useEffect(() => {
-    if (!pick) return;
+    if (!active || about || pick.description) return;
     let alive = true;
     getDetails(pick)
       .then((d) => alive && setAbout(String(d?.description || d?.summary || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()))
       .catch(() => {});
     return () => (alive = false);
-  }, [pick?.uid]);
-  useCoverGlow(b?.cover);
-  const saved = !!useStore(library)[b?.uid];
-  const rt = useTileRating(b || null);
-  if (!b) return null;
+  }, [active]);
+  const saved = !!useStore(library)[b.uid];
+  const rt = useTileRating(b);
   const text = about || String(pick.description || '').trim();
   const bits = [b.year || meta?.year, (meta?.genres || [])[0], b.duration ? fmtDuration(b.duration) : ''].filter(Boolean);
   return (
-    <section class="jr-day">
-      {/* A square cover fills the width and fades into the page (nothing cropped); a tall one stays framed. */}
+    <article class="jr-slide">
       <button class={'jr-band jr-book' + (tall(b) ? ' framed' : '')} onClick={() => open(b)} aria-label={b.title}>
         <BookCover book={b} class={'jr-cover' + (tall(b) ? ' tall' : ' jr-bleed')} />
-        {rt?.rating > 0 && (
-          <span class="jr-score">
-            <b>{Number(rt.rating).toFixed(1)}</b>
-            <small>{rt.count > 0 ? `from ${Number(rt.count).toLocaleString()} ratings` : 'average rating'}</small>
-          </span>
-        )}
       </button>
       <div class="jr-feature">
-        <p class="jr-kicker">The feature listen</p>
+        {rt?.rating > 0 && (
+          <p class="jr-score">
+            <b>{Number(rt.rating).toFixed(1)}</b>
+            <small>{rt.count > 0 ? `from ${Number(rt.count).toLocaleString()} ratings` : 'average rating'}</small>
+          </p>
+        )}
         <h2 class="jr-title jr-clamp" style={{ '--lines': 3 }}>
           {b.title}
         </h2>
@@ -136,11 +111,64 @@ export function JrFeature({ load, cacheKey, skip }) {
           <button class="jr-btn" onClick={() => (toggleLibrary(b), toast(saved ? 'Removed from library' : 'Saved to library'))}>
             {saved ? 'Saved ✓' : 'Save'}
           </button>
+          <button class="jr-link" onClick={() => open(b)}>
+            More →
+          </button>
         </div>
-        <button class="jr-link" onClick={() => open(b)}>
-          Read the full story →
-        </button>
       </div>
+    </article>
+  );
+}
+
+/**
+ * Picked for you, as a carousel: swipe through five; it moves on by itself every 8 s while it's on
+ * screen and the app is open, and stops for good once you touch it (no timer left running).
+ */
+export function JrFeature({ load, cacheKey, skip }) {
+  const list = useList(load, cacheKey);
+  const picks = useMemo(() => list.filter((b) => b.cover && b.kind !== 'text').slice(0, 5), [list]);
+  const [at, setAt] = useState(0);
+  const [touched, setTouched] = useState(false);
+  const track = useRef(null);
+  useEffect(() => skip?.(picks[0]?.uid), [picks[0]?.uid]);
+  useCoverGlow(picks[at]?.cover);
+  const onScroll = () => {
+    const el = track.current;
+    if (el) setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+  };
+  useEffect(() => {
+    const el = track.current;
+    if (!el || touched || picks.length < 2) return;
+    let seen = true;
+    const io = new IntersectionObserver(([e]) => (seen = e.isIntersecting));
+    io.observe(el);
+    const t = setInterval(() => {
+      if (!seen || document.hidden) return;
+      const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % picks.length;
+      el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+    }, 8000);
+    return () => (clearInterval(t), io.disconnect());
+  }, [touched, picks.length]);
+  if (!picks.length) return null;
+  return (
+    <section class="jr-day">
+      <div class="jr-carousel" ref={track} onScroll={onScroll} onPointerDown={() => setTouched(true)}>
+        {picks.map((p, i) => (
+          <Slide key={p.uid} pick={p} active={i === at} />
+        ))}
+      </div>
+      {picks.length > 1 && (
+        <div class="jr-dots" role="tablist">
+          {picks.map((p, i) => (
+            <button
+              key={p.uid}
+              class={i === at ? 'on' : ''}
+              aria-label={`${i + 1} of ${picks.length}`}
+              onClick={() => (setTouched(true), track.current?.scrollTo({ left: i * track.current.clientWidth, behavior: 'smooth' }))}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
