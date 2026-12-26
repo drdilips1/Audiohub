@@ -66,6 +66,10 @@ export function JrMasthead({ children }) {
 
 /** One slide: the whole cover, clear and unfaded; the rating under it; a few lines; Listen and Save. */
 function Slide({ pick, active }) {
+  // Nothing is fetched for a slide until it's been shown (the rating lookups were 5 at once on
+  // opening Home, ahead of whatever you searched next).
+  const [shown, setShown] = useState(active);
+  useEffect(() => active && setShown(true), [active]);
   const meta = useMeta(pick);
   const b = withMeta(pick, meta);
   const [about, setAbout] = useState('');
@@ -78,7 +82,7 @@ function Slide({ pick, active }) {
     return () => (alive = false);
   }, [active]);
   const saved = !!useStore(library)[b.uid];
-  const rt = useTileRating(b);
+  const rt = useTileRating(shown ? b : null);
   const text = about || String(pick.description || '').trim();
   const bits = [b.year || meta?.year, (meta?.genres || [])[0], b.duration ? fmtDuration(b.duration) : ''].filter(Boolean);
   return (

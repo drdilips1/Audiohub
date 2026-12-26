@@ -166,6 +166,9 @@ async function newReleases() {
     .slice(0, 24)
     .map(({ rank, ...b }) => b);
 }
+// The top list is asked for once per opening of Home, however many blocks show it.
+let topAsk = null;
+const topOnce = () => (topAsk ||= topThisMonth().finally(() => setTimeout(() => (topAsk = null), 60e3)));
 async function topThisMonth() {
   const r = await topicPool();
   return r.slice(0, 20).map((b, i) => ({ ...b, rank: i + 1 }));
@@ -1001,8 +1004,8 @@ export function Home() {
             if (jr)
               return (
                 <Fragment key={id}>
-                  <JrWorld load={topThisMonth} cacheKey="homeTop" skip={[featured]} />
-                  <JrNumbered kicker="The month’s list" title="Top titles" sub={`Best sellers in ${topicNames()}`} load={async () => (await topThisMonth()).slice(3)} cacheKey="homeTopRest" skip={[featured]} />
+                  <JrWorld load={topOnce} cacheKey="homeTop" skip={[featured]} />
+                  <JrNumbered kicker="The month’s list" title="Top titles" sub={`Best sellers in ${topicNames()}`} load={async () => (await topOnce()).slice(3)} cacheKey="homeTopRest" skip={[featured]} />
                 </Fragment>
               );
             return <Row key={id} title="Top titles this month" subtitle={`Best sellers in ${topicNames()}`} icon="star" cacheKey="homeTop" shuffle load={topThisMonth} deps={[]} />;
