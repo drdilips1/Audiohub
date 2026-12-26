@@ -275,6 +275,13 @@ export function Book({ book: initial, surprise: fromDice }) {
 
   // Journal design: the cover's colours glow behind the page; the layout is in journal.css.
   const jr = useStore(settings).design === "journal";
+  const [srcOpen, setSrcOpen] = useState(false);
+  const [srcCount, setSrcCount] = useState('');
+  // Where Sources show at all (the same cases as further down in Classic).
+  const srcHere =
+    sourceAddons().length > 0 &&
+    !loading &&
+    (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))));
   useCoverGlow(book.cover);
   return (
     <div class="screen book" style={color ? { "--dyn": color } : null}>
@@ -385,7 +392,7 @@ export function Book({ book: initial, surprise: fromDice }) {
       {/* The series right under your copies, where it always was (user, 28 Nov). */}
       {book.source !== "pod" && book.source !== "sum" && <SeriesCard book={book} />}
       <div class="book-actions">
-        {book.kind === "discover" && (
+        {book.kind === "discover" && !jr && (
           <button
             class="btn primary big"
             onClick={() =>
@@ -495,6 +502,22 @@ export function Book({ book: initial, surprise: fromDice }) {
           </button>
         )}
       </div>
+      {/* Journal: your sources folded right under Listen; open to see them in place. The search starts
+          with the page, so results are ready when you open it. */}
+      {jr && srcHere && (
+        <section class={"jr-src" + (srcOpen ? " open" : "")}>
+          <button class="jr-src-head" aria-expanded={srcOpen} onClick={() => setSrcOpen(!srcOpen)}>
+            <span>
+              <b>Sources{srcCount ? ` · ${srcCount}` : ''}</b>
+              <small>{srcCount ? (srcOpen ? 'Tap to fold' : 'Tap to see them') : 'Looking in your services and addons…'}</small>
+            </span>
+            <i aria-hidden="true">{srcOpen ? "▴" : "▾"}</i>
+          </button>
+          <div class="jr-src-body" hidden={!srcOpen}>
+            <SourceResults title={srcTitle} author={srcAuthor} book={book} onCounts={setSrcCount} />
+          </div>
+        </section>
+      )}
       {/* Downloading: how far it is (the square beside Play starts and stops it). */}
       {dl?.status === "downloading" && (
         <div class="book-dl">
@@ -724,7 +747,7 @@ export function Book({ book: initial, surprise: fromDice }) {
         </section>
       )}
       <YourCopies editions={editions} />
-      {book.kind === "discover" && sourceAddons().length > 0 && !loading && (
+      {book.kind === "discover" && sourceAddons().length > 0 && !loading && !jr && (
         <SourceResults
           title={srcTitle}
           author={srcAuthor}
@@ -734,7 +757,7 @@ export function Book({ book: initial, surprise: fromDice }) {
       {((book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))) ||
         book.kind === "text") &&
         sourceAddons().length > 0 &&
-        !loading && (
+        !loading && !jr && (
           <section class="pad">
             <SourceResults
               title={srcTitle}

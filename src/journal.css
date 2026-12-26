@@ -577,3 +577,14 @@
 :root[data-design='journal'] .screen.book .book-pill.thumbs { display: none !important; }
 :root[data-design='journal'] .screen.book .book-pills .book-pill { background: none !important; border: 1px solid color-mix(in srgb, var(--text) 40%, transparent) !important; border-radius: 2px !important;
   color: var(--text) !important; font: 600 13px/18px var(--font) !important; padding: 8px 14px !important; box-shadow: none !important; }
+
+/* Round 7: Sources folded under Listen (like Dipash's sources under Watch). */
+.jr-src { margin: 12px 0 4px; border-top: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent); }
+.jr-src-head { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 8px 2px; background: none; border: 0; text-align: left; color: var(--text); }
+.jr-src-head b { display: block; font: 700 11.5px/15px var(--font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-accent); }
+.jr-src-head small { display: block; margin-top: 3px; font: 500 13.5px/18px var(--font); color: var(--ink-muted); }
+.jr-src-head i { font-style: normal; font-size: 16px; color: var(--ink-accent); }
+.jr-src-body { padding-bottom: 10px; }
+.jr-src-body .source-results { padding: 0 !important; }
+:root[data-design='journal'] .jr-src-body .source-results { padding: 0 !important; margin: 0 !important; }
+:root[data-design='journal'] .jr-src-body .src-head > h3 { display: none; }

@@ -360,7 +360,7 @@ const langPick = persisted('resultLang', '');
 const langName = (c) => (LANGS.find((l) => l[0] === c)?.[1] || c.toUpperCase()).split(' · ').pop();
 
 /** Results from installed source addons, with Add-to-debrid and Play actions. */
-export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true }) {
+export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true, onCounts }) {
   // Source sites list Hindi books in Latin letters.
   const title = translit(rawTitle);
   const author = translit(rawAuthor);
@@ -582,6 +582,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
 
   return (
     <section class="source-results">
+      {onCounts && <Counts n={[audioGroups.length && `${audioGroups.length} audio`, ebookGroups.length && `${ebookGroups.length} ebook`].filter(Boolean).join(' · ') || (pending ? '' : 'nothing found')} on={onCounts} />}
       {(heading || trackerSite) && (
         <div class="src-head">
           {heading ? (
@@ -1512,6 +1513,12 @@ function moreFrom(groups) {
   const shown = new Set(topOf(groups));
   const names = [...new Set(groups.filter((g) => !shown.has(g)).flatMap((g) => g.items.map((r) => r.addon)))].filter(Boolean);
   return names.length ? `from ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3}` : ''}` : '';
+}
+
+/** Tells the page how many results there are (the Journal's folded Sources row shows them). */
+function Counts({ n, on }) {
+  useEffect(() => on(n), [n]);
+  return null;
 }
 
 function groupResults(list) {
