@@ -372,3 +372,49 @@
 .jr-mast-right .jr-kicker { padding-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jr-mast-right .icon-btn { flex: none; width: 34px; height: 34px; margin: 0 -6px 0 0; }
 .jr-mast-right .icon-btn { background: none !important; box-shadow: none !important; border: 0 !important; }
+
+/* ======================================================================================
+   Round 3 (owner, 26 Dec): "in general margin is too much" — narrower edges and gaps everywhere;
+   Sources redesigned as a plain editorial list.
+   ====================================================================================== */
+:root[data-design='journal'] { --edge: 16px; --gap: 22px; }
+:root[data-design='journal'] .book .book-body .pad { padding-left: 0; padding-right: 0; }
+:root[data-design='journal'] .screen.book .book-body { padding-left: var(--edge); padding-right: var(--edge); }
+:root[data-design='journal'] .screen.book .book-actions { padding: 0; gap: 8px; }
+:root[data-design='journal'] .screen.book .book-hero-content > .cover.book-cover { width: min(70vw, 300px); margin-bottom: 14px; }
+:root[data-design='journal'] .row-scroll { gap: 12px; }
+
+/* ---- Sources (Audio / Ebook results) ---- */
+:root[data-design='journal'] .source-results { padding-left: var(--edge) !important; padding-right: var(--edge) !important; }
+:root[data-design='journal'] .web-novels .pad, :root[data-design='journal'] .web-novels .section-label { padding-left: var(--edge); padding-right: var(--edge); }
+:root[data-design='journal'] .src-actions { grid-template-columns: 1fr auto auto auto !important; }
+:root[data-design='journal'] .src-sec { margin-top: 14px; }
+:root[data-design='journal'] .src-sec-head { padding: 0 0 6px; font: 700 11px/14px var(--font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-accent); }
+:root[data-design='journal'] .src-sec-head small { color: var(--ink-muted); }
+:root[data-design='journal'] .src-list { gap: 0 !important; border-radius: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+:root[data-design='journal'] .src-row {
+  padding: 12px 0 12px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important;
+  box-shadow: none !important; border-top: 1px solid color-mix(in srgb, var(--border) 85%, transparent) !important;
+}
+:root[data-design='journal'] .src-row.is-ready { box-shadow: inset 2px 0 0 var(--ok) !important; padding-left: 10px !important; }
+:root[data-design='journal'] .src-top { gap: 10px; align-items: flex-start; }
+/* The format as a small brass word, not a box. */
+:root[data-design='journal'] .src-fmt { width: auto !important; height: auto !important; min-width: 0; padding: 3px 0 0; border-radius: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+  font: 700 10px/14px var(--font) !important; letter-spacing: 1.2px; color: var(--ink-accent) !important; }
+:root[data-design='journal'] .src-title { font: 600 15px/20px var(--font); color: var(--text); }
+:root[data-design='journal'] .src-sub, :root[data-design='journal'] .src-meta { font: 500 12.5px/17px var(--font); color: var(--ink-muted); }
+:root[data-design='journal'] .src-row .badge, :root[data-design='journal'] .src-row .best { border-radius: 2px !important; }
+/* Services: one compact line of small chips. */
+:root[data-design='journal'] .src-services.svc-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+:root[data-design='journal'] .svc-chip { flex: 0 1 auto !important; min-height: 30px; padding: 4px 8px !important; gap: 6px; border-radius: 2px !important; border: 0 !important; box-shadow: none !important;
+  background: var(--surface) !important; font: 600 12px/14px var(--font); }
+:root[data-design='journal'] .svc-chip small, :root[data-design='journal'] .svc-chip span + span { font-size: 11px; }
+:root[data-design='journal'] .svc-dot { width: 7px; height: 7px; box-shadow: none; }
+/* Actions: one flat main button, the rest quiet, all a little shorter. */
+:root[data-design='journal'] .src-actions { gap: 6px !important; margin-top: 8px !important; }
+:root[data-design='journal'] .src-actions .btn { min-height: 38px !important; padding: 0 12px !important; border-radius: 2px !important; box-shadow: none !important; border: 0 !important;
+  font: 700 11.5px/14px var(--font) !important; letter-spacing: 1px; text-transform: uppercase; background: var(--surface) !important; color: var(--text) !important; }
+:root[data-design='journal'] .src-actions .btn.primary { background: var(--accent) !important; color: var(--on-accent) !important; }
+:root[data-design='journal'] .src-errors { font: 500 12.5px/18px var(--font); color: var(--ink-muted); margin: 6px 0; }
+:root[data-design='journal'] .src-more { border-radius: 2px !important; background: var(--surface) !important; border: 0 !important; box-shadow: none !important; }
+:root[data-design='journal'] .web-novels .section-label { font: 700 11px/14px var(--font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-accent); margin: var(--gap) 0 6px; }

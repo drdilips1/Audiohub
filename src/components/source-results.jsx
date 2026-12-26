@@ -649,7 +649,11 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
         <p class="src-errors">
           {entries
             .filter(([, g]) => g.error)
-            .map(([name, g]) => `${sourceLabel(name)} ${friendlyError(g.error)}`)
+            .map(([name, g]) => {
+              // Some messages already start with the source's name ("X isn't answering"): not twice.
+              const msg = friendlyError(g.error);
+              return String(msg).startsWith(sourceLabel(name)) ? msg : `${sourceLabel(name)} ${msg}`;
+            })
             .join(' · ')}{' '}
           <button
             class="link-btn src-retry"
