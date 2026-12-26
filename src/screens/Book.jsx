@@ -275,7 +275,7 @@ export function Book({ book: initial, surprise: fromDice }) {
 
   // Journal design: the cover's colours glow behind the page; the layout is in journal.css.
   const jr = useStore(settings).design === "journal";
-  const [srcOpen, setSrcOpen] = useState(false);
+  const [srcOpen, setSrcOpen] = useState(true); // open by default; tap the row to fold (owner, 27 Dec)
   const [srcCount, setSrcCount] = useState('');
   // Where Sources show at all (the same cases as further down in Classic).
   const srcHere =
@@ -509,7 +509,7 @@ export function Book({ book: initial, surprise: fromDice }) {
           <button class="jr-src-head" aria-expanded={srcOpen} onClick={() => setSrcOpen(!srcOpen)}>
             <span>
               <b>Sources{srcCount ? ` · ${srcCount}` : ''}</b>
-              <small>{srcCount ? (srcOpen ? 'Tap to fold' : 'Tap to see them') : 'Looking in your services and addons…'}</small>
+              <small>{srcCount && srcCount !== 'nothing found' ? (srcOpen ? 'Tap to fold' : 'Tap to see them') : srcCount ? 'Nothing found in your services and addons' : 'Looking in your services and addons…'}</small>
             </span>
             <i aria-hidden="true">{srcOpen ? "▴" : "▾"}</i>
           </button>
