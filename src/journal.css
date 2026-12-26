@@ -574,7 +574,6 @@
 :root[data-design='journal'] :is(.muted, .tile-sub, .tile-meta, .book-card .sub, .book-card small, .bc-meta, .bc-narr, .src-meta) { color: var(--ink-muted) !important; opacity: 1 !important; }
 :root[data-design='journal'] img { filter: none !important; }
 /* Book page: no heart / thumbs; Read later as a clear word. */
-:root[data-design='journal'] .screen.book .book-pill.thumbs { display: none !important; }
 :root[data-design='journal'] .screen.book .book-pills .book-pill { background: none !important; border: 1px solid color-mix(in srgb, var(--text) 40%, transparent) !important; border-radius: 2px !important;
   color: var(--text) !important; font: 600 13px/18px var(--font) !important; padding: 8px 14px !important; box-shadow: none !important; }
 
@@ -588,3 +587,62 @@
 .jr-src-body .source-results { padding: 0 !important; }
 :root[data-design='journal'] .jr-src-body .source-results { padding: 0 !important; margin: 0 !important; }
 :root[data-design='journal'] .jr-src-body .src-head > h3 { display: none; }
+
+/* Round 8 (owner): the part between the names and Available, symmetrical.
+   A fact strip of three equal columns (Rating | Genre | Publisher), then four equal action cells. */
+.pill-lab { display: none; }
+:root[data-design='journal'] .screen.book .book-hero-content { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0; }
+:root[data-design='journal'] .screen.book .book-hero-content > * { grid-column: 1 / -1; min-width: 0; }
+:root[data-design='journal'] .screen.book .book-hero-content > .cover { order: 0; }
+:root[data-design='journal'] .screen.book .book-hero-content > .jr-kicker { order: 1; }
+:root[data-design='journal'] .screen.book .book-hero-content > h1 { order: 2; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-facts { order: 3; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-people { order: 4; }
+:root[data-design='journal'] .screen.book .book-hero-content > :is(.book-bigrate, .book-genres, .book-publisher) {
+  grid-column: auto; display: flex !important; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  margin: 16px 0 0 !important; padding: 12px 6px !important; text-align: center !important; background: none !important; border: 0 !important;
+  border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent) !important; border-bottom: 1px solid color-mix(in srgb, var(--text) 16%, transparent) !important;
+  border-radius: 0 !important; box-shadow: none !important; color: var(--text) !important; font: 600 13px/17px var(--font) !important;
+}
+:root[data-design='journal'] .screen.book .book-hero-content > :is(.book-bigrate, .book-genres, .book-publisher)::before {
+  display: block; margin-bottom: 4px; font: 700 10px/13px var(--font); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-accent);
+}
+:root[data-design='journal'] .screen.book .book-hero-content > .book-bigrate { order: 5; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-bigrate::before { content: 'Rating'; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-genres { order: 6; border-left: 1px solid color-mix(in srgb, var(--text) 16%, transparent) !important; overflow: hidden;
+  display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-genres::before { content: 'Genre'; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-publisher { order: 7; border-left: 1px solid color-mix(in srgb, var(--text) 16%, transparent) !important; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-publisher::before { content: 'Publisher'; }
+:root[data-design='journal'] .screen.book .book-bigrate b { font: 400 28px/1 var(--serif); }
+:root[data-design='journal'] .screen.book .book-bigrate .stars { font-size: 11px; letter-spacing: 1px; color: #d9a23a; }
+:root[data-design='journal'] .screen.book .book-bigrate :is(em, small) { font: 500 11.5px/15px var(--font); font-style: normal; color: var(--ink-muted); }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-grrate { order: 8; margin-top: 8px; text-align: center; font: 500 12px/16px var(--font); color: var(--ink-muted); background: none; border: 0; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-meta { order: 9; justify-content: center !important; margin-top: 12px; }
+:root[data-design='journal'] .screen.book .book-hero-content > .book-pills { order: 10; }
+:root[data-design='journal'] .screen.book .book-hero-content > :not(.cover, .jr-kicker, h1, .book-facts, .book-people, .book-bigrate, .book-genres, .book-publisher, .book-grrate, .book-meta, .book-pills) { order: 11; }
+/* The genre column holds one or two genres; the rest stay in the strip's 4 lines. */
+
+/* Four equal cells: icon over a clear word. */
+:root[data-design='journal'] .screen.book .book-pills { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px !important; width: 100%; }
+:root[data-design='journal'] .screen.book .book-pill.thumbs { display: contents !important; }
+:root[data-design='journal'] .screen.book .book-pills :is(.book-pill.thumbs > button, > .book-pill) {
+  display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 62px; width: auto !important; margin: 0 !important;
+  padding: 8px 4px !important; border: 1px solid color-mix(in srgb, var(--text) 22%, transparent) !important; border-radius: 4px !important;
+  background: color-mix(in srgb, var(--bg-2) 70%, transparent) !important; box-shadow: none !important; color: var(--text) !important; font-size: 20px !important; line-height: 1 !important;
+}
+:root[data-design='journal'] .screen.book .book-pills .pill-lab, :root[data-design='journal'] .screen.book .book-pills .pill-txt { display: block; font: 600 11.5px/14px var(--font) !important; letter-spacing: 0.2px; color: var(--text); white-space: nowrap; }
+:root[data-design='journal'] .screen.book .book-pills .pill-ico { font-size: 20px; line-height: 1; color: var(--text); }
+:root[data-design='journal'] .screen.book .book-pills :is(.book-pill.thumbs > button.on, > .book-pill.on) { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent) !important; }
+:root[data-design='journal'] .screen.book .book-pills :is(button.on .pill-lab, .book-pill.on .pill-txt, .book-pill.on .pill-ico) { color: var(--ink-accent); }
+:root[data-design='journal'] .screen.book .book-genres { display: flex !important; -webkit-line-clamp: unset; }
+:root[data-design='journal'] .screen.book .book-genres .g:nth-child(n + 2) { display: none; }
+:root[data-design='journal'] .screen.book .book-publisher { white-space: normal; }
+:root[data-design='journal'] .screen.book .book-hero-content .book-pills > .book-pill,
+:root[data-design='journal'] .screen.book .book-hero-content .book-pills .book-pill.thumbs > button {
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent) !important; background: color-mix(in srgb, var(--bg-2) 70%, transparent) !important;
+  opacity: 1 !important; filter: none !important; color: var(--text) !important; }
+:root[data-design='journal'] .screen.book .book-hero-content .book-pills :is(> .book-pill.on, .book-pill.thumbs > button.on) { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent) !important; }
+:root[data-design='journal'] .screen.book .book-pills button * { opacity: 1 !important; filter: none !important; }
+:root[data-design='journal'] .screen.book .book-hero { padding-bottom: 0 !important; }
+:root[data-design='journal'] .screen.book .book-body > :first-child { margin-top: 0 !important; }

@@ -1139,6 +1139,7 @@ function HeroPills({ book }) {
             }}
           >
             {saved ? "❤️" : "♡"}
+            <small class="pill-lab">{saved ? "Saved" : "Save"}</small>
           </button>
         )}
         {[
@@ -1155,6 +1156,7 @@ function HeroPills({ book }) {
             }}
           >
             {emoji}
+            <small class="pill-lab">{label}</small>
           </button>
         ))}
       </span>
@@ -1166,7 +1168,7 @@ function HeroPills({ book }) {
           toast(on ? "Off Read later" : "Added to Read later");
         }}
       >
-        {on ? "✓ Read later" : "＋ Read later"}
+        <span class="pill-ico">{on ? "✓" : "＋"}</span> <span class="pill-txt">Read later</span>
       </button>
     </div>
   );
@@ -1193,7 +1195,7 @@ function HeroFacts({ book, rate = book, tracks }) {
   return (
     <>
       <p class="book-facts">{facts.join(" · ")}</p>
-      {genres.length > 0 && <p class="book-genres">{genres.join(" · ")}</p>}
+      {genres.length > 0 && <p class="book-genres">{genres.map((g, i) => <span class="g">{i ? " · " : ""}{g}</span>)}</p>}
       {big && (
         <button class="book-bigrate" onClick={() => big.url && openExternal(big.url)}>
           <b>{big.rating.toFixed(1)}</b> <span class="stars">{stars(big.rating)}</span>
