@@ -14,3 +14,10 @@ describe('Title by Author', () => {
     expect(out.map((r) => !!r.loose)).toEqual([false, true, true]);
   });
 });
+
+describe('The Secret by Rhonda Byrne', () => {
+  it('keeps only the right book', () => {
+    const list = [{ title: 'Hellboy Universe - The Secret Histories' }, { title: 'Asterix and the Secret Weapon' }, { title: 'The Secret - Rhonda Byrne (Unabridged) MP3' }, { title: 'Folk Remedy Book 2 – The Secret of the Night Parade (2026)' }];
+    expect(sameBook(list, 'The Secret', 'Rhonda Byrne').map((r) => !!r.loose)).toEqual([true, true, false, true]);
+  });
+});

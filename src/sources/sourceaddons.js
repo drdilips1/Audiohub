@@ -123,8 +123,18 @@ async function run(addon, params, onSlow) {
     for (let retry = 0; retry < 2; retry++) {
       try {
         const r = await runOnce(addon, p, retry);
-        // A wider search (title only) still has to be this book: same check as the precise one.
-        if (r.length) return title && author && !p.author ? Object.assign(sameBook(r, title, author), { partial: r.partial }) : r;
+        // Every result has to be this book, the precise search's too: many addons search the title
+        // alone and ignore the author ("The Secret" → Hellboy, Asterix…).
+        if (r.length) {
+          if (!(title && author)) return r;
+          const checked = Object.assign(sameBook(r, title, author), { partial: r.partial });
+          if (checked.some((x) => !x.loose) || !shortTitle(title)) return checked;
+          // A short title with nothing that fits: once more with the author in the search words.
+          const both = `${searchTitle(title)} ${author}`;
+          const more = sameBook(await runOnce(addon, { title: both, query: both }, 0).catch(() => []), title, author);
+          const seen = new Set(checked.map((x) => x.hash || x.title));
+          return Object.assign([...more.filter((x) => !x.loose), ...checked, ...more.filter((x) => x.loose && !seen.has(x.hash || x.title))], { partial: r.partial });
+        }
         break;
       } catch (e) {
         lastErr = e;
@@ -352,6 +362,9 @@ const NOISE = /^(\d+|\d+kbps|kbps|mp3|m4b|m4a|aac|flac|opus|epub|pdf|mobi|azw3|a
  * - a long title (3+ words) with every word present: yes, even without the author
  * Anything else is marked loose: hidden behind "Show loose matches", never lost.
  */
+// One or two words that say which book ("The Secret", "Hero"): too common to search alone.
+const shortTitle = (title) => words(searchTitle(title)).filter((w) => !NOISE.test(w)).length <= 2;
+
 export function sameBook(list, title, author) {
   // A title that carries its author ("Hero by Rhonda Byrne", from a file name): the title alone.
   const { last: sur } = names(author);
