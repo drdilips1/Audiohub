@@ -63,7 +63,7 @@ export function JrMasthead({ children }) {
           AudioYam<i>.</i>
         </span>
         <span class="jr-mast-right">
-          <span class="jr-kicker quiet">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <span class="jr-kicker quiet">{now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
           {children}
         </span>
       </div>
