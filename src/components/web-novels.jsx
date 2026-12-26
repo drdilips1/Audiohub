@@ -8,6 +8,7 @@ import { useStore } from '../lib/store.js';
 import { savedEbooks } from '../lib/epub.js';
 import { rrSearch, rrEpub } from '../sources/royalroad.js';
 import { logError } from '../lib/report.js';
+import { openExternal } from '../sources/summaries.js';
 
 const cache = new Map();
 export const rrBook = (s) => ({ uid: `rr:${s.id}`, source: 'rr', kind: 'text', title: s.title, author: s.author, cover: s.cover, ebookFormat: 'EPUB', link: s.link });
@@ -75,7 +76,17 @@ export function WebNovels({ term }) {
     <section class="web-novels">
       <h3 class="section-label pad">Web novels</h3>
       {!hits && !error && <p class="muted small pad">Searching Royal Road…</p>}
-      {error && <p class="muted small pad">Royal Road didn’t answer: {error}</p>}
+      {/* Royal Road's human check (Cloudflare) isn't something the app gets past: the site itself, in your browser. */}
+      {error && (/403|just a moment|human/i.test(error) ? (
+        <p class="muted small pad">
+          Royal Road asks for a human check, so the app can't search it.{' '}
+          <button class="link-btn" onClick={() => openExternal(`https://www.royalroad.com/fictions/search?title=${encodeURIComponent(q)}`)}>
+            Search on Royal Road ↗
+          </button>
+        </p>
+      ) : (
+        <p class="muted small pad">Royal Road didn’t answer: {error}</p>
+      ))}
       {hits && !hits.length && !error && <p class="muted small pad">No web novels on Royal Road for “{q}”.</p>}
       {(hits || []).map((s) => (
         <Row key={s.id} s={s} />
