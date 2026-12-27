@@ -14592,3 +14592,4 @@ html[data-motion='off'] *::after {
 :root .screen.book.hero-art .book-hero .book-pills button { color: #fff !important; opacity: 1 !important; }
 :root .screen.book.hero-art .book-hero .book-pills button.on { background: rgba(255, 255, 255, 0.22) !important; }
 :root .screen.book.hero-art .book-hero .book-pills { margin-bottom: 14px; }
+:root .screen.book .book-hero .book-pills { margin: 16px auto 0 !important; justify-content: center; }

@@ -330,7 +330,6 @@ export function Book({ book: initial, surprise: fromDice }) {
         </header>
         <div class="book-hero-content">
           <Cover book={book} class="book-cover" eager />
-          {book.source !== "pod" && book.source !== "sum" && <HeroPills book={book} />}
           <h1>{splitTitle(book).main}</h1>
           {splitTitle(book).sub && <p class="book-sub">{splitTitle(book).sub}</p>}
           <HeroFacts book={book} rate={ident} tracks={tracks} />
@@ -369,6 +368,8 @@ export function Book({ book: initial, surprise: fromDice }) {
               )}
             </div>
           )}
+          {/* Heart / thumbs / Read later: under the title and names, not above the title (owner, 28 Dec). */}
+          {book.source !== "pod" && book.source !== "sum" && <HeroPills book={book} />}
           <div class="hero-folds">
             <button class={"hero-fold" + (fold === "about" ? " on" : "")} aria-expanded={fold === "about"} onClick={() => setFold(fold === "about" ? "" : "about")}>
               About {fold === "about" ? "▴" : "▾"}
@@ -398,7 +399,17 @@ export function Book({ book: initial, surprise: fromDice }) {
       <div class="book-body">
       {/* About / Book details, opened from beside the publisher's name: right at the top. */}
       {fold === "about" && (
-        <Description text={bestDescription(ownDescription(book, found), gr?.description)} expanded={true} setExpanded={setExpanded} gr={gr} />
+        <Description text={bestDescription(ownDescription(book, found), gr?.description)} expanded={true} setExpanded={setExpanded} gr={gr}>
+          {/* Its questions (What's it about? · 5 key ideas …) live inside About (owner, 28 Dec). */}
+          {book.source !== "sum" && book.source !== "pod" && !comic && (
+            <AskCard
+              book={book}
+              description={bestDescription(ownDescription(book, found), gr?.description)}
+              genres={(gr?.genres || []).map((g) => g.name)}
+              tags={!gr?.genres?.length ? (book.subjects || []).slice(0, 8) : []}
+            />
+          )}
+        </Description>
       )}
       {fold === "details" && book.source !== "pod" && book.source !== "sum" && <BookInfo book={book} meta={found} facts={facts} tracks={tracks} />}
       {book.source !== "pod" && book.source !== "sum" && (
@@ -569,15 +580,6 @@ export function Book({ book: initial, surprise: fromDice }) {
         ))}
 
       {comic && <ComicVineInfo book={book} hasText={!!bestDescription(ownDescription(book, found), gr?.description)} />}
-      {/* About is folded beside the publisher's name (top); its questions stay here. */}
-      {book.source !== "sum" && book.source !== "pod" && !comic && (
-        <AskCard
-          book={book}
-          description={bestDescription(ownDescription(book, found), gr?.description)}
-          genres={(gr?.genres || []).map((g) => g.name)}
-          tags={!gr?.genres?.length ? (book.subjects || []).slice(0, 8) : []}
-        />
-      )}
 
       {/* The people (round photos) and the book's details, under About. */}
       {/* The round-photo people row repeated the names at the top ("By / Read by"; user, 1 Dec): gone. */}
@@ -1231,7 +1233,7 @@ function Description({ text, expanded, setExpanded, gr = null, children }) {
     const el = ref.current;
     if (el && !expanded) setMore(el.scrollHeight > el.clientHeight + 4);
   }, [text, expanded]);
-  if (!text) return null;
+  if (!text && !children) return null;
   return (
     <section class="about-card">
       <h3 class="about-title">About</h3>
