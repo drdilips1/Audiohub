@@ -32,7 +32,12 @@ export function MangaResults({ term }) {
     <section class="web-novels">
       <h3 class="section-label pad">Manga</h3>
       {state.busy && <p class="muted small pad">Searching MangaDex…</p>}
-      {state.error && <p class="muted small pad">MangaDex didn’t answer: {state.error}</p>}
+      {state.error && (
+        <p class="muted small pad">
+          MangaDex didn’t answer: {state.error}
+          {/timed out|failed to fetch|network/i.test(state.error) && ' — some mobile networks block MangaDex; try Wi-Fi, or Private DNS dns.google in Android settings.'}
+        </p>
+      )}
       {!state.busy && !state.error && !state.list.length && <p class="muted small pad">No manga on MangaDex for “{q}”.</p>}
       {state.list.map((r) => (
         <div class="src-row free-row" key={r.key}>

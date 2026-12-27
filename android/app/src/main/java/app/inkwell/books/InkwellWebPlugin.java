@@ -63,6 +63,40 @@ public class InkwellWebPlugin extends Plugin {
     }
 
     /**
+     * A GET to a host some networks block by DNS (MangaDex), looked up through DNS over HTTPS
+     * (DohClient). { url, headers } → { status, text }. Other hosts are refused.
+     */
+    @PluginMethod
+    public void dohRequest(PluginCall call) {
+        String url = call.getString("url", "");
+        JSObject hs = call.getObject("headers", new JSObject());
+        okhttp3.HttpUrl u = okhttp3.HttpUrl.parse(url);
+        if (u == null || !DohClient.wants(u.host())) {
+            call.reject("Not a DNS-over-HTTPS host");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(u);
+                java.util.Iterator<String> keys = hs.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    String v = hs.getString(k);
+                    if (v != null) rb.header(k, v);
+                }
+                try (okhttp3.Response res = DohClient.get().newCall(rb.build()).execute()) {
+                    JSObject out = new JSObject();
+                    out.put("status", res.code());
+                    out.put("text", res.body() != null ? res.body().string() : "");
+                    call.resolve(out);
+                }
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+        }).start();
+    }
+
+    /**
      * WebDAV (Nextcloud, Synology, pCloud…): a request with any method — PROPFIND lists a folder.
      * The web view's own requests can't send PROPFIND on Android, so it goes through OkHttp here.
      * { url, method, headers, body } → { status, text }.

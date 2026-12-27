@@ -360,7 +360,7 @@ const langPick = persisted('resultLang', '');
 const langName = (c) => (LANGS.find((l) => l[0] === c)?.[1] || c.toUpperCase()).split(' · ').pop();
 
 /** Results from installed source addons, with Add-to-debrid and Play actions. */
-export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true }) {
+export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true, onCounts }) {
   // Source sites list Hindi books in Latin letters.
   const title = translit(rawTitle);
   const author = translit(rawAuthor);
@@ -471,7 +471,10 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   // download links (e.g. ebook sites) after. Order within each kind is kept.
   // Results that may be a different book (see sameBook in sourceaddons.js) wait behind a button.
   const everything = entries.flatMap(([, g]) => g.results);
-  const looseCount = everything.filter((r) => r.loose).length;
+  // Loose matches are counted and shown in their own tab (audio ones under Audio, ebooks under Ebook).
+  const looseEbook = (r) => (!(r.magnet || r.hash) && !!(directEbookFile(r) || qb.isEbookName(`${r.title} ${r.format || ''} ${r.link || ''}`))) || isEbookResult(r);
+  const looseAll = everything.filter((r) => r.loose);
+  const looseCount = looseAll.length;
   const allLangs = everything.filter((r) => showLoose || !r.loose).sort((a, b) => Number(!(a.magnet || a.hash)) - Number(!(b.magnet || b.hash)));
   // Languages among the results, most first; a chip row shows when there's more than one.
   const langCounts = {};
@@ -573,11 +576,13 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   // there is — or when the book is an ebook.
   const ebookFirst = ebookGroups.length > 0 && (!audioGroups.length || book?.kind === 'text');
   const showKind = kind || (ebookFirst ? 'ebook' : 'audio');
+  const looseHere = looseAll.filter((r) => (showKind === 'ebook') === looseEbook(r)).length;
 
   if (!count) return null;
 
   return (
     <section class="source-results">
+      {onCounts && <Counts n={[audioGroups.length && `${audioGroups.length} audio`, ebookGroups.length && `${ebookGroups.length} ebook`].filter(Boolean).join(' · ') || (pending ? '' : 'nothing found')} on={onCounts} />}
       {(heading || trackerSite) && (
         <div class="src-head">
           {heading ? (
@@ -649,7 +654,11 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
         <p class="src-errors">
           {entries
             .filter(([, g]) => g.error)
-            .map(([name, g]) => `${sourceLabel(name)} ${friendlyError(g.error)}`)
+            .map(([name, g]) => {
+              // Some messages already start with the source's name ("X isn't answering"): not twice.
+              const msg = friendlyError(g.error);
+              return String(msg).startsWith(sourceLabel(name)) ? msg : `${sourceLabel(name)} ${msg}`;
+            })
             .join(' · ')}{' '}
           <button
             class="link-btn src-retry"
@@ -682,9 +691,9 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
           )}
         </button>
       )}
-      {looseCount > 0 && (
+      {looseHere > 0 && (
         <button class="btn ghost-wide" onClick={() => setShowLoose(!showLoose)}>
-          {showLoose ? 'Hide' : 'Show'} {looseCount} loose match{looseCount === 1 ? '' : 'es'} (may be other books)
+          {showLoose ? 'Hide' : 'Show'} {looseHere} loose {showKind === 'ebook' ? 'ebook' : 'audiobook'} match{looseHere === 1 ? '' : 'es'} (may be other books)
         </button>
       )}
       {hiddenMobi > 0 && (
@@ -1504,6 +1513,12 @@ function moreFrom(groups) {
   const shown = new Set(topOf(groups));
   const names = [...new Set(groups.filter((g) => !shown.has(g)).flatMap((g) => g.items.map((r) => r.addon)))].filter(Boolean);
   return names.length ? `from ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3}` : ''}` : '';
+}
+
+/** Tells the page how many results there are (the Journal's folded Sources row shows them). */
+function Counts({ n, on }) {
+  useEffect(() => on(n), [n]);
+  return null;
 }
 
 function groupResults(list) {

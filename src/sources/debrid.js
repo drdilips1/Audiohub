@@ -71,6 +71,9 @@ const nameLike = (s) => {
 // "Author - Title", or "Title - Author" when only the second half reads like a name.
 export function splitAuthor(title) {
   const m = /^(.+?)\s[-–]\s(.+)$/.exec(title);
+  // "Title by Author" ("Hero by Rhonda Byrne").
+  const by = !m && /^(.+?)\s+by\s+(.+)$/i.exec(title);
+  if (by && nameLike(by[2])) return { author: by[2].trim(), title: by[1].trim() };
   if (!m) return { author: '', title };
   const [, left, right] = m;
   const words = (x) => x.trim().split(/\s+/).length;

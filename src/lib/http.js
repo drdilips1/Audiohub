@@ -1,7 +1,7 @@
 // Small fetch wrapper: timeout, JSON/text helpers and a short-lived memory cache.
 // On Android, Capacitor's native HTTP patches fetch(), so sources without CORS work too.
 
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { emptyBackoff, waitFor, noteAnswer, isRefusal } from './backoff.js';
 import { keptAnswer, keepAnswer } from './answers.js';
 
@@ -13,6 +13,11 @@ const TTL = 10 * 60 * 1000;
 // app sends those through a small relay (a Supabase Edge Function, see
 // inkwell/relay/). The Android app talks to everything directly.
 const WEB = !Capacitor.isNativePlatform();
+// Hosts some networks block by DNS (MangaDex on several Indian mobile networks): on Android they're
+// looked up through DNS over HTTPS in the app (DohClient.java), like a Private DNS just for them.
+const DOH_HOSTS = /(^|\.)mangadex\.(org|network)$/i;
+const NativeWeb = registerPlugin('InkwellWeb');
+const viaDoh = (url, method) => !WEB && Capacitor.getPlatform() === 'android' && method === 'GET' && DOH_HOSTS.test(hostName(url)) && Capacitor.isPluginAvailable('InkwellWeb');
 const RELAY_HOSTS = /^(api\.hardcover\.app|api\.audible\.[a-z.]+|(www\.)?getstoryshots\.com|itunes\.apple\.com)$/i;
 // Goodreads is never sent through the relay: it refuses Cloudflare's addresses outright (15,000
 // refused requests in one day on 21 Nov). The phone apps ask Goodreads themselves; the web app
@@ -185,7 +190,10 @@ async function send(url, { timeout = 15000, headers, method = 'GET', body, feed 
       return r;
     };
     let res;
-    if (needsRelay(url)) res = await relayed();
+    if (viaDoh(url, method)) {
+      const r = await Promise.race([NativeWeb.dohRequest({ url, headers: headers || {} }), timedOut]);
+      res = new Response(r.text, { status: r.status, headers: { 'Content-Type': /^\s*[[{]/.test(r.text) ? 'application/json' : 'text/plain' } });
+    } else if (needsRelay(url)) res = await relayed();
     else {
       try {
         res = await go(url, headers);

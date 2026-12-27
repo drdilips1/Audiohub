@@ -159,3 +159,11 @@ describe('titles in other scripts', () => {
     expect(otherBook('Булгаков - Мастер и Маргарита [MP3]', 'Мастер и Маргарита', 'Михаил Булгаков')).toBe(false);
   });
 });
+
+describe('otherBook: a series name in front of the title', () => {
+  it('is the same book', () => {
+    expect(otherBook("Harry Potter 1 Harry Potter and the Sorcerer's Stone", "Harry Potter and the Sorcerer's Stone", 'J.K. Rowling')).toBe(false);
+    expect(otherBook('Harry Potter 6 - Half-Blood Prince', "Harry Potter and the Sorcerer's Stone", 'J.K. Rowling')).toBe(true);
+    expect(otherBook('Children of Dune', 'Dune', 'Frank Herbert')).toBe(true);
+  });
+});
