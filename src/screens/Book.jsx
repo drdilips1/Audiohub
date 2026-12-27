@@ -234,12 +234,16 @@ export function Book({ book: initial }) {
       }),
     [initial.uid],
   );
+  // Another place this book is (phone, cloud…) besides your server: Listen plays it when the server is off.
+  const where = useWhere(initial.uid);
+  const otherCopy = where.some((w) => !/server|audiobookshelf/i.test(w));
   const listen = (opts) => {
     if (playingThis && !opts) return player.toggle();
     nav.openOverlay("player");
     // This copy's details didn't load: asked once more, and if it still won't open, the player
     // plays another copy of the book (never a red "Can't play" while other copies are there).
-    if (error) return player.openAndPlay(initial, getDetails, opts);
+    // Your server still being asked (it may be off): the player tries it, and plays another copy if it won't answer.
+    if (error || (loading && !book.tracks && initial.source === "abs")) return player.openAndPlay(initial, getDetails, opts);
     // The copy you chose to play first (Your copies): that one, exactly.
     const pref = preferredFor(book);
     if (pref && pref.uid !== book.uid)
@@ -377,7 +381,7 @@ export function Book({ book: initial }) {
         {canListen && (
           <button
             class="btn primary big"
-            disabled={loading && !book.tracks}
+            disabled={loading && !book.tracks && initial.source !== "abs"}
             onClick={() => listen()}
           >
             {loading && !isCurrent ? (
@@ -510,9 +514,10 @@ export function Book({ book: initial }) {
       )}
       <AbsSending uid={initial.uid} />
 
+      {/* Your server off: nothing to say when another copy plays instead (Listen uses it); only-on-server, one line. */}
       {error &&
         (book.source === 'abs' ? (
-          <p class="err pad">Your Audiobookshelf server isn't answering ({neutral(error)}). Play still works: it uses your copy on the phone{STORE ? ' or in your cloud service' : ' or in TorBox / Real-Debrid'} when there is one.</p>
+          !otherCopy && <p class="err pad">Your server isn't available right now.</p>
         ) : (
           <p class="err pad">Couldn't load details: {neutral(error)}</p>
         ))}
