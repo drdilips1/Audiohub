@@ -1117,7 +1117,7 @@ export async function playBook(details, { index, time, globalStart, percent, aut
       const place = await Promise.race([asked, delay(600).then(() => undefined)]);
       if (place === undefined) laterPlace = asked;
       const g = place && fitted(place, totalDuration());
-      if (g != null) server = { time: g, updatedAt: place.updatedAt, finished: place.finished };
+      if (g != null) server = { time: g, updatedAt: place.updatedAt, finished: place.finished, percent: place.duration > 0 ? place.time / place.duration : undefined };
     }
     let saved = progress.get()[details.uid];
     // One place per book, whatever the copy: if you listened further on in another copy
@@ -1139,11 +1139,16 @@ export async function playBook(details, { index, time, globalStart, percent, aut
     // through you were, never past its end.
     const whole = totalDuration();
     g = copyPlace(g, percent, whole);
-    // The parts' lengths aren't known yet (a cloud copy before it loads): by how far through
-    // you were — the right part, then the right point in it once its length is known.
-    if (g != null && !(whole > 0) && percent > 0) {
-      pctSeek = partByPercent(percent, tracks);
-      i = pctSeek.i;
+    // The parts' lengths aren't known yet (a cloud copy before it loads, a free site's MP3 parts):
+    // by how far through you were — the right part, then the right point in it once its length is
+    // known. Without that, the beginning: seconds placed on parts of unknown length (all "0 long")
+    // landed on the last part or a random one.
+    if (g != null && !(whole > 0)) {
+      const pc = percent > 0 ? percent : serverNewer ? server.percent : useOther ? other.percent : undefined;
+      if (pc > 0) {
+        pctSeek = partByPercent(pc, tracks);
+        i = pctSeek.i;
+      } else i = 0;
       t = 0;
       g = null;
     }
@@ -1184,6 +1189,8 @@ export async function playBook(details, { index, time, globalStart, percent, aut
  */
 function moveToServerPlace(book, place, newest, startG = null) {
   if (!place || place.finished || state.book?.uid !== book.uid || place.updatedAt <= newest + 30e3) return;
+  // Parts of unknown length: seconds can't be placed (it landed on the last part).
+  if (!(totalDuration() > 0)) return;
   const g = fitted(place, totalDuration());
   const now = globalTime();
   if (g == null || Math.abs(g - now) <= 15) return;
@@ -1195,6 +1202,9 @@ function moveToServerPlace(book, place, newest, startG = null) {
 function locate(g) {
   for (let i = state.tracks.length - 1; i >= 0; i--) {
     const o = trackOffset(i);
+    // A part whose start isn't known (the parts before it have no length yet) isn't a match:
+    // every such part "starts at 0", so the last one won every time.
+    if (i > 0 && !(o > 0)) continue;
     if (g >= o) return { i, t: g - o };
   }
   return { i: 0, t: 0 };

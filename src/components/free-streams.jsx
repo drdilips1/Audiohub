@@ -1,4 +1,4 @@
-// A book's Sources → "Free to stream": the same book on LibriVox, FullLengthAudioBooks / BookAudioBooks, searched
+// A book's Sources → "Free to stream": the same book on LibriVox and the free sites (wpaudio.js SITES), searched
 // once (title + author's surname), only exact matches; Play starts it, a tap opens its page.
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
@@ -6,13 +6,13 @@ import { toast } from './common.jsx';
 import { nav } from '../lib/nav.js';
 import * as player from '../lib/player.js';
 import { getDetails } from '../sources/index.js';
-import { SITES, fla, bab, sameBook } from '../sources/wpaudio.js';
+import { SITES, fla, bab, gab, hab, aab, sameBook } from '../sources/wpaudio.js';
 import { mainTitle, surname } from '../lib/match.js';
 import * as librivox from '../sources/librivox.js';
 
 // LibriVox (public-domain, volunteer-read) first; its search matches the start of the title.
 const lv = { search: (q, title) => librivox.search(mainTitle(title)) };
-const IMPL = { lv, fla, bab };
+const IMPL = { lv, fla, bab, gab, hab, aab };
 const NAMES = { lv: 'LibriVox', ...Object.fromEntries(Object.entries(SITES).map(([k, v]) => [k, v.name])) };
 const siteOf = (h) => (h.via === 'lv' ? 'lv' : h.source);
 const cache = new Map(); // query -> hits, for this session
@@ -45,8 +45,8 @@ export function FreeStreams({ title, author }) {
   return (
     <section class="free-streams">
       <h3 class="section-label pad">Free to stream</h3>
-      {!hits && <p class="muted small pad">Looking on LibriVox, FullLengthAudioBooks and BookAudioBooks…</p>}
-      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites (LibriVox, FullLengthAudioBooks, BookAudioBooks).</p>}
+      {!hits && <p class="muted small pad">Looking on LibriVox and the free audiobook sites…</p>}
+      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites ({Object.values(NAMES).join(', ')}).</p>}
       {hits?.failed?.map((f) => (
         <p class="muted small pad" key={f}>
           {f}
