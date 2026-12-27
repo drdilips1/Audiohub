@@ -14578,3 +14578,8 @@ html[data-motion='off'] *::after {
 /* StoryShots summary beside Audio / Ebook. */
 .ss-chip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); background: none; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; }
 .ss-chip .ss-ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #4f6fe0; color: #fff; font-size: 12px; font-weight: 800; }
+
+/* Available: a green dot on copies that play at once, amber on ones still to fetch (owner, 28 Dec). */
+.avail-dot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #1f9d57; box-shadow: 0 0 0 2px color-mix(in srgb, #1f9d57 25%, transparent); vertical-align: 1px; }
+.avail-dot.wait { background: #d99a1e; box-shadow: 0 0 0 2px color-mix(in srgb, #d99a1e 25%, transparent); }
+.avail-chip.ready { border-color: color-mix(in srgb, #1f9d57 45%, var(--border)) !important; }

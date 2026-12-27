@@ -745,7 +745,6 @@ export function Book({ book: initial, surprise: fromDice }) {
           ) : null}
         </section>
       )}
-      <YourCopies editions={editions} />
       {((book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))) ||
         book.kind === "text") &&
         sourceAddons().length > 0 &&
@@ -952,7 +951,9 @@ function CopiesCheck({ book }) {
   const copies = [book, ...(local.books || []).filter(same), ...(owned?.server || []).filter(same), ...(owned?.cloud || []).filter(same)].filter((c) => c?.uid && !seen.has(c.uid) && seen.add(c.uid));
   const judged = copies.map((c) => ({ c, j: judge(c, full) }));
   const short = judged.some(({ j }) => j.tag === "abridged" || j.tag === "incomplete");
-  const showing = copies.length >= 2 || short;
+  // Your copies now sit in Available with Listen and a ready dot (owner, 28 Dec); this list stays
+  // only to warn about a shortened copy.
+  const showing = short;
   useEffect(() => {
     copiesShown.set(showing ? book.uid : "");
     return () => copiesShown.get() === book.uid && copiesShown.set("");
@@ -1441,28 +1442,3 @@ function AskCard({ book, description, genres, tags = [] }) {
 }
 
 /** Your copies side by side in one row — server, cloud, addons — each labelled where it is. */
-function YourCopies({ editions }) {
-  const items = [
-    ...(editions?.server || []).map((b) => ["server", "Audiobookshelf", b]),
-    ...(editions?.cloud || []).map((b) => ["download", b.source === "rd" ? neutral("Real-Debrid") : neutral("TorBox"), b]),
-    ...(editions?.addons || []).map((b) => ["puzzle", b.addonName || "Addon", b]),
-  ];
-  if (!items.length) return null;
-  return (
-    <section class="row your-copies">
-      <header class="row-head">
-        <h3>Your copies</h3>
-      </header>
-      <div class="row-scroll">
-        {items.map(([icon, where, b]) => (
-          <div class="copy-col">
-            <small class="copy-where">
-              <Icon name={icon} size={13} /> {where}
-            </small>
-            <BookCard book={b} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}

@@ -144,6 +144,8 @@ export function Available({ book, editions }) {
             ? { key: b.uid, icon: 'book', label: 'Ebook', sub: SVC[b.source] || 'your cloud', act: { kind: 'open', book: b } }
             : { key: b.uid, icon: 'headphones', label: 'Listen', sub: SVC[b.source] || 'your cloud', act: listen(b) }
         );
+    // Your addons' copies (were a separate "Your copies" row on search results).
+    for (const b of mine?.addons || []) if (same(b) && b.kind !== 'text') add({ key: b.uid, icon: 'headphones', label: 'Listen', sub: b.addonName || 'your addon', act: listen(b) });
     // Source results that play at once / open in the reader.
     for (const { r, via } of quick?.instant || []) add({ key: 'q:' + r.key, icon: 'play', label: 'Play now', sub: `instant · ${SVC[via]}`, act: { kind: 'quick', r, via } });
     // Not ready yet: fetched through TorBox / Real-Debrid, plays when it's there.
@@ -300,12 +302,16 @@ export function Available({ book, editions }) {
       <span class="available-label">Available</span>
       <div class="available-row">
         {shown.map((c) => (
-          <button class={'avail-chip ' + c.act.kind + (lastUid && c.act?.book?.uid === lastUid ? ' last' : '')} disabled={!!busy} onClick={() => run(c)}>
+          <button class={'avail-chip ' + c.act.kind + (c.act.kind === 'listen' || c.act.kind === 'quick' ? ' ready' : '') + (lastUid && c.act?.book?.uid === lastUid ? ' last' : '')} disabled={!!busy} onClick={() => run(c)}>
             {lastUid && c.act?.book?.uid === lastUid && <span class="avail-last">Last played</span>}
             {busy === c.key ? <span class="spinner small" /> : <Icon name={c.icon} size={16} />}
             <span>
               <b>{c.label}</b>
-              <small>{c.sub}</small>
+              <small>
+                {(c.act.kind === 'listen' || c.act.kind === 'quick') && <i class="avail-dot" aria-label="Ready to play" />}
+                {c.act.kind === 'fetch' && <i class="avail-dot wait" aria-label="Not ready yet" />}
+                {c.sub}
+              </small>
             </span>
           </button>
         ))}
