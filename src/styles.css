@@ -14522,3 +14522,22 @@ html[data-motion='off'] *::after {
 .src-fold-body .src-head > h3 { display: none; }
 :root .screen.book.hero-art .book-hero .book-facts { background: none !important; box-shadow: none !important; border: 0 !important; }
 :root .screen.book.hero-art .book-hero .book-facts::before, :root .screen.book.hero-art .book-hero .book-facts::after { display: none !important; }
+
+/* The lower part carries the cover's colour too (owner, 28 Dec — "like Dipash"): a see-through tint
+   where it meets the picture, fading slowly into the page colour; no hard edge, no shadow. */
+:root .screen.book.hero-art .book-hero-bg {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dyn, #333) 55%, #000) 0%, color-mix(in srgb, var(--dyn, #333) 52%, #141416) 100%) !important;
+}
+:root .screen.book.hero-art .book-body {
+  background: linear-gradient(
+      180deg,
+      color-mix(in srgb, color-mix(in srgb, var(--dyn, #888) 46%, var(--bg)) 78%, transparent) 0px,
+      color-mix(in srgb, var(--dyn, #888) 28%, var(--bg)) 240px,
+      color-mix(in srgb, var(--dyn, #888) 14%, var(--bg)) 800px,
+      color-mix(in srgb, var(--dyn, #888) 6%, var(--bg)) 100%
+    ) !important;
+  box-shadow: none !important;
+}
+:root .screen.book.hero-art .book-body::before { background: color-mix(in srgb, var(--text) 30%, transparent) !important; }
+:root .screen.book.hero-art { background: color-mix(in srgb, var(--dyn, #888) 6%, var(--bg)); }
+:root .screen.book.hero-art .book-body :is(.muted, small, .src-meta, .section-label, .src-sec-head) { color: color-mix(in srgb, var(--text) 72%, transparent) !important; }
