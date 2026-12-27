@@ -144,8 +144,11 @@ export function Discover() {
 
 // Results are drawn separately from the search box so typing doesn't redraw every grid.
 // Royal Road (full edition only: the store edition names no site, so it isn't even in that build).
-const WebNovels = import.meta.env.VITE_EDITION === 'store' ? null : lazy(() => import('../components/web-novels.jsx').then((m) => ({ default: m.WebNovels })));
-const MangaResults = import.meta.env.VITE_EDITION === 'store' ? null : lazy(() => import('../components/manga-results.jsx').then((m) => ({ default: m.MangaResults })));
+// Off for now (owner, 28 Dec: they don't work on the phone — MangaDex blocked, Royal Road asks for a
+// human check). The code stays: set OFF_FOR_NOW to false to bring both back.
+const OFF_FOR_NOW = true;
+const WebNovels = import.meta.env.VITE_EDITION === 'store' || OFF_FOR_NOW ? null : lazy(() => import('../components/web-novels.jsx').then((m) => ({ default: m.WebNovels })));
+const MangaResults = import.meta.env.VITE_EDITION === 'store' || OFF_FOR_NOW ? null : lazy(() => import('../components/manga-results.jsx').then((m) => ({ default: m.MangaResults })));
 
 const Results = memo(function Results({ results, filter, setFilter, term, pending }) {
   const groups = Object.entries(results)
