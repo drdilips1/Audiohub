@@ -14593,3 +14593,10 @@ html[data-motion='off'] *::after {
 :root .screen.book.hero-art .book-hero .book-pills button.on { background: rgba(255, 255, 255, 0.22) !important; }
 :root .screen.book.hero-art .book-hero .book-pills { margin-bottom: 14px; }
 :root .screen.book .book-hero .book-pills { margin: 16px auto 0 !important; justify-content: center; }
+
+/* Cover as before (owner, 28 Dec: the stretched picture didn't work): the normal cover in the middle
+   on the colour wash; the wash, white text, folds and tinted sheet stay. */
+:root .screen.book.hero-art .book-hero { padding-top: calc(var(--safe-top) + 64px) !important; }
+:root .screen.book.hero-art .book-hero-bg img { display: none !important; }
+:root .screen.book.hero-art .book-hero-content > .book-cover { display: block !important; }
+:root .screen.book.hero-art .book-hero .book-cover { text-shadow: none; }
