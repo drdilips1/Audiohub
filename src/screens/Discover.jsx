@@ -13,6 +13,7 @@ import { RelatedRows } from '../components/related.jsx';
 import { PasteLink, isLink } from '../components/paste-link.jsx';
 import { aiOn } from '../lib/ai.js';
 import { DiscoverBrowse } from '../components/discover-tabs.jsx';
+import { foreground } from '../lib/foreground.js';
 
 const recent = persisted('recentSearches', []);
 let pendingQuery = '';
@@ -65,10 +66,10 @@ export function Discover() {
     let alive = true;
     setResults({});
     setPending(1);
-    searchAll(term, (src, items, err) => {
+    foreground(searchAll(term, (src, items, err) => {
       if (!alive) return;
       setResults((r) => ({ ...r, [src]: { items, err } }));
-    }).then(() => alive && setPending(0));
+    })).then(() => alive && setPending(0));
     return () => (alive = false);
   }, [term]);
 

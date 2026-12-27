@@ -9,6 +9,7 @@ import { persisted, settings } from './store.js';
 import { words, mainTitle } from './match.js';
 import { stripHtml } from './format.js';
 import { audibleRating, audible as audibleCat, googleBooks } from '../sources/catalogs.js';
+import { backgroundTurn } from './foreground.js';
 
 export const PROVIDERS = {
   audible: { name: 'Audible', blurb: 'Audiobook covers, narrators, series & runtime' },
@@ -181,7 +182,8 @@ function pump() {
   while ((active < 3 && queue.length) || (active === 0 && later.length)) {
     const { fn, resolve, reject } = queue.length ? queue.shift() : later.shift();
     active++;
-    fn()
+    backgroundTurn()
+      .then(fn)
       .then(resolve, reject)
       .finally(() => {
         active--;

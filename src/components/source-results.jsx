@@ -65,6 +65,7 @@ import { appMagnet, offerTorrentApp } from '../lib/magnet.js';
 import { sharedOk } from '../lib/sharedfiles.js';
 import { STORE } from '../lib/edition.js';
 import { appWaits, playViaApp, cancelAppWait, torrentAppReady, torrentApp as torrentAppOf } from '../lib/appwait.js';
+import { foreground } from '../lib/foreground.js';
 
 /**
  * A series' issues (from the addon's own server), newest first. Each opens in the site's own
@@ -402,7 +403,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const search = (only = null) => {
     setPending(true);
     const q = lastQuery.current;
-    return searchSources(
+    return foreground(searchSources(
       // The book's whole title too: comic sources search by it (sourceaddons.js runOnce).
       { title, author, query, fullTitle: translit(String(book?.title || rawTitle).replace(/[\[(][^\])]*[\])]/g, ' ').replace(/\s+/g, ' ').trim()) },
       (name, results, error, slow) => {
@@ -421,7 +422,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
           });
       },
       only
-    ).then(() => mounted.current && lastQuery.current === q && setPending(false));
+    )).then(() => mounted.current && lastQuery.current === q && setPending(false));
   };
   useEffect(() => {
     if (!count || !(title || query)) return;
