@@ -14583,3 +14583,12 @@ html[data-motion='off'] *::after {
 .avail-dot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #1f9d57; box-shadow: 0 0 0 2px color-mix(in srgb, #1f9d57 25%, transparent); vertical-align: 1px; }
 .avail-dot.wait { background: #d99a1e; box-shadow: 0 0 0 2px color-mix(in srgb, #d99a1e 25%, transparent); }
 .avail-chip.ready { border-color: color-mix(in srgb, #1f9d57 45%, var(--border)) !important; }
+
+/* Heart / thumbs / Read later on the cover: solid dark glass so they read on any cover (owner, 28 Dec). */
+:root .screen.book.hero-art .book-hero .book-pills > * {
+  background: rgba(12, 12, 16, 0.72) !important; border: 1px solid rgba(255, 255, 255, 0.35) !important; color: #fff !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); text-shadow: none;
+}
+:root .screen.book.hero-art .book-hero .book-pills button { color: #fff !important; opacity: 1 !important; }
+:root .screen.book.hero-art .book-hero .book-pills button.on { background: rgba(255, 255, 255, 0.22) !important; }
+:root .screen.book.hero-art .book-hero .book-pills { margin-bottom: 14px; }

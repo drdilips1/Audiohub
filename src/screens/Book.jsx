@@ -10,7 +10,6 @@ import {
   Cover,
   SourceBadge,
   Row,
-  BookCard,
   toast,
 } from "../components/common.jsx";
 import { Icon } from "../components/icons.jsx";
