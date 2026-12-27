@@ -125,7 +125,11 @@ export function Book({ book: initial, surprise: fromDice }) {
   const [book, setBook] = useState(initial);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [expanded, setExpanded] = useState(false);
+  const [, setExpanded] = useState(false);
+  // About and Book details fold away beside the publisher's name; Sources start open (owner, 28 Dec).
+  const [fold, setFold] = useState("");
+  const [srcOpen, setSrcOpen] = useState(true);
+  const [srcCount, setSrcCount] = useState("");
   // A book from your server / cloud / phone under its catalogue name, for ratings, the
   // description, Ask and source matches — as the same book opened from Discover has them.
   const [meta, setMeta] = useState(() => metaNow(initial));
@@ -236,6 +240,11 @@ export function Book({ book: initial, surprise: fromDice }) {
     [initial.uid],
   );
   // Another place this book is (phone, cloud…) besides your server: Listen plays it when the server is off.
+  // Where Sources show at all (the cases that showed them further down before).
+  const srcHere =
+    sourceAddons().length > 0 &&
+    !loading &&
+    (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))));
   const where = useWhere(initial.uid);
   const otherCopy = where.some((w) => !/server|audiobookshelf/i.test(w));
   const listen = (opts) => {
@@ -277,7 +286,7 @@ export function Book({ book: initial, surprise: fromDice }) {
   const srcAuthor = ((found?.fixed || !book.author) && found?.author ? found.author : book.author || "").split(",")[0].trim();
 
   return (
-    <div class="screen book" style={color ? { "--dyn": color } : null}>
+    <div class={"screen book" + (book.cover ? " hero-art" : "")} style={color ? { "--dyn": color } : null}>
       <div class="book-hero">
         <div class="book-hero-bg">
           {book.cover && <BgImage url={book.cover} />}
@@ -361,7 +370,19 @@ export function Book({ book: initial, surprise: fromDice }) {
               )}
             </div>
           )}
-          {book.source !== "pod" && book.source !== "sum" && <Publisher book={book} facts={facts} />}
+          <div class="hero-folds">
+            <button class={"hero-fold" + (fold === "about" ? " on" : "")} aria-expanded={fold === "about"} onClick={() => setFold(fold === "about" ? "" : "about")}>
+              About {fold === "about" ? "▴" : "▾"}
+            </button>
+            {book.source !== "pod" && book.source !== "sum" ? <Publisher book={book} facts={facts} /> : <span />}
+            {book.source !== "pod" && book.source !== "sum" ? (
+              <button class={"hero-fold" + (fold === "details" ? " on" : "")} aria-expanded={fold === "details"} onClick={() => setFold(fold === "details" ? "" : "details")}>
+                Details {fold === "details" ? "▴" : "▾"}
+              </button>
+            ) : (
+              <span />
+            )}
+          </div>
           <WhereBadges book={book} />
           {!loading &&
             !book.cover &&
@@ -376,6 +397,11 @@ export function Book({ book: initial, surprise: fromDice }) {
       </div>
 
       <div class="book-body">
+      {/* About / Book details, opened from beside the publisher's name: right at the top. */}
+      {fold === "about" && (
+        <Description text={bestDescription(ownDescription(book, found), gr?.description)} expanded={true} setExpanded={setExpanded} gr={gr} />
+      )}
+      {fold === "details" && book.source !== "pod" && book.source !== "sum" && <BookInfo book={book} meta={found} facts={facts} tracks={tracks} />}
       {book.source !== "pod" && book.source !== "sum" && (
         <Available book={book} editions={editions} />
       )}
@@ -384,18 +410,6 @@ export function Book({ book: initial, surprise: fromDice }) {
       {/* The series right under your copies, where it always was (user, 28 Nov). */}
       {book.source !== "pod" && book.source !== "sum" && <SeriesCard book={book} />}
       <div class="book-actions">
-        {book.kind === "discover" && (
-          <button
-            class="btn primary big"
-            onClick={() =>
-              document
-                .getElementById("where-to-get")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          >
-            <Icon name={book.comic ? "comic" : "headphones"} size={18} /> Where to get it
-          </button>
-        )}
         {canListen && (
           <button
             class="btn primary big"
@@ -494,6 +508,21 @@ export function Book({ book: initial, surprise: fromDice }) {
           </button>
         )}
       </div>
+      {/* Sources where "Where to get it" was: open, tap the row to fold (owner, 28 Dec). */}
+      {srcHere && (
+        <section class={"src-fold" + (srcOpen ? " open" : "")}>
+          <button class="src-fold-head" aria-expanded={srcOpen} onClick={() => setSrcOpen(!srcOpen)}>
+            <span>
+              <b>Sources{srcCount ? ` · ${srcCount}` : ""}</b>
+              <small>{!srcCount ? "Looking in your services and addons…" : srcCount === "nothing found" ? "Nothing found in your services and addons" : srcOpen ? "Tap to fold" : "Tap to see them"}</small>
+            </span>
+            <i aria-hidden="true">{srcOpen ? "▴" : "▾"}</i>
+          </button>
+          <div class="src-fold-body" hidden={!srcOpen}>
+            <SourceResults title={srcTitle} author={srcAuthor} book={book} onCounts={setSrcCount} />
+          </div>
+        </section>
+      )}
       {/* Downloading: how far it is (the square beside Play starts and stops it). */}
       {dl?.status === "downloading" && (
         <div class="book-dl">
@@ -541,25 +570,18 @@ export function Book({ book: initial, surprise: fromDice }) {
         ))}
 
       {comic && <ComicVineInfo book={book} hasText={!!bestDescription(ownDescription(book, found), gr?.description)} />}
-      <Description
-        text={bestDescription(ownDescription(book, found), gr?.description)}
-        expanded={expanded}
-        setExpanded={setExpanded}
-        gr={gr}
-      >
-        {book.source !== "sum" && book.source !== "pod" && !comic && (
-          <AskCard
-            book={book}
-            description={bestDescription(ownDescription(book, found), gr?.description)}
-            genres={(gr?.genres || []).map((g) => g.name)}
-            tags={!gr?.genres?.length ? (book.subjects || []).slice(0, 8) : []}
-          />
-        )}
-      </Description>
+      {/* About is folded beside the publisher's name (top); its questions stay here. */}
+      {book.source !== "sum" && book.source !== "pod" && !comic && (
+        <AskCard
+          book={book}
+          description={bestDescription(ownDescription(book, found), gr?.description)}
+          genres={(gr?.genres || []).map((g) => g.name)}
+          tags={!gr?.genres?.length ? (book.subjects || []).slice(0, 8) : []}
+        />
+      )}
 
       {/* The people (round photos) and the book's details, under About. */}
       {/* The round-photo people row repeated the names at the top ("By / Read by"; user, 1 Dec): gone. */}
-      {book.source !== "pod" && book.source !== "sum" && <BookInfo book={book} meta={found} facts={facts} tracks={tracks} />}
 
       {/* Files, home server and the summary side by side in one row of tiles (before: three
           different-looking rows between Resume and your place). */}
@@ -724,17 +746,10 @@ export function Book({ book: initial, surprise: fromDice }) {
         </section>
       )}
       <YourCopies editions={editions} />
-      {book.kind === "discover" && sourceAddons().length > 0 && !loading && (
-        <SourceResults
-          title={srcTitle}
-          author={srcAuthor}
-          book={book}
-        />
-      )}
       {((book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))) ||
         book.kind === "text") &&
         sourceAddons().length > 0 &&
-        !loading && (
+        !loading && !srcHere && (
           <section class="pad">
             <SourceResults
               title={srcTitle}
