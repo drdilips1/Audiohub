@@ -63,30 +63,40 @@ public class InkwellWebPlugin extends Plugin {
     }
 
     /**
-     * A GET to a host some networks block by DNS (MangaDex), looked up through DNS over HTTPS
-     * (DohClient). { url, headers } → { status, text }. Other hosts are refused.
+     * A request looked up through DNS over HTTPS (DohClient): MangaDex, or any host with Secure DNS on. { url, method, headers, body } → { status, type, text }.
      */
     @PluginMethod
     public void dohRequest(PluginCall call) {
         String url = call.getString("url", "");
+        String method = call.getString("method", "GET").toUpperCase(java.util.Locale.ROOT);
+        String body = call.getString("body", null);
         JSObject hs = call.getObject("headers", new JSObject());
         okhttp3.HttpUrl u = okhttp3.HttpUrl.parse(url);
-        if (u == null || !DohClient.wants(u.host())) {
-            call.reject("Not a DNS-over-HTTPS host");
+        if (u == null) {
+            call.reject("Bad address");
             return;
         }
         new Thread(() -> {
             try {
                 okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(u);
+                String type = null;
                 java.util.Iterator<String> keys = hs.keys();
                 while (keys.hasNext()) {
                     String k = keys.next();
                     String v = hs.getString(k);
-                    if (v != null) rb.header(k, v);
+                    if (v == null) continue;
+                    if ("content-type".equalsIgnoreCase(k)) type = v;
+                    rb.header(k, v);
                 }
+                okhttp3.RequestBody rbody = null;
+                if (!"GET".equals(method) && !"HEAD".equals(method)) {
+                    rbody = okhttp3.RequestBody.create(body == null ? "" : body, okhttp3.MediaType.parse(type != null ? type : "text/plain; charset=utf-8"));
+                }
+                rb.method(method, rbody);
                 try (okhttp3.Response res = DohClient.get().newCall(rb.build()).execute()) {
                     JSObject out = new JSObject();
                     out.put("status", res.code());
+                    out.put("type", res.header("Content-Type", ""));
                     out.put("text", res.body() != null ? res.body().string() : "");
                     call.resolve(out);
                 }
@@ -94,6 +104,13 @@ public class InkwellWebPlugin extends Plugin {
                 call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
             }
         }).start();
+    }
+
+    /** Settings → Network → Secure DNS on / off: every host's lookups through DNS over HTTPS. { on } */
+    @PluginMethod
+    public void dohAll(PluginCall call) {
+        DohClient.all = Boolean.TRUE.equals(call.getBoolean("on", false));
+        call.resolve();
     }
 
     /**

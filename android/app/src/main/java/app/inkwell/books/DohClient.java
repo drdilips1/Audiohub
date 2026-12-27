@@ -12,15 +12,18 @@ import okhttp3.OkHttpClient;
 import okhttp3.dnsoverhttps.DnsOverHttps;
 
 /**
- * Sites some networks block by DNS (MangaDex on several Indian mobile networks): looked up through
- * Google's DNS over HTTPS, then Cloudflare's, then the phone's own. Only for the hosts in HOSTS —
- * every other request keeps the phone's normal DNS.
+ * Sites some networks block by DNS: looked up through Google's DNS over HTTPS, then Cloudflare's, then
+ * the phone's own. For the hosts in HOSTS, or for every host when Settings → Network → Secure DNS is on
+ * (all). Otherwise requests keep the phone's normal DNS.
  */
 final class DohClient {
     static final Pattern HOSTS = Pattern.compile("(^|\\.)mangadex\\.(org|network)$", Pattern.CASE_INSENSITIVE);
+    /** Settings → Network → Secure DNS: every host. */
+    static volatile boolean all = false;
 
     static boolean wants(String host) {
-        return host != null && HOSTS.matcher(host).find();
+        if (host == null || host.isEmpty() || "localhost".equalsIgnoreCase(host)) return false; // the app's own pages
+        return all || HOSTS.matcher(host).find();
     }
 
     private static OkHttpClient client;
