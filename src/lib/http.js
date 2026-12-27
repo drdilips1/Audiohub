@@ -17,7 +17,25 @@ const WEB = !Capacitor.isNativePlatform();
 // looked up through DNS over HTTPS in the app (DohClient.java), like a Private DNS just for them.
 const DOH_HOSTS = /(^|\.)mangadex\.(org|network)$/i;
 const NativeWeb = registerPlugin('InkwellWeb');
-const viaDoh = (url, method) => !WEB && Capacitor.getPlatform() === 'android' && method === 'GET' && DOH_HOSTS.test(hostName(url)) && Capacitor.isPluginAvailable('InkwellWeb');
+// Settings → Network → Secure DNS (Android): every search / page / API request looked up through DNS
+// over HTTPS (Google, then Cloudflare). Downloads and audio streams keep the normal path.
+const dohReady = () => !WEB && Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('InkwellWeb');
+let secureDns = (() => {
+  try {
+    return !!JSON.parse(localStorage.getItem('inkwell:settings') || '{}').secureDns;
+  } catch {
+    return false;
+  }
+})();
+if (secureDns && dohReady()) NativeWeb.dohAll({ on: true }).catch(() => {});
+/** Turns Secure DNS on or off for the whole app (the setting itself is saved by Settings). */
+export function setSecureDns(on) {
+  secureDns = !!on;
+  if (dohReady()) NativeWeb.dohAll({ on: secureDns }).catch(() => {});
+}
+export const secureDnsAvailable = () => dohReady();
+const viaDoh = (url, method, body) =>
+  dohReady() && /^https?:/i.test(url) && (body == null || typeof body === 'string') && (secureDns ? true : method === 'GET' && DOH_HOSTS.test(hostName(url)));
 const RELAY_HOSTS = /^(api\.hardcover\.app|api\.audible\.[a-z.]+|(www\.)?getstoryshots\.com|itunes\.apple\.com)$/i;
 // Goodreads is never sent through the relay: it refuses Cloudflare's addresses outright (15,000
 // refused requests in one day on 21 Nov). The phone apps ask Goodreads themselves; the web app
@@ -190,9 +208,11 @@ async function send(url, { timeout = 15000, headers, method = 'GET', body, feed 
       return r;
     };
     let res;
-    if (viaDoh(url, method)) {
-      const r = await Promise.race([NativeWeb.dohRequest({ url, headers: headers || {} }), timedOut]);
-      res = new Response(r.text, { status: r.status, headers: { 'Content-Type': /^\s*[[{]/.test(r.text) ? 'application/json' : 'text/plain' } });
+    if (viaDoh(url, method, body)) {
+      const r = await Promise.race([NativeWeb.dohRequest({ url, method, headers: headers || {}, body: body ?? null }), timedOut]);
+      const type = r.type || (/^\s*[[{]/.test(r.text) ? 'application/json' : 'text/plain');
+      // A Response can't carry a 1xx / 204-with-body status: keep the text, report the code.
+      res = new Response(r.status === 204 || r.status === 304 ? null : r.text, { status: r.status >= 200 && r.status <= 599 ? r.status : 200, headers: { 'Content-Type': type } });
     } else if (needsRelay(url)) res = await relayed();
     else {
       try {

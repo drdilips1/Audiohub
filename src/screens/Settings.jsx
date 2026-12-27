@@ -32,7 +32,7 @@ import { notInterested, alreadyRead, myRatings } from '../lib/taste.js';
 import { importReadList, takeGoodreadsReads } from '../lib/readlists.js';
 import { aiVoiceOn, stopAnswer } from '../lib/voiceask.js';
 import { SOURCES, absSrc, addonSrc, cloud, hc, gr, sourceOrder } from '../sources/index.js';
-import { clearHttpCache, isWeb, relayUrl, setRelayUrl, probeRelay, defaultRelayUrl } from '../lib/http.js';
+import { clearHttpCache, isWeb, relayUrl, setRelayUrl, probeRelay, defaultRelayUrl, setSecureDns, secureDnsAvailable } from '../lib/http.js';
 import { searchSources, sourceAddons } from '../sources/sourceaddons.js';
 import { ai, PROVIDERS as AI_PROVIDERS, testProvider, aiOff, aiOn } from '../lib/ai.js';
 import relayCode from '../../relay/index.ts?raw';
@@ -529,6 +529,23 @@ function MusicToggle() {
         // The banner and the cloud rows on Home keep their last books: drop them so the change shows at once.
         forgetHero();
         clearRowCache(['tb', 'rd']);
+        setOn(v);
+      }}
+    />
+  );
+}
+
+/** Settings → Network → Secure DNS (Android): the whole app looks sites up through DNS over HTTPS. */
+function SecureDnsToggle() {
+  const [on, setOn] = useState(!!settings.get().secureDns);
+  return (
+    <Toggle
+      label="Secure DNS"
+      hint="Looks sites up through Google's secure DNS (then Cloudflare's) instead of your network's — for networks that block sites. Searches, pages and covers; downloads and audio streams use the normal path"
+      on={on}
+      onChange={(v) => {
+        settings.patch({ secureDns: v });
+        setSecureDns(v);
         setOn(v);
       }}
     />
@@ -2309,6 +2326,11 @@ export function Settings() {
       </Section>
 
 
+      {secureDnsAvailable() && (
+        <Section icon="link" title="Network" keys="dns secure doh private blocked network carrier jio airtel mobile data">
+          <SecureDnsToggle />
+        </Section>
+      )}
       <Section icon="list" title="Sources" keys="search torrents ebooks audiobooks addons">
         <SourceOrder st={st} setSource={setSource} />
         <Stepper label="Ebook language" value={st.language} options={['en', 'fr', 'de', 'es', 'it', 'pt', 'nl']} fmt={(v) => v.toUpperCase()} onChange={(v) => settings.patch({ language: v })} />
