@@ -18,25 +18,36 @@ export function FreeStreams({ title, author }) {
   useEffect(() => {
     if (!q || cache.has(q)) return;
     let alive = true;
+    const failed = [];
     Promise.all(
-      Object.entries(IMPL).map(([, impl]) =>
+      Object.entries(IMPL).map(([key, impl]) =>
         impl
           .search(q)
-          .catch(() => impl.search(mainTitle(title)).catch(() => []))
+          .catch(() => impl.search(mainTitle(title)))
+          .catch((e) => (failed.push(`${SITES[key].name}: ${e.message || 'no answer'}`), []))
           .then((list) => list.filter((h) => sameBook(h, title, author)).slice(0, 2)),
       ),
     ).then((lists) => {
-      const all = lists.flat();
-      cache.set(q, all);
+      const all = Object.assign(lists.flat(), { failed });
+      // A site that didn't answer is asked again next time (not kept as "not there").
+      if (!failed.length) cache.set(q, all);
       if (alive) setHits(all);
     });
     return () => (alive = false);
   }, [q]);
-  if (!hits?.length) return null;
+  if (!q) return null;
+  // Always there, with what it found or why not (it used to show nothing unless it found the book).
   return (
     <section class="free-streams">
       <h3 class="section-label pad">Free to stream</h3>
-      {hits.map((h) => (
+      {!hits && <p class="muted small pad">Looking on FullLengthAudioBooks and BookAudioBooks…</p>}
+      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites (FullLengthAudioBooks, BookAudioBooks).</p>}
+      {hits?.failed?.map((f) => (
+        <p class="muted small pad" key={f}>
+          {f}
+        </p>
+      ))}
+      {(hits || []).map((h) => (
         <div class="src-row free-row" key={h.uid}>
           <button class="free-open" onClick={() => nav.push('book', { book: h })}>
             <b>{h.title}</b>
