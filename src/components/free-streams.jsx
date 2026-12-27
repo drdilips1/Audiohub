@@ -8,12 +8,13 @@ import * as player from '../lib/player.js';
 import { getDetails } from '../sources/index.js';
 import { SITES, fla, bab, gab, hab, aab, sameBook } from '../sources/wpaudio.js';
 import { mainTitle, surname } from '../lib/match.js';
+import { parable, available as parableHere, NAME as PARABLE } from '../sources/parable.js';
 import * as librivox from '../sources/librivox.js';
 
 // LibriVox (public-domain, volunteer-read) first; its search matches the start of the title.
 const lv = { search: (q, title) => librivox.search(mainTitle(title)) };
-const IMPL = { lv, fla, bab, gab, hab, aab };
-const NAMES = { lv: 'LibriVox', ...Object.fromEntries(Object.entries(SITES).map(([k, v]) => [k, v.name])) };
+const IMPL = { lv, fla, bab, gab, hab, aab, ...(parableHere() ? { par: parable } : {}) };
+const NAMES = { lv: 'LibriVox', par: PARABLE, ...Object.fromEntries(Object.entries(SITES).map(([k, v]) => [k, v.name])) };
 const siteOf = (h) => (h.via === 'lv' ? 'lv' : h.source);
 const cache = new Map(); // query -> hits, for this session
 
@@ -46,7 +47,7 @@ export function FreeStreams({ title, author }) {
     <section class="free-streams">
       <h3 class="section-label pad">Free to stream</h3>
       {!hits && <p class="muted small pad">Looking on LibriVox and the free audiobook sites…</p>}
-      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites ({Object.values(NAMES).join(', ')}).</p>}
+      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites ({Object.values(NAMES).filter(Boolean).join(', ')}).</p>}
       {hits?.failed?.map((f) => (
         <p class="muted small pad" key={f}>
           {f}
@@ -58,7 +59,7 @@ export function FreeStreams({ title, author }) {
             <b>{h.title}</b>
             <small>
               {NAMES[siteOf(h)] || 'Free'}
-              {h.author ? ` · ${h.author}` : ''} · {siteOf(h) === 'lv' ? 'public domain, read by volunteers' : 'MP3 parts, no account'}
+              {h.author ? ` · ${h.author}` : ''} · {siteOf(h) === 'lv' ? 'public domain, read by volunteers' : siteOf(h) === 'par' ? 'one file with chapters, no account' : 'MP3 parts, no account'}
             </small>
           </button>
           <button
