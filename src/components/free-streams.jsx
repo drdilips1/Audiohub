@@ -1,4 +1,4 @@
-// A book's Sources → "Free to stream": the same book on FullLengthAudioBooks / BookAudioBooks, searched
+// A book's Sources → "Free to stream": the same book on the free sites (wpaudio.js SITES), searched
 // once (title + author's surname), only exact matches; Play starts it, a tap opens its page.
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
@@ -6,10 +6,10 @@ import { toast } from './common.jsx';
 import { nav } from '../lib/nav.js';
 import * as player from '../lib/player.js';
 import { getDetails } from '../sources/index.js';
-import { SITES, fla, bab, sameBook } from '../sources/wpaudio.js';
+import { SITES, fla, bab, gab, hab, aab, sameBook } from '../sources/wpaudio.js';
 import { mainTitle, surname } from '../lib/match.js';
 
-const IMPL = { fla, bab };
+const IMPL = { fla, bab, gab, hab, aab };
 const cache = new Map(); // query -> hits, for this session
 
 export function FreeStreams({ title, author }) {
@@ -40,8 +40,8 @@ export function FreeStreams({ title, author }) {
   return (
     <section class="free-streams">
       <h3 class="section-label pad">Free to stream</h3>
-      {!hits && <p class="muted small pad">Looking on FullLengthAudioBooks and BookAudioBooks…</p>}
-      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites (FullLengthAudioBooks, BookAudioBooks).</p>}
+      {!hits && <p class="muted small pad">Looking on the free audiobook sites…</p>}
+      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites ({Object.values(SITES).map((x) => x.name).join(', ')}).</p>}
       {hits?.failed?.map((f) => (
         <p class="muted small pad" key={f}>
           {f}
