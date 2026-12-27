@@ -118,13 +118,27 @@ async function run(addon, params, onSlow) {
   const { title = '', author = '', query = '' } = params;
   const attempts = [params];
   if (author) attempts.push({ title, query, fullTitle: params.fullTitle });
+  // A short title is also searched with the author in the words — at the same time, not after
+  // (unless the addon limits requests per minute: then only if the first finds nothing that fits).
+  const both = title && author && shortTitle(title) ? `${searchTitle(title)} ${author}` : '';
+  const ask = () => runOnce(addon, { title: both, query: both }, 0).catch(() => []);
+  const early = both && !addon.manifest.rateLimit?.requestsPerMinute ? ask() : null;
   let lastErr = null;
   for (const p of attempts) {
     for (let retry = 0; retry < 2; retry++) {
       try {
         const r = await runOnce(addon, p, retry);
-        // A wider search (title only) still has to be this book: same check as the precise one.
-        if (r.length) return title && author && !p.author ? Object.assign(sameBook(r, title, author), { partial: r.partial }) : r;
+        // Every result has to be this book, the precise search's too: many addons search the title
+        // alone and ignore the author ("The Secret" → Hellboy, Asterix…).
+        if (r.length) {
+          if (!(title && author)) return r;
+          const checked = Object.assign(sameBook(r, title, author), { partial: r.partial });
+          if (checked.some((x) => !x.loose) || !both) return checked;
+          // A short title with nothing that fits: the search with the author in the words.
+          const more = sameBook(await (early || ask()), title, author);
+          const seen = new Set(checked.map((x) => x.hash || x.title));
+          return Object.assign([...more.filter((x) => !x.loose), ...checked, ...more.filter((x) => x.loose && !seen.has(x.hash || x.title))], { partial: r.partial });
+        }
         break;
       } catch (e) {
         lastErr = e;
@@ -352,8 +366,14 @@ const NOISE = /^(\d+|\d+kbps|kbps|mp3|m4b|m4a|aac|flac|opus|epub|pdf|mobi|azw3|a
  * - a long title (3+ words) with every word present: yes, even without the author
  * Anything else is marked loose: hidden behind "Show loose matches", never lost.
  */
-function sameBook(list, title, author) {
-  const t = searchTitle(title);
+// One or two words that say which book ("The Secret", "Hero"): too common to search alone.
+const shortTitle = (title) => words(searchTitle(title)).filter((w) => !NOISE.test(w)).length <= 2;
+
+export function sameBook(list, title, author) {
+  // A title that carries its author ("Hero by Rhonda Byrne", from a file name): the title alone.
+  const { last: sur } = names(author);
+  const by = /^(.+?)\s+by\s+(.+)$/i.exec(String(title));
+  const t = searchTitle(by && sur.some((n) => words(by[2]).includes(n)) ? by[1] : title);
   const tw = new Set(words(t));
   const { last, first } = names(author);
   const long = tw.size >= 3;
