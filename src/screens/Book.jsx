@@ -123,6 +123,16 @@ export function Book({ book: initial, surprise: fromDice }) {
   const [rolling, setRolling] = useState(false);
   const [book, setBook] = useState(initial);
   const [loading, setLoading] = useState(true);
+  // A source that doesn't answer (your server off) mustn't hold the page: after 6 s everything
+  // below shows anyway — sources, related books — while it keeps trying (owner, 28 Dec).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!loading) return;
+    const t = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(t);
+  }, [initial.uid, loading]);
+  const settled = !loading || slow;
   const [error, setError] = useState(null);
   const [, setExpanded] = useState(false);
   // About and Book details fold away beside the publisher's name; Sources start open (owner, 28 Dec).
@@ -242,8 +252,8 @@ export function Book({ book: initial, surprise: fromDice }) {
   // Where Sources show at all (the cases that showed them further down before).
   const srcHere =
     sourceAddons().length > 0 &&
-    !loading &&
-    (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))));
+    settled &&
+    (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && (OTHER_SOURCES.has(book.source) || ((error || slow) && book.source !== "pod" && book.source !== "sum"))));
   const where = useWhere(initial.uid);
   const otherCopy = where.some((w) => !/server|audiobookshelf/i.test(w));
   const listen = (opts) => {
@@ -419,6 +429,10 @@ export function Book({ book: initial, surprise: fromDice }) {
       {canListen && <CopiesCheck book={book} />}
       {/* The series right under your copies, where it always was (user, 28 Nov). */}
       {book.source !== "pod" && book.source !== "sum" && <SeriesCard book={book} />}
+      {/* Server not answering: say so once, and the rest of the page is there anyway. */}
+      {loading && slow && initial.source === "abs" && (
+        <p class="muted pad">{otherCopy ? "Your server isn't answering — Listen plays your other copy." : "Your server isn't answering. Other places to get it are below."}</p>
+      )}
       <div class="book-actions">
         {canListen && (
           <button
@@ -426,7 +440,7 @@ export function Book({ book: initial, surprise: fromDice }) {
             disabled={loading && !book.tracks && initial.source !== "abs"}
             onClick={() => listen()}
           >
-            {loading && !isCurrent ? (
+            {loading && !slow && !isCurrent ? (
               <span class="spinner" />
             ) : (
               <Icon
@@ -749,7 +763,7 @@ export function Book({ book: initial, surprise: fromDice }) {
       {((book.kind === "audio" && (OTHER_SOURCES.has(book.source) || (error && book.source !== "pod" && book.source !== "sum"))) ||
         book.kind === "text") &&
         sourceAddons().length > 0 &&
-        !loading && !srcHere && (
+        settled && !srcHere && (
           <section class="pad">
             <SourceResults
               title={srcTitle}
@@ -759,7 +773,7 @@ export function Book({ book: initial, surprise: fromDice }) {
           </section>
         )}
       {/* Usenet: Easynews and your indexers (Settings → Usenet). */}
-      {!STORE && (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && OTHER_SOURCES.has(book.source))) && !loading && !book.comic && (
+      {!STORE && (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && OTHER_SOURCES.has(book.source))) && settled && !book.comic && (
         <section class="pad">
           <UsenetResults title={srcTitle} author={srcAuthor} book={book} />
         </section>
@@ -796,7 +810,7 @@ export function Book({ book: initial, surprise: fromDice }) {
           deps={[book.uid, authorKey]}
         />
       )}
-      {!loading && <RelatedRows book={book} />}
+      {settled && <RelatedRows book={book} />}
       <div class="footer-space" />
       </div>
       {menu && (
