@@ -295,7 +295,7 @@ export function Book({ book: initial, surprise: fromDice }) {
   const srcAuthor = ((found?.fixed || !book.author) && found?.author ? found.author : book.author || "").split(",")[0].trim();
 
   return (
-    <div class={"screen book" + (book.cover ? " hero-art" : "")} style={color ? { "--dyn": color } : null}>
+    <div class="screen book" style={color ? { "--dyn": color } : null}>
       <div class="book-hero">
         <div class="book-hero-bg">
           {book.cover && <BgImage url={book.cover} />}

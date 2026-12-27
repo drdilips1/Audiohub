@@ -14600,3 +14600,31 @@ html[data-motion='off'] *::after {
 :root .screen.book.hero-art .book-hero-bg img { display: none !important; }
 :root .screen.book.hero-art .book-hero-content > .book-cover { display: block !important; }
 :root .screen.book.hero-art .book-hero .book-cover { text-shadow: none; }
+/* "SOURCES · 4 AUDIO · 6 EBOOK   Tap to fold ▴" on one line (owner, 28 Dec). */
+.src-fold-head > span { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+.src-fold-head > span small { margin-top: 0; font-size: 13px; }
+.src-fold-head { min-height: 44px; }
+/* No bright bar behind "Audiobook · 8h 57m · 2017" (owner, 28 Dec). */
+:root .screen.book .book-hero .book-facts { background: none !important; box-shadow: none !important; border: 0 !important; }
+:root .screen.book .book-hero .book-facts::before, :root .screen.book .book-hero .book-facts::after { display: none !important; }
+/* Top and lower part as one surface (owner, 28 Dec): no sheet edge, shadow, handle or colour step —
+   the cover's colour fades straight into the page. */
+:root .screen.book .book-body { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; margin-top: 0 !important; border: 0 !important; }
+:root .screen.book .book-body::before { display: none !important; }
+:root .screen.book .book-hero { padding-bottom: 20px !important; }
+:root .screen.book .book-hero-bg { -webkit-mask-image: none; mask-image: none; }
+.src-fold { border-top: 0; }
+
+/* Book page, tighter (owner, 28 Dec): smaller gaps between sections and rows; empty blocks take no
+   space; a one-line title doesn't keep an empty second line in the cards here. */
+:root .screen.book .book-body > :empty { display: none !important; }
+:root .screen.book .book-body > * { margin-top: 8px; }
+:root .screen.book .row { margin-top: 6px !important; }
+:root .screen.book .row-head { margin-top: 14px !important; margin-bottom: 8px !important; }
+:root .screen.book .book-hero .hero-folds { margin-top: 10px; }
+:root .screen.book .src-fold { margin-top: 4px !important; }
+:root .screen.book .book-card .book-card-title { min-height: 0 !important; }
+:root .screen.book .book-card .book-card-author { margin-top: 2px; }
+:root .screen.book .footer-space { height: 72px !important; }
+:root .screen.book .book-body > :is(.book-actions, .book-tiles, .pad):not(:has(*)) { display: none !important; }
+:root .screen.book .book-hero { padding-bottom: 8px !important; }
