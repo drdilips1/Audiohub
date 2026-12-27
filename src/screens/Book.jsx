@@ -45,6 +45,7 @@ import { SourceResults } from "../components/source-results.jsx";
 import { UsenetResults } from "../components/usenet-results.jsx";
 import { comicInfo, cvKey } from '../lib/comicvine.js';
 import { STORE, neutral } from "../lib/edition.js";
+import { FreeStreams } from "../components/free-streams.jsx";
 import { NotInYourBooks } from "../components/not-in-your-books.jsx";
 import { FixDetails } from "../components/fix-details.jsx";
 import { Available, useWhere, copiesShown } from "../components/available.jsx";
@@ -772,6 +773,12 @@ export function Book({ book: initial, surprise: fromDice }) {
             />
           </section>
         )}
+      {/* Free to stream without any addons installed (with addons it's inside Sources). */}
+      {!STORE && !srcHere && settled && sourceAddons().length === 0 && !book.comic && book.kind !== "text" && book.source !== "pod" && book.source !== "sum" && srcTitle && (
+        <section class="pad">
+          <FreeStreams title={srcTitle} author={srcAuthor} />
+        </section>
+      )}
       {/* Usenet: Easynews and your indexers (Settings → Usenet). */}
       {!STORE && (book.kind === "discover" || book.kind === "text" || (book.kind === "audio" && OTHER_SOURCES.has(book.source))) && settled && !book.comic && (
         <section class="pad">
