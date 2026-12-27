@@ -1,5 +1,6 @@
 // Free audiobook sites that post a book's MP3 parts on its page (WordPress, one <audio> per part,
-// long books over numbered pages): FullLengthAudioBooks and BookAudioBooks. Shown as free streams in a
+// long books over numbered pages): FullLengthAudioBooks, BookAudioBooks, GoldenAudiobooks, HotAudioBooks
+// and AppAudioBooks (one family: the same ipaudio audio hosts). Shown as free streams in a
 // book's Sources; Play opens the book with its parts as tracks. Layouts as Cinder's adapters read them.
 import { getText } from '../lib/http.js';
 import { mainTitle, surname, matches } from '../lib/match.js';
@@ -8,6 +9,10 @@ import { mainTitle, surname, matches } from '../lib/match.js';
 export const SITES = import.meta.env.VITE_EDITION === 'store' ? {} : {
   fla: { name: 'FullLengthAudioBooks', base: 'https://fulllengthaudiobooks.com', body: '.entry.clearfix', cover: '.wp-caption img' },
   bab: { name: 'BookAudioBooks', base: 'https://bookaudiobooks.com', body: '.entry-content', cover: '.image-hover-wrapper img, .entry-content .wp-caption img, .entry-content img.wp-image' },
+  // Search results: `item` (one per book) and its `link`; the book page's parts are in `body`.
+  gab: { name: 'GoldenAudiobooks', base: 'https://goldenaudiobooks.com', item: 'article', link: 'h2.title-post a', body: '.post-single', cover: '.post-cover img, img.wp-post-image' },
+  hab: { name: 'HotAudioBooks', base: 'https://hotaudiobooks.com', item: 'div.post.serp, article.post', link: 'h2 a', body: '.entry', cover: 'img' },
+  aab: { name: 'AppAudioBooks', base: 'https://appaudiobooks.com', body: '.entry.clearfix', cover: '.wp-caption img, img.wp-post-image' },
 };
 const MEDIA_HOSTS = /^ipaudio\d*\.(?:club|com)$/i;
 const MAX_PAGES = 96;
@@ -27,11 +32,14 @@ export function bookPath(raw, base) {
   }
 }
 
-/** "Author – Title Audiobook Free" → { title, author }. */
+const dropAudiobook = (t) => t.replace(/\s+audio[\s-]?books?(?:\s+(?:free|online))*(?=\s*(?:\(|$))/gi, '').trim();
+/** "Author – Title Audiobook Free" (or HotAudioBooks' "Title Audiobook by Author") → { title, author }. */
 export function splitHeading(label) {
   const text = squash(label);
+  const by = /^(.+?)\s+audio[\s-]?books?\s+by\s+(.+)$/i.exec(text);
+  if (by) return { title: dropAudiobook(by[1]) || by[1], author: by[2].trim() };
   const m = /^(.+?)\s+[–—-]\s+(.+)$/.exec(text);
-  const title = (m ? m[2] : text).replace(/\s+audio[\s-]?books?(?:\s+(?:free|online))*(?=\s*(?:\(|$))/gi, '').trim();
+  const title = dropAudiobook(m ? m[2] : text);
   return { title: title || text, author: m ? m[1].trim() : '' };
 }
 
@@ -64,12 +72,12 @@ export function readList(html, key) {
   const doc = parse(html);
   const out = [];
   const seen = new Set();
-  for (const post of doc.querySelectorAll('article.post')) {
-    const a = post.querySelector('h2.entry-title a');
+  for (const post of doc.querySelectorAll(site.item || 'article.post')) {
+    const a = post.querySelector(site.link || 'h2.entry-title a');
     const path = a && bookPath(a.getAttribute('href'), site.base);
     if (!path || seen.has(path) || !squash(a.textContent)) continue;
     seen.add(path);
-    const { title, author } = splitHeading(a.textContent);
+    const { title, author } = splitHeading(a.getAttribute('title') || a.textContent);
     const cover = imgSrc(post.querySelector(site.cover)) || '';
     out.push({ uid: `${key}:${path}`, source: key, kind: 'audio', title, author, cover: /^https:/.test(cover) ? cover : '', link: site.base + path, free: true });
   }
@@ -80,9 +88,9 @@ export function readList(html, key) {
 export function readPage(html, key, pageUrl, path = new URL(pageUrl).pathname) {
   const site = SITES[key];
   const doc = parse(html);
-  const post = doc.querySelector('article.post');
-  const body = post?.querySelector(site.body);
-  const heading = squash(post?.querySelector('h1.entry-title')?.textContent);
+  const post = doc.querySelector('article.post') || doc.querySelector(site.body)?.closest('article, .post-single, .entry-box') || doc.body;
+  const body = post?.querySelector(site.body) || (post?.matches?.(site.body) ? post : null);
+  const heading = squash((post?.querySelector('h1.entry-title') || doc.querySelector('h1'))?.textContent);
   if (!body || !heading) throw new Error(`${site.name}: the book page could not be read`);
   const tracks = [];
   for (const audio of body.querySelectorAll('audio')) {
@@ -149,3 +157,6 @@ function makeSource(key) {
 const none = { search: async () => [], details: async (b) => b };
 export const fla = SITES.fla ? makeSource('fla') : none;
 export const bab = SITES.bab ? makeSource('bab') : none;
+export const gab = SITES.gab ? makeSource('gab') : none;
+export const hab = SITES.hab ? makeSource('hab') : none;
+export const aab = SITES.aab ? makeSource('aab') : none;
