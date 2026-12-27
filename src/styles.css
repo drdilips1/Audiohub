@@ -14559,7 +14559,7 @@ html[data-motion='off'] *::after {
 /* Sources: no empty space between the fold row and the tabs, or before Free to stream. */
 .src-fold-head { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
 .src-fold-body .source-results { margin-top: 0 !important; padding-top: 0 !important; }
-.src-fold-body .src-head:not(:has(.tracker-mini)) { display: none; }
+.src-fold-body .src-head:empty, .src-fold-body .src-head:has(> h3:only-child) { display: none; }
 .src-fold-body .src-head { margin: 0 0 6px; }
 .src-fold-body .src-kind { margin: 2px 0 10px; flex-wrap: wrap; }
 .src-fold { margin-bottom: 0; }
