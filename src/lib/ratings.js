@@ -7,6 +7,7 @@ import { persisted } from './store.js';
 import { words, mainTitle, searchTitle } from './match.js';
 import * as hcSrc from '../sources/hardcover.js';
 import { logError } from './report.js';
+import { backgroundTurn } from './foreground.js';
 
 const logged = new Set();
 
@@ -96,7 +97,8 @@ function limited(fn) {
   return new Promise((resolve, reject) => {
     const go = () => {
       running++;
-      fn()
+      backgroundTurn()
+        .then(fn)
         .then(resolve, reject)
         .finally(() => {
           running--;
@@ -113,7 +115,8 @@ function grLimited(fn) {
   return new Promise((resolve, reject) => {
     const go = () => {
       grRunning++;
-      fn()
+      backgroundTurn()
+        .then(fn)
         .then(resolve, reject)
         .finally(() => {
           grRunning--;
