@@ -512,16 +512,21 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     ) : (
       <SourceRow key={g.items[0].key} r={withAlso(g)} provider={provider} providers={providers} book={book} inAccount={account.get(g.items[0].hash)} onChanged={refreshAccount} />
     );
-  const section = (name, groups, more, setMore) =>
+  // Folded: the best three from EACH source, so one busy source can't hide another (owner, 28 Dec).
+  const topEach = (groups) => {
+    const keep = new Set(bySource(groups).flatMap(([, gs]) => gs.slice(0, TOP)));
+    return groups.filter((g) => keep.has(g));
+  };
+  const section = (name, groups, more, setMore, top = topEach(groups)) =>
     groups.length > 0 && (
       <div class="src-sec">
         <div class="src-sec-head">
           <span>{name}</span>
           <small>{groups.length}</small>
         </div>
-        {/* Folded: the best three as one list, the first marked Best (the source is named on each
-            row). Open: a heading per source (AudiobookBay, Knaben…), its results under it. */}
-        {!more && <div class="src-list src-best">{groups.slice(0, TOP).map(item)}</div>}
+        {/* Folded: the best three of each source as one list, the first marked Best (the source is
+            named on each row). Open: a heading per source (AudiobookBay, Knaben…), its results under it. */}
+        {!more && <div class="src-list src-best">{top.map(item)}</div>}
         {more && bySource(groups).map(([src, gs]) => (
           <div class="src-group" key={src}>
             <div class="src-group-head">
@@ -532,7 +537,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
             <div class="src-list">{gs.map(item)}</div>
           </div>
         ))}
-        {groups.length > TOP && (
+        {groups.length > top.length && (
           <button class="src-more" onClick={() => setMore(!more)}>
             {more ? (
               'Show fewer'
@@ -541,7 +546,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
                 <b>
                   Show all {groups.length} {name.toLowerCase()}
                 </b>
-                <small>{moreFrom(groups.slice(TOP))}</small>
+                <small>{moreFrom(groups.filter((g) => !top.includes(g)))}</small>
               </span>
             )}
             <Icon name={more ? 'up' : 'down'} size={14} />
