@@ -574,7 +574,17 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   const ebookFirst = ebookGroups.length > 0 && (!audioGroups.length || book?.kind === 'text');
   const showKind = kind || (ebookFirst ? 'ebook' : 'audio');
 
-  if (!count) return null;
+  // Free to stream shows for an audiobook even when the addons found only ebooks or nothing at all
+  // (it sat in the Audio tab, which isn't there then; owner, 28 Dec).
+  const freeHere = !STORE && !!title && !book?.comic && book?.kind !== 'text';
+  const freeOwn = freeHere && !audioGroups.length;
+  if (!count)
+    return freeOwn && !pending ? (
+      <section class="source-results">
+        {onCounts && <Counts n="nothing found" on={onCounts} />}
+        <FreeStreams title={title} author={author} />
+      </section>
+    ) : null;
 
   return (
     <section class="source-results">
@@ -665,7 +675,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       )}
       {!pending && !total && entries.length > 0 && <p class="muted pad-s">{looseCount ? 'No results that are clearly this book.' : 'No source results.'}</p>}
       {showKind === 'audio' && section('Audiobooks', audioGroups, moreAudio, setMoreAudio)}
-      {!STORE && showKind === 'audio' && title && !book?.comic && <FreeStreams title={title} author={author} />}
+      {freeHere && (showKind === 'audio' || freeOwn) && <FreeStreams title={title} author={author} />}
       {showKind === 'ebook' && section('Ebooks', ebookGroups, moreEbooks, setMoreEbooks)}
       {market && title && author && !book?.comic && !pending && (
         <button class="btn ghost-wide src-other" disabled={!!other.state} onClick={searchOther}>
