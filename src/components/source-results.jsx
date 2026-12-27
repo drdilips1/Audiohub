@@ -361,7 +361,7 @@ const langPick = persisted('resultLang', '');
 const langName = (c) => (LANGS.find((l) => l[0] === c)?.[1] || c.toUpperCase()).split(' · ').pop();
 
 /** Results from installed source addons, with Add-to-debrid and Play actions. */
-export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true, onCounts }) {
+export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true, onCounts, kindExtra = null }) {
   // Source sites list Hindi books in Latin letters.
   const title = translit(rawTitle);
   const author = translit(rawAuthor);
@@ -619,14 +619,20 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
           </span>
         </button>
       )}
-      {audioGroups.length > 0 && ebookGroups.length > 0 && (
+      {((audioGroups.length > 0 && ebookGroups.length > 0) || kindExtra) && (
         <div class="src-kind" role="tablist">
-          <button class={showKind === 'audio' ? 'on' : ''} onClick={() => setKind('audio')}>
-            Audio {audioGroups.length}
-          </button>
-          <button class={showKind === 'ebook' ? 'on' : ''} onClick={() => setKind('ebook')}>
-            Ebook {ebookGroups.length}
-          </button>
+          {audioGroups.length > 0 && ebookGroups.length > 0 && (
+            <>
+              <button class={showKind === 'audio' ? 'on' : ''} onClick={() => setKind('audio')}>
+                Audio {audioGroups.length}
+              </button>
+              <button class={showKind === 'ebook' ? 'on' : ''} onClick={() => setKind('ebook')}>
+                Ebook {ebookGroups.length}
+              </button>
+            </>
+          )}
+          {/* e.g. the book's StoryShots summary, beside the tabs (owner, 28 Dec). */}
+          {kindExtra}
         </div>
       )}
       {/* Only when there's something a debrid service could fetch (torrents) — not for link-only results like comics. */}

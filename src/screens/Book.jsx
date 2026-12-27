@@ -519,7 +519,7 @@ export function Book({ book: initial, surprise: fromDice }) {
             <i aria-hidden="true">{srcOpen ? "▴" : "▾"}</i>
           </button>
           <div class="src-fold-body" hidden={!srcOpen}>
-            <SourceResults title={srcTitle} author={srcAuthor} book={book} onCounts={setSrcCount} />
+            <SourceResults title={srcTitle} author={srcAuthor} book={book} onCounts={setSrcCount} kindExtra={<StoryShotsChip book={book} />} />
           </div>
         </section>
       )}
@@ -659,7 +659,7 @@ export function Book({ book: initial, surprise: fromDice }) {
                   </span>
                 </button>
         )}
-        <StoryShotsLink book={book} />
+        {!srcHere && <StoryShotsLink book={book} />}
       </div>
       {filesOpen && (
         <>
@@ -713,7 +713,7 @@ export function Book({ book: initial, surprise: fromDice }) {
       )}
         </>
       )}
-      {book.kind === "discover" && (
+      {book.kind === "discover" && editions && !srcHere && (
         <section class="pad" id="where-to-get">
           <h3 class="section-label">{book.comic ? "Where to read it" : "Where to listen or read"}</h3>
           {!editions ? (
@@ -820,6 +820,17 @@ export function Book({ book: initial, surprise: fromDice }) {
       {tool === "split" && <SplitSheet book={book} onClose={() => setTool(null)} />}
       {tool === "combine" && <CombineSheet book={book} onClose={() => setTool(null)} />}
     </div>
+  );
+}
+
+/** The same summary as a small chip beside Audio / Ebook in Sources. */
+function StoryShotsChip({ book }) {
+  const ss = useStoryShots(book, { always: true });
+  if (!ss) return null;
+  return (
+    <button class="ss-chip" onClick={() => chooseStoryShots(book, ss)} title="StoryShots summary">
+      <span class="ss-ic">S</span> {ss.ep ? "Summary" : "Text summary"}
+    </button>
   );
 }
 

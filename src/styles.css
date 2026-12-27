@@ -14541,3 +14541,40 @@ html[data-motion='off'] *::after {
 :root .screen.book.hero-art .book-body::before { background: color-mix(in srgb, var(--text) 30%, transparent) !important; }
 :root .screen.book.hero-art { background: color-mix(in srgb, var(--dyn, #888) 6%, var(--bg)); }
 :root .screen.book.hero-art .book-body :is(.muted, small, .src-meta, .section-label, .src-sec-head) { color: color-mix(in srgb, var(--text) 72%, transparent) !important; }
+
+/* 28 Dec (owner): no split colour behind the first card — the sheet's top is solid, its tint fades lower down. */
+:root .screen.book.hero-art .book-body {
+  background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--dyn, #888) 30%, var(--bg)) 0px,
+      color-mix(in srgb, var(--dyn, #888) 22%, var(--bg)) 320px,
+      color-mix(in srgb, var(--dyn, #888) 10%, var(--bg)) 900px,
+      color-mix(in srgb, var(--dyn, #888) 6%, var(--bg)) 100%
+    ) !important;
+}
+/* Cards on the tint: see-through, so they take its colour instead of a second shade. */
+:root .screen.book.hero-art .book-body :is(.avail-bundle, .available .avail-tile, .available button, .tool, .src-group, .src-row, .free-row, .src-more) {
+  background: color-mix(in srgb, #fff 26%, transparent) !important;
+}
+/* Sources: no empty space between the fold row and the tabs, or before Free to stream. */
+.src-fold-head { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+.src-fold-body .source-results { margin-top: 0 !important; padding-top: 0 !important; }
+.src-fold-body .src-head:not(:has(.tracker-mini)) { display: none; }
+.src-fold-body .src-head { margin: 0 0 6px; }
+.src-fold-body .src-kind { margin: 2px 0 10px; flex-wrap: wrap; }
+.src-fold { margin-bottom: 0; }
+.free-streams { margin-top: 12px; }
+.free-streams .section-label { margin: 0 0 8px; }
+/* Free to stream looks like the other results: one rounded card per find. */
+.free-row {
+  margin: 0 0 10px; padding: 14px 14px; border-radius: 18px;
+  background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  box-shadow: 0 6px 18px -14px rgba(60, 40, 15, 0.45);
+}
+.free-row .free-open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--text); padding: 0; }
+.free-row .free-open b { display: block; font-size: 16px; font-weight: 750; }
+.free-row .free-open small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); }
+.free-row .pill { flex: none; height: 40px; padding: 0 18px; border-radius: 12px; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+/* StoryShots summary beside Audio / Ebook. */
+.ss-chip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); background: none; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; }
+.ss-chip .ss-ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #4f6fe0; color: #fff; font-size: 12px; font-weight: 800; }
