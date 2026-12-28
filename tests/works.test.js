@@ -120,3 +120,10 @@ describe('"Title by Author" file names', () => {
     expect(sameW({ title: 'Stand by Me', author: 'Stephen King' }, { title: 'Stand', author: 'Stephen King' })).toBe(false);
   });
 });
+
+describe('podcast episodes', () => {
+  it('two episodes of one show sharing a main title are not one book (#23)', () => {
+    const show = 'Murder, Mystery & Makeup';
+    expect(sameWork({ title: 'MURDERED: Toni Tedder', author: show, source: 'pod' }, { title: 'MURDERED: Dorothy Tate', author: show, source: 'pod' })).toBe(false);
+  });
+});

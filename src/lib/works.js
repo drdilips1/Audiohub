@@ -31,6 +31,9 @@ const dashHead = (t) => {
  */
 export const sameWork = (a, b) => {
   if (!a || !b) return false;
+  // Podcast episodes are each their own: "MURDERED: Toni Tedder" and "MURDERED: Toby Tate" of one
+  // show shared the main title, so a new episode started at the last one's place (#23).
+  if (a.source === 'pod' || b.source === 'pod') return false;
   const t = titleKey(a);
   const u = titleKey(b);
   if (!t || !u) return false;
