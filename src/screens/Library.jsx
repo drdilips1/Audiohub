@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Grid, Empty, BookCover, toast, BookCard } from '../components/common.jsx';
+import { Grid, Empty, BookCover, toast, BookCard, openDirect } from '../components/common.jsx';
 import { Icon } from '../components/icons.jsx';
 import { library, progress, useStore, forgetBook, persisted, clearPodcastHistory, bookTags } from '../lib/store.js';
 import { allTags } from '../components/book-tags.jsx';
@@ -72,7 +72,7 @@ const VIEWS = [
 function Books({ items, mode, prog }) {
   if (mode === 'list') return <ListView items={items} prog={prog} />;
   if (mode === 'covers') return <CoverGrid items={items} />;
-  return <Grid items={items} />;
+  return <Grid items={items} direct />;
 }
 
 /** Small covers only, four or five to a row: more books on the screen at once. */
@@ -126,7 +126,7 @@ function CoverGrid({ items }) {
     <>
       <div class="cover-grid">
         {items.slice(0, count).map((b) => (
-          <button class="cover-tile" aria-label={titleOf(b)} {...longPress(() => b)} onClick={() => (b.kind === 'text' && !String(b.uid).startsWith('lbl') ? nav.push('reader', { book: b }) : nav.push('book', { book: b }))}>
+          <button class="cover-tile" aria-label={titleOf(b)} {...longPress(() => b)} onClick={() => (String(b.uid).startsWith('lbl') ? nav.push('book', { book: b }) : openDirect(b))}>
             <BookCover book={b} />
           </button>
         ))}
@@ -217,7 +217,7 @@ function Shelves({ items, by }) {
           </header>
           <div class="row-scroll">
             {books.slice(0, 40).map((b) => (
-              <BookCard key={b.uid} book={b} />
+              <BookCard key={b.uid} book={b} direct />
             ))}
           </div>
         </section>
@@ -650,7 +650,7 @@ function ListView({ items, prog }) {
         const p = prog?.[b.uid];
         const pct = p && !p.finished ? Math.round((p.percent || 0) * 100) : 0;
         return (
-          <button class="lib-row" {...longPress(() => b)} onClick={() => nav.push(b.kind === 'text' && /#ebook$/.test(b.uid) ? 'reader' : 'book', { book: b })}>
+          <button class="lib-row" {...longPress(() => b)} onClick={() => openDirect(b)}>
             <BookCover book={b} />
             <div>
               <b>{bare(b.title)}</b>

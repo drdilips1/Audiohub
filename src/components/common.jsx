@@ -160,7 +160,7 @@ export class Guard extends Component {
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : typeof v === 'object' ? String(v.name || v.title || '') : String(v));
 
 /** A book card that can't break its grid: bad data shows a plain placeholder. */
-function SafeCard({ book, wide, rec }) {
+function SafeCard({ book, wide, rec, direct }) {
   return (
     <Guard
       fallback={() => (
@@ -172,7 +172,7 @@ function SafeCard({ book, wide, rec }) {
         </div>
       )}
     >
-      <BookCard book={book} wide={wide} rec={rec} />
+      <BookCard book={book} wide={wide} rec={rec} direct={direct} />
     </Guard>
   );
 }
@@ -181,7 +181,18 @@ function SafeCard({ book, wide, rec }) {
 
 // Memoized, and it listens to its own book's progress only: saving the position of
 // the book that's playing (every few seconds) no longer re-renders every card.
-export const BookCard = memo(function BookCard({ book: raw, wide, rec = false }) {
+/** Library's tap (owner, 28 Dec): an ebook or comic opens in the reader, anything else plays. Details: long-press. */
+export function openDirect(book) {
+  // A catalogue entry (no file of yours yet — e.g. on the Found shelf): its page, where copies are found.
+  if (book.kind === 'discover' || /^(au|gr|hc|ol|ab|sp)$/.test(book.source || '')) return nav.push('book', { book });
+  if (book.kind === 'text' || book.comic) return nav.push('reader', { book });
+  nav.openOverlay('player');
+  Promise.all([import('../lib/player.js'), import('../sources/index.js')])
+    .then(([pl, src]) => pl.openAndPlay(book, src.getDetails))
+    .catch((e) => toast(e.message));
+}
+
+export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, direct = false }) {
   const localCover = useLocalCover(raw);
   const meta = useMeta(localCover ? { ...raw, cover: localCover } : raw);
   const merged = withMeta(localCover ? { ...raw, cover: localCover } : raw, meta);
@@ -206,7 +217,7 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false })
     // carried past its edges, the title, then author · year · stars. Nothing else under it.
     // A cover always opens its book page (owner, 28 Dec: an ebook opened the reader, an audiobook its page —
     // confusing); Read / Play are on that page and on Continue.
-    <button class={'book-card jcard' + (wide ? ' wide' : '')} {...hold} onClick={() => nav.push('book', { book })}>
+    <button class={'book-card jcard' + (wide ? ' wide' : '')} {...hold} onClick={() => (direct ? openDirect(book) : nav.push('book', { book }))}>
       <div class="book-card-cover">
         {book.cover ? <Frame src={cardCover(book.cover)} shape={2 / 3} /> : <Cover book={book} />}
         {book.rank > 0 && <span class="rank-badge">#{book.rank}</span>}
@@ -387,7 +398,7 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
 }
 
 /** Book grid that renders a screenful first and adds more as you scroll (big libraries open instantly). */
-export function Grid({ items, step = 36 }) {
+export function Grid({ items, step = 36, direct = false }) {
   const [count, setCount] = useState(step);
   const more = useRef(null);
   useEffect(() => {
@@ -401,7 +412,7 @@ export function Grid({ items, step = 36 }) {
     <>
       <div class="grid">
         {items.slice(0, count).map((b) => (
-          <SafeCard key={b.uid} book={b} />
+          <SafeCard key={b.uid} book={b} direct={direct} />
         ))}
       </div>
       {count < items.length && <div ref={more} class="grid-more" />}
