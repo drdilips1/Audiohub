@@ -83,6 +83,12 @@ export const realBook = (b) =>
   !SUMMARY.test(`${b.title} ${b.subtitle || ''}`) &&
   !(!b.narrator && (/\bpodcast/i.test(`${b.title} ${b.description || ''}`) || /\bwith [A-Z][\w.'-]+ [A-Z][\w.'-]+ ?\|/.test(b.title))) &&
   !(b.duration && b.duration < 3600);
+// Read by a computer voice (Amazon's "Virtual Voice"): kept out of top and taste lists.
+export const aiVoice = (b) => /virtual voice/i.test(String(b?.narrator || ''));
+/** Good enough for a "top" list (owner, 28 Dec: a 2.8★ book with 6 ratings sat in the top titles).
+ *  strict: 4.2★+ from 30+ ratings. Gentle (new books, moods): only drops ones rated poorly by 10+ people. */
+export const worthy = (b, { strict = true } = {}) =>
+  !aiVoice(b) && (strict ? (Number(b.rating) || 0) >= 4.2 && (Number(b.ratings) || 0) >= 30 : !((Number(b.ratings) || 0) >= 10 && (Number(b.rating) || 0) < 4));
 const products = (d, key = 'products') => {
   const m = mk();
   return (d?.[key] || []).filter((p) => p.title && !isPodcast(p) && !SUMMARY.test(`${p.title} ${p.subtitle || ''}`) && fits(p, m)).map((p) => fromAudible(p, m));
