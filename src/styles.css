@@ -14666,3 +14666,9 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
   -webkit-backdrop-filter: blur(8px) !important;
   backdrop-filter: blur(8px) !important;
 }
+
+/* Loading circles keep turning with Motion off (owner, 28 Dec: the "Looking…" circle turned once and
+   stood still, so the app looked frozen while it was still searching). They show work, not decoration. */
+html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
+  animation-iteration-count: infinite !important;
+}
