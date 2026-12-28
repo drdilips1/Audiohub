@@ -1114,14 +1114,15 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged, co
               const label = a ? (a.ready ? 'in account' : `${Math.round((a.progress || 0) * 100)}%`) : cachedOn(p) ? 'instant' : 'not cached';
               return (
                 <button class={readyOn(p) ? 'ok' : ''} disabled={!!busy || !!a} onClick={() => add(p)} aria-label={a ? `In your ${LABEL[p]} · ${label}` : `Add to ${LABEL[p]} (${label})`}>
-                  {busy === 'add:' + p ? <span class="spinner small" /> : <i />}
+                  {/* + where a tap adds it there (owner, 28 Dec); a dot where it's already there or plays now. */}
+                  {busy === 'add:' + p ? <span class="spinner small" /> : a || readyOn(p) ? <i /> : <b class="cp-plus">+</b>}
                   {SHORT[p]} {label}
                 </button>
               );
             })}
             {home && (
               <button class={sentHome || book?.source === 'abs' ? 'ok' : ''} disabled={!!busy} onClick={sendHome} aria-label="Send to your home server">
-                {busy === 'home' ? <span class="spinner small" /> : <i />}
+                {busy === 'home' ? <span class="spinner small" /> : sentHome || book?.source === 'abs' ? <i /> : <b class="cp-plus">+</b>}
                 Home {sentHome ? 'sent' : book?.source === 'abs' ? 'on server' : ''}
               </button>
             )}

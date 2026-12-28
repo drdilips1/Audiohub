@@ -13321,3 +13321,4 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 .cp-go .icon.tri { transform: translateX(1.5px); }
 /* The screen already leaves room for the status bar: the search box sits just under it (owner, 28 Dec: big gap). */
 :root .discover .search-box.d-search, :root .podcasts.pod2 .search-box.d-search { margin-top: 6px; }
+.cp-st .cp-plus { display: inline-grid; place-items: center; width: 14px; height: 14px; margin: 0 -1px 0 -2px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); font: 700 11px/1 var(--font); color: var(--text); }

@@ -17,10 +17,31 @@ const IMPL = { lv, fla, bab, gab, hab, aab, ...(parableHere() ? { par: parable }
 const NAMES = { lv: 'LibriVox', par: PARABLE, ...Object.fromEntries(Object.entries(SITES).map(([k, v]) => [k, v.name])) };
 const siteOf = (h) => (h.via === 'lv' ? 'lv' : h.source);
 const cache = new Map(); // query -> hits, for this session
+// What the list found, shared with the book page's Ready for you card (no second search).
+const found = new Map();
+const foundSubs = new Set();
+const keyOf = (title, author) => `${mainTitle(title)} ${surname(author || '')}`.trim();
+/** The free copies FreeStreams found for this book (null until it has looked). */
+export function useFreeHits(title, author) {
+  const q = keyOf(title || '', author);
+  const [h, setH] = useState(() => found.get(q) || cache.get(q) || null);
+  useEffect(() => {
+    const f = () => setH(found.get(q) || cache.get(q) || null);
+    foundSubs.add(f);
+    f();
+    return () => foundSubs.delete(f);
+  }, [q]);
+  return h;
+}
+/** The site a free copy is on, by name (LibriVox, Parable…). */
+export const freeSite = (h) => NAMES[siteOf(h)] || 'free';
 
 export function FreeStreams({ title, author, compact = false }) {
   const q = `${mainTitle(title)} ${surname(author || '')}`.trim();
   const [hits, setHits] = useState(() => cache.get(q) || null);
+  useEffect(() => {
+    if (q && hits) (found.set(q, hits), foundSubs.forEach((f) => f()));
+  }, [q, hits]);
   useEffect(() => {
     if (!q || cache.has(q)) return;
     let alive = true;

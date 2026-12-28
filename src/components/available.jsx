@@ -7,6 +7,7 @@ import { useStore, progress } from '../lib/store.js';
 import { lastOfWork, copyFor } from '../lib/lastplayed.js';
 import { nav } from '../lib/nav.js';
 import * as player from '../lib/player.js';
+import { useFreeHits, freeSite } from './free-streams.jsx';
 import { getDetails, findOwned, localSrc, absSrc } from '../sources/index.js';
 import * as qb from '../sources/qbit.js';
 import { downloads } from '../lib/downloads.js';
@@ -89,6 +90,7 @@ export function Available({ book, editions }) {
   const kept = useStore(savedEbooks);
   const bad = useStore(badEbooks);
   const quick = useQuickSources(book.uid);
+  const freeHits = useFreeHits(book.title, book.author);
   const [owned, setOwned] = useState(null);
   const [onAbs, setOnAbs] = useState(null);
   const [busy, setBusy] = useState('');
@@ -165,6 +167,10 @@ export function Available({ book, editions }) {
     const a = c.act;
     if (a.kind === 'read') return nav.push('reader', { book: a.book });
     if (a.kind === 'open') return nav.push('book', { book: a.book });
+    if (a.kind === 'free') {
+      toast('Getting its parts…');
+      return player.openAndPlay(a.h, getDetails).catch((e) => toast(e.message));
+    }
     setBusy(c.key);
     try {
       if (a.kind === 'quick') await quickPlay(a.r, a.via, book, (text) => toast(text));
@@ -205,7 +211,7 @@ export function Available({ book, editions }) {
   const lastUid = last && last.uid !== book.uid ? copyFor(chips.map((c) => c.act?.book?.uid), last.uid) : null;
   const copiesOn = useStore(copiesShown) === book.uid;
   const ordered = lastUid ? [...chips.filter((c) => c.act?.book?.uid === lastUid), ...chips.filter((c) => c.act?.book?.uid !== lastUid)] : chips;
-  const shown = copiesOn ? ordered.filter((c) => c.act.kind !== 'listen') : ordered;
+  let shown = copiesOn ? ordered.filter((c) => c.act.kind !== 'listen') : ordered;
   // Audiobook + ebook together: a way to listen and an ebook to read were both found — one tap
   // plays the audiobook and links the ebook to it, so Read along and Follow the audio just work.
   // The ebook is checked first (downloaded, then its title / author / details compared): the row
@@ -283,8 +289,12 @@ export function Available({ book, editions }) {
   // Otherwise the best ready copy: on this phone, then your server / cloud / addon, then one a service
   // plays at once, then one it fetches first. A switch picks another place; Read beside Play.
   const [choose, setChoose] = useState(false);
+  // Free copies (LibriVox, Parable…) the Free to stream list found play from here too (owner, 28 Dec:
+  // a book with only a free copy and ebooks had no Play).
+  const freeChips = book.kind === 'text' || book.source === 'pod' ? [] : (freeHits || []).slice(0, 2).map((h) => ({ key: 'free:' + (h.uid || h.link || h.title), icon: 'play', label: 'Play free', sub: freeSite(h), act: { kind: 'free', h } }));
+  if (freeChips.length) shown = [...shown, ...freeChips];
   const [place, setPlace] = useState('');
-  const rank = (c) => (lastUid && c.act?.book?.uid === lastUid ? 0 : c.act.kind === 'listen' ? (/on this phone|downloaded/.test(c.sub) ? 1 : 2) : c.act.kind === 'quick' ? 3 : c.act.kind === 'fetch' ? 4 : 9);
+  const rank = (c) => (lastUid && c.act?.book?.uid === lastUid ? 0 : c.act.kind === 'listen' ? (/on this phone|downloaded/.test(c.sub) ? 1 : 2) : c.act.kind === 'quick' ? 3 : c.act.kind === 'free' ? 3.5 : c.act.kind === 'fetch' ? 4 : 9);
   const placeName = (c) => (/on this phone|downloaded/.test(c.sub) ? 'On this phone' : placeOf(c) || c.sub.replace(/^instant · /, '').split(' · ')[0]);
   const hearable = shown.filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b));
   const places = [...new Set(hearable.filter((c) => rank(c) < 4).map(placeName))].slice(0, 3);
