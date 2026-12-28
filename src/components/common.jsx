@@ -156,7 +156,6 @@ export class Guard extends Component {
 }
 
 // Ebooks read in the app from TorBox / Real-Debrid / a direct link open straight in the reader.
-const isReaderEbook = (b) => b?.kind === 'text' && /#ebook$/.test(b?.uid || '');
 
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : typeof v === 'object' ? String(v.name || v.title || '') : String(v));
 
@@ -205,7 +204,9 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false })
   return (
     // Discover's tall tile everywhere (owner, 28 Dec: "Want like discover"): a 2:3 frame with the cover
     // carried past its edges, the title, then author · year · stars. Nothing else under it.
-    <button class={'book-card jcard' + (wide ? ' wide' : '')} {...hold} onClick={() => (isReaderEbook(book) ? nav.push('reader', { book }) : nav.push('book', { book }))}>
+    // A cover always opens its book page (owner, 28 Dec: an ebook opened the reader, an audiobook its page —
+    // confusing); Read / Play are on that page and on Continue.
+    <button class={'book-card jcard' + (wide ? ' wide' : '')} {...hold} onClick={() => nav.push('book', { book })}>
       <div class="book-card-cover">
         {book.cover ? <Frame src={cardCover(book.cover)} shape={2 / 3} /> : <Cover book={book} />}
         {book.rank > 0 && <span class="rank-badge">#{book.rank}</span>}

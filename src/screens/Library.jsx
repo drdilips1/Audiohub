@@ -331,7 +331,8 @@ export function Library() {
       return sub;
     };
     return {
-      progress: started.filter((p) => !p.finished).map((p) => p.book),
+      // Each book once (owner, 28 Dec: The Gene showed three times, one per copy): the copy used last.
+      progress: oneEach(started.filter((p) => !p.finished).map((p) => p.book)),
       // Finished in the app, then read elsewhere (your imported list, "Already read it").
       finished: [...started.filter((p) => p.finished).map((p) => p.book), ...readElsewhere()],
       later: Object.values(later || {}).filter((x) => ok(x?.book)).sort((a, b) => b.at - a.at).map((x) => x.book),

@@ -13,7 +13,6 @@ import { cardCover, hiResCover, fmtDuration } from '../lib/format.js';
 import { Icon } from './icons.jsx';
 
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : String(v.name || v.title || v));
-const isReaderEbook = (b) => b?.kind === 'text' && /#ebook$/.test(b?.uid || '');
 // Tidy a listing's description to plain text.
 const plain = (s) => str(s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -71,7 +70,7 @@ const Tile = memo(function Tile({ book: raw, wide }) {
   const ref = useRef(book);
   ref.current = book;
   const hold = useMemo(() => longPress(() => ref.current), []);
-  const open = () => (isReaderEbook(book) ? nav.push('reader', { book }) : nav.push('book', { book }));
+  const open = () => nav.push('book', { book });
   const title = str(book.title).replace(/^[\s\-–—_.,:;]+/, '');
   const secs = book.kind === 'text' ? 0 : Number(book.duration) || Number(meta?.runtime) || 0;
   const genre = str((book.genres || book.subjects || [])[0]);
@@ -181,7 +180,7 @@ const Poster = memo(function Poster({ book: raw, blurb = false }) {
   const ref = useRef(book);
   ref.current = book;
   const hold = useMemo(() => longPress(() => ref.current), []);
-  const open = () => (isReaderEbook(book) ? nav.push('reader', { book }) : nav.push('book', { book }));
+  const open = () => nav.push('book', { book });
   const about = blurb ? plain(book.description || meta?.description) : '';
   return (
     <button class="jsh-poster" {...hold} onClick={open}>
