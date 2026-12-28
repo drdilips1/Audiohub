@@ -1129,8 +1129,10 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged, co
           </span>
         )}
       </div>
+      {/* ▶ on every audio copy (owner, 28 Dec: "where is the play button?"): not ready → fetched to your
+          service first, then plays; the gold ring marks the ones that play at once. */}
       <button class={'cp-go' + (ready ? ' on' : '')} disabled={!!busy} onClick={() => (ebookTorrent ? readTorrent(playVia) : play(playVia))} aria-label={(ebookTorrent ? 'Read' : ready ? 'Play' : 'Fetch and play') + (playVia ? ` through ${LABEL[playVia]}` : '')}>
-        {busy === 'play' ? <span class="spinner small" /> : <Icon name={ebookTorrent ? 'book' : ready ? 'play' : 'download'} size={16} class={!ebookTorrent && ready ? 'tri' : ''} />}
+        {busy === 'play' ? <span class="spinner small" /> : <Icon name={ebookTorrent ? 'book' : 'play'} size={16} class={ebookTorrent ? '' : 'tri'} />}
       </button>
       <button class={'cp-more' + (extra ? ' on' : '')} onClick={() => setExtra(!extra)} aria-label="More options">
         <Icon name={extra ? 'close' : 'more'} size={16} />
