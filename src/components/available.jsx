@@ -203,16 +203,7 @@ export function Available({ book, editions }) {
   const copiesOn = useStore(copiesShown) === book.uid;
   const ordered = lastUid ? [...chips.filter((c) => c.act?.book?.uid === lastUid), ...chips.filter((c) => c.act?.book?.uid !== lastUid)] : chips;
   const shown = copiesOn ? ordered.filter((c) => c.act.kind !== 'listen') : ordered;
-  // "Looking…" for 20 s at most: a service that never answers mustn't keep it spinning (owner, 28 Dec).
-  const [gaveUp, setGaveUp] = useState(false);
-  const stillLooking = book.kind === 'discover' && (!editions || quick?.pending);
-  useEffect(() => {
-    setGaveUp(false);
-    if (!stillLooking) return;
-    const t = setTimeout(() => setGaveUp(true), 20000);
-    return () => clearTimeout(t);
-  }, [book.uid, stillLooking]);
-  const searching = stillLooking && !gaveUp;
+  const searching = book.kind === 'discover' && (!editions || quick?.pending);
   // Audiobook + ebook together: a way to listen and an ebook to read were both found — one tap
   // plays the audiobook and links the ebook to it, so Read along and Follow the audio just work.
   // The ebook is checked first (downloaded, then its title / author / details compared): the row
