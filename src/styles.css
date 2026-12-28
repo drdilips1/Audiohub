@@ -13384,14 +13384,14 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 /* Dipash's home measures (owner, 28 Dec: "see the home style in dipash … margins, size"): 22 px edges,
    44 px between sections, a hairline over each heading, gold kicker, serif 24 title; rows show three
    covers across, 14 px apart, corners 6. */
-:root .screen.home .row { position: relative; margin-top: 44px !important; padding-top: 0 !important; }
-:root .screen.home .row::before { content: ''; position: absolute; top: 0; left: 22px; right: 22px; border-top: 0.5px solid color-mix(in srgb, var(--text) 16%, transparent); display: block !important; }
-:root .screen.home .row .row-head { padding: 14px 22px 14px !important; margin: 0 !important; }
-:root .screen.home .row .row-head .jr-eye { font: 600 11px var(--font) !important; letter-spacing: 0.14em !important; text-transform: uppercase; color: #9a7a45 !important; margin: 0 !important; }
-:root[data-mode='dark'] .screen.home .row .row-head .jr-eye { color: #d9bf8c !important; }
-:root .screen.home .row .row-head h2 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-size: 24px !important; font-weight: 600 !important; line-height: 1.15 !important; margin-top: 6px !important; letter-spacing: 0 !important; }
-:root .screen.home .row .row-head h2 > .icon { display: none !important; }
-:root .screen.home .row .row-head > div > p { font-size: 14px !important; color: var(--muted) !important; margin-top: 4px !important; }
+:root :is(.screen.home, .d-rows) .row { position: relative; margin-top: 44px !important; padding-top: 0 !important; }
+:root :is(.screen.home, .d-rows) .row::before { content: ''; position: absolute; top: 0; left: 22px; right: 22px; border-top: 0.5px solid color-mix(in srgb, var(--text) 16%, transparent); display: block !important; }
+:root :is(.screen.home, .d-rows) .row .row-head { padding: 14px 22px 14px !important; margin: 0 !important; }
+:root :is(.screen.home, .d-rows) .row .row-head .jr-eye { font: 600 11px var(--font) !important; letter-spacing: 0.14em !important; text-transform: uppercase; color: #9a7a45 !important; margin: 0 !important; }
+:root[data-mode='dark'] :is(.screen.home, .d-rows) .row .row-head .jr-eye { color: #d9bf8c !important; }
+:root :is(.screen.home, .d-rows) .row .row-head h2 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-size: 24px !important; font-weight: 600 !important; line-height: 1.15 !important; margin-top: 6px !important; letter-spacing: 0 !important; }
+:root :is(.screen.home, .d-rows) .row .row-head h2 > .icon { display: none !important; }
+:root :is(.screen.home, .d-rows) .row .row-head > div > p { font-size: 14px !important; color: var(--muted) !important; margin-top: 4px !important; }
 :root .row-scroll:has(> .jcard) { gap: 14px !important; padding-left: 22px !important; padding-right: 22px !important; scroll-padding-left: 22px; }
 :root .row-scroll > .book-card.jcard { flex: 0 0 calc((min(100vw, 640px) - 72px) / 3) !important; width: calc((min(100vw, 640px) - 72px) / 3) !important; min-width: 0 !important; max-width: none !important; }
 :root .book-card.jcard .jg-frame, :root .book-card.jcard .book-card-cover > .cover { border-radius: 6px !important; }
@@ -13415,14 +13415,14 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 .jsh-line small { display: block; margin-top: 4px; font: 600 10px var(--font); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jsh-posters + .jsh-line { margin-top: 10px; }
 /* "New this season" as Dipash's "New this year". */
-:root .screen.home .look-list .jr-list { padding: 0 !important; }
-:root .screen.home .look-list .jr-line { align-items: flex-start !important; gap: 14px !important; padding: 10px 22px !important; border: 0 !important; margin: 0 !important; }
+:root :is(.screen.home, .d-rows) .look-list .jr-list { padding: 0 !important; }
+:root :is(.screen.home, .d-rows) .look-list .jr-line { align-items: flex-start !important; gap: 14px !important; padding: 10px 22px !important; border: 0 !important; margin: 0 !important; }
 .jr-fresh-cover { flex: none; width: 72px; }
 .jr-fresh-cover .jg-frame, .jr-fresh-cover .cover { aspect-ratio: 2 / 3; border-radius: 4px; }
-:root .screen.home .look-list .jr-line-text b { font: 600 20px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-:root .screen.home .look-list .jr-caps { display: block; margin-top: 4px; font: 600 10px var(--font) !important; letter-spacing: 0.16em !important; text-transform: uppercase; color: var(--muted) !important; }
+:root :is(.screen.home, .d-rows) .look-list .jr-line-text b { font: 600 20px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root :is(.screen.home, .d-rows) .look-list .jr-caps { display: block; margin-top: 4px; font: 600 10px var(--font) !important; letter-spacing: 0.16em !important; text-transform: uppercase; color: var(--muted) !important; }
 .jr-about { display: -webkit-box !important; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: 13px !important; line-height: 1.45; color: color-mix(in srgb, var(--text) 75%, transparent) !important; }
-:root .screen.home .look-list .jr-all { margin-left: 22px; }
+:root :is(.screen.home, .d-rows) .look-list .jr-all { margin-left: 22px; }
 /* The Read tile while its ebook downloads: a ring, then it opens. */
 .rfy-read .rfy-ring { display: block; margin: 0 auto 4px; }
 .rfy-ring.spin { animation: rfy-spin 1s linear infinite; }
@@ -13445,3 +13445,12 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 .rfy-read2 .rfy-ring { flex: none; }
 :root[data-mode='dark'] .rfy-listen { background: #efe6d6; color: #1f1b16; }
 :root[data-mode='dark'] .rfy-listen small { color: #6b6153; }
+
+/* Discover For you / Lists in Home's journal measures (owner, 28 Dec). */
+:root .d-rows .d-short { position: relative; margin-top: 44px; padding: 14px 22px 0; }
+:root .d-rows .d-short::before { content: ''; position: absolute; top: 0; left: 22px; right: 22px; border-top: 0.5px solid color-mix(in srgb, var(--text) 16%, transparent); }
+:root .d-rows .d-shorthead h3 { font: 600 24px/1.15 var(--jr-serif, 'Fraunces Variable', Georgia, serif); }
+:root .d-rows .d-short .row { margin: 10px -22px 0 !important; }
+:root .d-rows .d-short .row::before { display: none !important; }
+:root .d-rows .jr-sec .row-head > div { flex-direction: column !important; }
+:root .screen.discover .d-rows > .row.row:first-child { margin-top: 18px !important; }

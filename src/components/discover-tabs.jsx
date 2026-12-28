@@ -224,13 +224,13 @@ function ForYou() {
   const anchor = useMemo(() => anchorBooks(1)[0], []);
   return (
     <div class="d-rows">
-      <Row title="Picked for you" icon="sparkle" load={recommendedForYou} cacheKey="discPicked" onMore={() => nav.push('shelf', { title: 'Picked for your taste', subtitle: 'Best matches for you', load: recommendedForYou })} />
+      <Row title="Picked for you" eyebrow="Your taste" look="shelf" icon="sparkle" load={recommendedForYou} cacheKey="discPicked" onMore={() => nav.push('shelf', { title: 'Picked for your taste', subtitle: 'Best matches for you', load: recommendedForYou })} />
       {enjoyed && anchor && (
-        <Row title="Because you enjoyed" subtitle={mainTitle(anchor.title)} icon="star" load={enjoyed.load} cacheKey={'discEnjoyed:' + anchor.uid} onMore={() => nav.push('shelf', { title: enjoyed.title, subtitle: enjoyed.subtitle, load: enjoyed.load })} />
+        <Row title="Because you enjoyed" eyebrow="More like it" subtitle={mainTitle(anchor.title)} icon="star" load={enjoyed.load} cacheKey={'discEnjoyed:' + anchor.uid} onMore={() => nav.push('shelf', { title: enjoyed.title, subtitle: enjoyed.subtitle, load: enjoyed.load })} />
       )}
       <ShortListens />
       <ContinueSeries />
-      <Row title="Hidden gems you own" subtitle="On your server or this phone, never started" icon="gem" load={hiddenGems} cacheKey="discGems" onMore={() => nav.push('shelf', { title: 'Hidden gems you own', subtitle: 'Never started, best match first', load: hiddenGems })} />
+      <Row title="Hidden gems you own" eyebrow="Your shelves" subtitle="On your server or this phone, never started" icon="gem" load={hiddenGems} cacheKey="discGems" onMore={() => nav.push('shelf', { title: 'Hidden gems you own', subtitle: 'Never started, best match first', load: hiddenGems })} />
     </div>
   );
 }
@@ -324,9 +324,9 @@ function Genres() {
 function Lists() {
   return (
     <section class="d-rows">
-      <Row title="Trending this week" subtitle="Best sellers in your topics" icon="flame" cacheKey="discTrend" load={trending} deps={[]} onMore={() => nav.push('shelf', { title: 'Trending this week', subtitle: 'Best sellers in your topics', load: trending })} />
-      <Row title="Top audiobooks" subtitle="Apple Books charts" icon="chart" cacheKey="itTop" load={() => itunes.top()} deps={[]} onMore={() => nav.push('shelf', { title: 'Top audiobooks', subtitle: 'Apple Books charts', load: () => itunes.top() })} />
-      <Row title="New audiobooks" subtitle="Released this year" icon="sparkle" cacheKey="itNew" load={() => itunes.newest()} deps={[]} onMore={() => nav.push('shelf', { title: 'New audiobooks', subtitle: 'Released this year', load: () => itunes.newest() })} />
+      <Row title="Trending this week" eyebrow="This week" look="shelf" subtitle="Best sellers in your topics" icon="flame" cacheKey="discTrend" load={trending} deps={[]} onMore={() => nav.push('shelf', { title: 'Trending this week', subtitle: 'Best sellers in your topics', load: trending })} />
+      <Row title="Top audiobooks" eyebrow="The chart" look="numbered" subtitle="Apple Books charts" icon="chart" cacheKey="itTop" load={() => itunes.top()} deps={[]} onMore={() => nav.push('shelf', { title: 'Top audiobooks', subtitle: 'Apple Books charts', load: () => itunes.top() })} />
+      <Row title="New audiobooks" eyebrow="Just out" look="list" subtitle="Released this year" icon="sparkle" cacheKey="itNew" load={() => itunes.newest()} deps={[]} onMore={() => nav.push('shelf', { title: 'New audiobooks', subtitle: 'Released this year', load: () => itunes.newest() })} />
     </section>
   );
 }
