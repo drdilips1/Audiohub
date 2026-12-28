@@ -9,8 +9,6 @@ import { downloads } from './downloads.js';
 const IOS = Capacitor.getPlatform() === 'ios';
 const Native = registerPlugin(IOS ? 'InkwellUnpack' : 'InkwellDownloads');
 export const canUnpack = () => (IOS ? Capacitor.isPluginAvailable('InkwellUnpack') : Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('InkwellDownloads'));
-const ARCHIVE = /\.(zip|rar|7z|r\d\d)$|\.part\d+\.rar$/i;
-export const isArchive = (name) => ARCHIVE.test(String(name || ''));
 
 // topic key -> { phase, pct, text, error }
 export const unpacking = persisted('unpacking', {}, { delay: 500 });

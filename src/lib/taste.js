@@ -13,7 +13,6 @@ export const notInterested = persisted('notInterested', {}); // rateKey -> { tit
 export function markNotInterested(b) {
   notInterested.set((all) => ({ ...all, [rateKey(b)]: { title: mainTitle(b.title), author: b.author || '', genres: (b.genres || []).slice(0, 6), at: Date.now() } }));
 }
-export const isNotInterested = (b, all = notInterested.get()) => !!all[rateKey(b)];
 // Books you've already read or heard elsewhere: never recommended, but they don't count against
 // what's like them (unlike Not interested).
 export const alreadyRead = persisted('alreadyRead', {}); // rateKey -> { title, author, at }
@@ -22,19 +21,11 @@ export function markAlreadyRead(b) {
 }
 export const isHiddenRec = (b, hidden = notInterested.get(), read = alreadyRead.get()) => !!(hidden[rateKey(b)] || read[rateKey(b)]);
 
-export const VERDICTS = [
-  ['love', '❤️', 'Loved it'],
-  ['like', '👍', 'Liked it'],
-  ['ok', '😐', "It's OK"],
-  ['dislike', '👎', 'Not for me'],
-  ['dnf', '🚫', "Didn't finish"],
-];
 export const PARTS = [
   ['great', 'Great'],
   ['ok', 'OK'],
   ['weak', 'Weak'],
 ];
-export const REASONS = ['Narration', 'Too slow', 'Too long', 'Story', 'Writing', 'Characters', 'Too dark', 'Not my genre'];
 
 const lastName = (a) => words(String(a || '').split(/,|&|\band\b/)[0]).slice(-1)[0] || '';
 const names = (s) =>
@@ -62,7 +53,6 @@ export function rateBook(book, patch) {
     return { ...all, [k]: next };
   });
 }
-export const clearRating = (book) => myRatings.set((all) => ({ ...all, [rateKey(book)]: { verdict: '', updatedAt: Date.now() } }));
 
 // ---- taste profile ------------------------------------------------------------
 const VERDICT_W = { love: 2, like: 1, ok: 0, dislike: -1.5, dnf: -2 };

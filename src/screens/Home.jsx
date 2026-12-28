@@ -781,23 +781,6 @@ function WaitingRow() {
   );
 }
 
-export function GenreChips() {
-  return (
-    <div class="genre-scroll">
-      {enabled('hi') && (
-        <button class="genre-chip hindi-chip" lang="hi" style={{ '--h': HINDI_ALL.hue }} onClick={() => nav.push('browse', { genre: HINDI_ALL })}>
-          हिंदी
-        </button>
-      )}
-      {GENRES.map((g) => (
-        <button class="genre-chip" style={{ '--h': g.hue }} onClick={() => nav.push('browse', { genre: g })}>
-          {g.name}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** One tap: a random theme (light or dark, palette and accent). Long-press: back to the previous one. */
 function ThemeDice() {
   const timer = useRef(0);

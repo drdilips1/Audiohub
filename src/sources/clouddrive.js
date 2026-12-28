@@ -80,7 +80,6 @@ export async function connectWebdav({ url, user, pass, name }) {
   drives.set((d) => ({ ...d, webdavs: [...(d.webdavs || []), { id, name: label, url: u, user, pass, folders: [], books: [], scannedAt: 0 }] }));
   return id;
 }
-export const renameWebdav = (id, name) => drives.set((d) => ({ ...d, webdavs: d.webdavs.map((w) => (w.id === id ? { ...w, name: String(name).trim().slice(0, 40) || w.name } : w)) }));
 async function walkDav(root, auth) {
   const files = [];
   const name = (u) => decodeURIComponent(new URL(u).pathname.replace(/\/+$/, '').split('/').pop() || '');

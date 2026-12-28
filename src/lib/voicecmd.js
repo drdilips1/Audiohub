@@ -602,9 +602,6 @@ function quick(said) {
 
 const PLAYVERB = /^\s*(please\s+)?(play|replay|go to|jump to|take me to|skip to|start (from|at)|listen to|put on|chalao|sunao|lagao)\b/i;
 
-/** Sounds like a command for the player or a book/scene to play (not a question)? */
-export const isCommand = (said) => !!quick(said) || /^(play|go to|jump to|take me to|skip to|start (from|at)|open|resume|continue|chalao|sunao)\b/i.test(String(said || '').trim());
-
 const CONTROLS = new Set(['pause', 'resume', 'rewind', 'forward', 'next_chapter', 'previous_chapter', 'go_chapter', 'restart_chapter', 'speed', 'sleep', 'bookmark', 'remember', 'where']);
 const mmss = (s) => (s >= 60 ? `${Math.round((s / 60) * 10) / 10} min` : `${Math.round(s)} s`);
 

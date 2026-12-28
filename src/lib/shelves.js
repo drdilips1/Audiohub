@@ -13,10 +13,6 @@ import { GENRES } from '../screens/genres.js';
 
 // Books you asked for more like (press and hold → More like this): newest first.
 export const moreLike = persisted('moreLike', []); // [{ key, title, author, uid, at }]
-export function addMoreLike(b) {
-  const key = rateKey(b);
-  moreLike.set((l) => [{ key, title: mainTitle(b.title), author: b.author || '', uid: b.uid || '', at: Date.now() }, ...l.filter((x) => x.key !== key)].slice(0, 6));
-}
 
 // Everything you have or have heard — your ratings and listening, your server's whole library,
 // the books on this phone — so a shelf never offers one of them as "new". (Kept 10 minutes.)

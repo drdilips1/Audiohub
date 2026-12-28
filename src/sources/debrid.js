@@ -320,25 +320,6 @@ const rdHeaders = () => ({ Authorization: `Bearer ${rdKey()}` });
 export const rdSent = persisted('rdSent', []); // [{ id, title, author, links, files: [{ name, size }], at }]
 const SENT_AUDIO = /\.(mp3|m4b|m4a|aac|ogg|opus|flac|wav)$/i;
 
-/** Send host links to Real-Debrid as one book in Your Real-Debrid. Returns { files, playable }. */
-export async function sendToRd(links, { title = '', author = '' } = {}) {
-  const files = [];
-  const ok = [];
-  let err = '';
-  for (const l of links) {
-    try {
-      const f = await unrestrict(l);
-      files.push({ name: f.name, size: f.size, link: l });
-      ok.push(l);
-    } catch (e) {
-      err = e.message;
-    }
-  }
-  if (!files.length) throw new Error(err || 'Real-Debrid could not open these links');
-  const id = Date.now().toString(36);
-  rdSent.set((all) => [{ id, title: title || files[0].name, author, links: ok, files, at: Date.now() }, ...all.filter((x) => x.title !== title)].slice(0, 100));
-  return { files, uid: `rd:l:${id}`, playable: files.filter((f) => SENT_AUDIO.test(f.name) || EBOOK.test(f.name)).length, audio: files.filter((f) => SENT_AUDIO.test(f.name)).length };
-}
 export const forgetSent = (id) => rdSent.set((all) => all.filter((x) => x.id !== id));
 
 function sentBooks() {

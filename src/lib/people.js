@@ -153,7 +153,6 @@ export function oftenWith(name, books) {
     .map(([x]) => x);
 }
 
-export const isFollowing = (name) => !!following.get()[personKey(name)];
 export function toggleFollow(name, role) {
   const k = personKey(name);
   following.set((all) => {
