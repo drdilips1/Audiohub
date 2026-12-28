@@ -505,7 +505,7 @@ export function Book({ book: initial, surprise: fromDice }) {
           <button class="src-fold-head" aria-expanded={srcOpen} onClick={() => setSrcOpen(!srcOpen)}>
             <span>
               <b>All copies</b>
-              <small>{!srcCount ? "Looking in your services and addons…" : srcCount === "nothing found" ? "Nothing found in your services and addons" : `${srcCount}${srcOpen ? " · best first" : " · tap to see them"}`}</small>
+              <small>{!srcCount ? "" : srcCount === "nothing found" ? "Nothing found in your services and addons" : `${srcCount}${srcOpen ? " · best first" : " · tap to see them"}`}</small>
             </span>
             <i aria-hidden="true">{srcOpen ? "▴" : "▾"}</i>
           </button>

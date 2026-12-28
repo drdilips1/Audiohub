@@ -206,7 +206,6 @@ export function Available({ book, editions }) {
   const copiesOn = useStore(copiesShown) === book.uid;
   const ordered = lastUid ? [...chips.filter((c) => c.act?.book?.uid === lastUid), ...chips.filter((c) => c.act?.book?.uid !== lastUid)] : chips;
   const shown = copiesOn ? ordered.filter((c) => c.act.kind !== 'listen') : ordered;
-  const searching = book.kind === 'discover' && (!editions || editions.pending || quick?.pending); // copies found so far show beside it
   // Audiobook + ebook together: a way to listen and an ebook to read were both found — one tap
   // plays the audiobook and links the ebook to it, so Read along and Follow the audio just work.
   // The ebook is checked first (downloaded, then its title / author / details compared): the row
@@ -295,7 +294,8 @@ export function Available({ book, editions }) {
   const others = best ? shown.filter((c) => c !== best && c !== readTile) : shown;
   const moreReady = others.filter((c) => rank(c) < 4);
   const restPills = others.filter((c) => rank(c) >= 4);
-  if (!shown.length && !searching) return null;
+  // Still looking and nothing found yet: nothing shown — it searches in the background (owner, 28 Dec).
+  if (!shown.length) return null;
   return (
     <div class="available">
       {bundle && !best && (
@@ -374,7 +374,7 @@ export function Available({ book, editions }) {
         </div>
       )}
       {!best && <span class="available-label">Available</span>}
-      <div class="available-row" hidden={!!best && !searching}>
+      <div class="available-row" hidden={!!best}>
         {(best ? [] : shown).map((c) => (
           <button class={'avail-chip ' + c.act.kind + (c.act.kind === 'listen' || c.act.kind === 'quick' ? ' ready' : '') + (lastUid && c.act?.book?.uid === lastUid ? ' last' : '')} disabled={!!busy} onClick={() => run(c)}>
             {lastUid && c.act?.book?.uid === lastUid && <span class="avail-last">Last played</span>}
@@ -389,15 +389,6 @@ export function Available({ book, editions }) {
             </span>
           </button>
         ))}
-        {searching && (
-          <span class="avail-chip looking">
-            <span class="spinner small" />
-            <span>
-              <b>Looking…</b>
-              <small>your services & sources</small>
-            </span>
-          </span>
-        )}
       </div>
     </div>
   );
