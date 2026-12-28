@@ -83,7 +83,6 @@ export function JrSlide({ book: raw, active, tag }) {
               <Icon name={later ? 'check' : 'plus'} size={15} /> {later ? 'In Read later' : 'Read later'}
             </button>
           </div>
-          <p class="jr-more">About this book →</p>
         </div>
       )}
     </div>

@@ -12969,7 +12969,6 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 .jr-btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .jr-btn { display: inline-flex; align-items: center; gap: 7px; padding: 13px 17px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
 .jr-btn.primary { background: #e3d3b4; color: #17151f; }
-.jr-more { margin: 16px 0 0; font-size: 14.5px; font-weight: 500; color: rgba(255, 255, 255, 0.9); }
 :root .jr-hero .feature-dots { position: static; display: flex; justify-content: flex-start; gap: 6px; padding: 20px 22px 26px; transform: none; }
 :root .jr-hero .feature-dots button { width: 6px; height: 6px; padding: 0; border-radius: 3px; background: rgba(255, 255, 255, 0.3); opacity: 1; }
 :root .jr-hero .feature-dots button.on { width: 22px; background: #e3d3b4; }
@@ -13054,3 +13053,12 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
     transparent 62%, var(--w) 100%);
 }
 :root .jr-hero .jr-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: clamp(26px, 8vw, 34px); }
+/* Banner round 4 (owner, 28 Dec): the long soft fade into the page again (no hard edge), and a
+   compact banner so "Where you left off" and its cards fit on the first screen. */
+:root .screen.home .feature.jr-hero { background: linear-gradient(180deg, var(--w) 0%, var(--w) 62%, var(--bg) 100%); }
+:root .jr-hero .jr-art { height: calc(min(100vw, 27vh) + var(--safe-top) + 54px); }
+:root .jr-hero .jr-title { margin: 6px 0 8px; }
+:root .jr-hero .jr-blurb { margin: 8px 0 14px; }
+:root .jr-hero .feature-dots { padding: 14px 22px 16px; }
+:root .home .jr-hero + .jr-sec .row-head { padding-top: 4px; }
+:root .jr-hero .jr-btn:not(.primary) { background: color-mix(in srgb, var(--w) 82%, transparent); border: 1px solid rgba(255, 255, 255, 0.22); }
