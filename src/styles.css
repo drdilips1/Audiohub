@@ -13072,3 +13072,4 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 :root .jr-hero .jr-art::after {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0, transparent calc(var(--safe-top) + 60px), transparent 62%, var(--w) 100%);
 }
+:root .jr-hero .jr-art { height: calc(min(100vw, 32vh) + var(--safe-top) + 54px); }
