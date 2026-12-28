@@ -13353,3 +13353,10 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 :root .library .lh-row .book-card { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
 :root .library .lh-row .book-card-cover .cover { border-radius: 12px; }
 :root .library .lh-row .row-scroll { gap: 14px; padding-left: 16px; padding-right: 16px; }
+/* Book page: room at the bottom for the tab bar — and the player strip when it shows (owner, 28 Dec:
+   "Listeners also enjoyed" was hidden behind it). */
+:root .screen.book .footer-space { height: calc(var(--tabbar-h) + var(--safe-bottom) + 24px) !important; }
+:root .has-player .screen.book .footer-space { height: calc(var(--tabbar-h) + var(--mini-h) + var(--safe-bottom) + 32px) !important; }
+/* Ready card in dark mode: the inside of Play is solid, so only the edge glints (a wedge showed through). */
+.rfy-play::after { background: linear-gradient(var(--surface), var(--surface)), var(--bg); }
+:root .rfy-play { background: linear-gradient(var(--surface), var(--surface)), var(--bg); }
