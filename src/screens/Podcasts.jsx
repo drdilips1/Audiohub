@@ -3,6 +3,7 @@ import { FeedGone, feedGone } from '../components/feed-gone.jsx';
 import { Icon } from '../components/icons.jsx';
 import { toast, Empty, TopBar, AskButton } from '../components/common.jsx';
 import { longPress } from '../components/book-actions.jsx';
+import { JGallery, Frame } from '../components/journal-gallery.jsx';
 import { useBackClose } from '../lib/nav.js';
 import { getDetails } from '../sources/index.js';
 import { useStore, progress, useStoreKey, useSelect, persisted } from '../lib/store.js';
@@ -474,15 +475,13 @@ export function Podcasts() {
     if (tab !== 'discover' || (charts && !charts.error)) return;
     loadCharts();
   }, [tab]);
-  const Head = ({ icon, title, onMore, more = 'See all' }) => (
-    <div class="d-head">
-      <span class="d-ico">
-        <Icon name={icon} size={20} />
-      </span>
-      <h3>{title}</h3>
+  // The journal heading (owner, 28 Dec — like Discover): a serif title, See all → beside it.
+  const Head = ({ title, onMore, more = 'See all' }) => (
+    <div class="jd-sec pod-jh">
+      <h2>{title}</h2>
       {onMore && (
-        <button class="d-more" onClick={onMore}>
-          {more} <Icon name="arrow" size={15} />
+        <button class="link-btn" onClick={onMore}>
+          {more} →
         </button>
       )}
     </div>
@@ -528,9 +527,6 @@ export function Podcasts() {
 
   return (
     <div class="screen podcasts pod2">
-      <header class="pod-head">
-        <h1 class="screen-title">Podcasts</h1>
-      </header>
       {/* One search box, always there, with Ask inside — like Discover (the 🔍, chat and ↻ buttons
           went; pull down to refresh). */}
       <div class="search-box d-search">
@@ -552,18 +548,28 @@ export function Podcasts() {
       {searching && !results && <p class="muted pad">Searching…</p>}
       {results ? (
         <section class="d-sec">
-          <Head icon="search" title="Results" />
+          <Head title="Results" />
           <ShowGrid shows={results} />
           {!results.length && <p class="muted">{results.error || 'No podcasts found.'}</p>}
         </section>
       ) : (
         <>
-          <div class="d-tabs pod-tabs">
+          {/* One row of pills, like Discover (owner, 28 Dec). */}
+          <div class="jd-pills pod-pills">
             {PTABS.map(([k, l]) => (
-              <button class={tab === k ? 'on' : ''} onClick={() => podTab.set(k)}>
+              <button class={'jd-tab' + (tab === k ? ' on' : '')} onClick={() => podTab.set(k)}>
                 {l}
               </button>
             ))}
+            {tab === 'discover' && (latest || []).length > 0 && (
+              <label class="jd-pill">
+                <select value={shortLen} aria-label="Episode length" onChange={(e) => setShortLen(e.currentTarget.value)}>
+                  <option value="20">Under 20 min</option>
+                  <option value="45">20–45 min</option>
+                  <option value="long">45 min+</option>
+                </select>
+              </label>
+            )}
           </div>
 
           {tab === 'listen' && (
@@ -577,7 +583,7 @@ export function Podcasts() {
               )}
               {p.subs.length > 0 && (
                 <section class="d-sec">
-                  <Head icon="podcast" title="Your shows" onMore={() => podTab.set('shows')} />
+                  <Head title="Your shows" onMore={() => podTab.set('shows')} />
                   <div class="pod-strip">
                     {p.subs.map((sh) => (
                       <StripShow key={sh.feedUrl} sh={sh} n={newBy[sh.feedUrl]} />
@@ -587,7 +593,7 @@ export function Podcasts() {
               )}
               {p.queue.length > 0 && (
                 <section class="d-sec">
-                  <Head icon="list" title="Up next" more={allQ ? 'Less' : 'See all'} onMore={p.queue.length > 3 ? () => setAllQ(!allQ) : null} />
+                  <Head title="Up next" more={allQ ? 'Less' : 'See all'} onMore={p.queue.length > 3 ? () => setAllQ(!allQ) : null} />
                   <p class="d-note">
                     {p.queue.length} episode{p.queue.length === 1 ? '' : 's'}
                     {queueSecs ? ` · ${fmtDuration(queueSecs)}` : ''}
@@ -601,7 +607,7 @@ export function Podcasts() {
               )}
               {p.subs.length > 0 ? (
                 <section class="d-sec">
-                  <Head icon="sparkle" title="New episodes" />
+                  <Head title="New episodes" />
                   <FilterSort value={epFilter} onChange={setEpFilter} oldest={listOpts.old} onOrder={(old) => podListOpts.set((o) => ({ ...o, old }))} base="Unplayed" />
                   {latest === null ? (
                     <p class="muted">
@@ -640,7 +646,7 @@ export function Podcasts() {
           {tab === 'shows' && (
             <>
               <section class="d-sec">
-                <Head icon="podcast" title={`Your shows${p.subs.length ? ` · ${p.subs.length}` : ''}`} />
+                <Head title={`Your shows${p.subs.length ? ` · ${p.subs.length}` : ''}`} />
                 {p.subs.length ? <ShowGrid shows={p.subs} small /> : <p class="muted">No shows yet — search for one, or import from another app below.</p>}
               </section>
               {opml}
@@ -651,47 +657,33 @@ export function Podcasts() {
             <>
               {picks.length > 0 && (
                 <section class="d-sec">
-                  <Head icon="star" title="Recommended episodes" />
-                  <div class="pod-recs">
-                    {picks.slice(0, 10).map((ep) => (
-                      <button class="d-card pod-rec" onClick={() => playEpisode(ep, ep.podcast)}>
-                        {ep.image || ep.podcast?.cover ? <Thumb class="pod-rec-art" src={ep.image || ep.podcast?.cover} size={400} /> : <div class="pod-rec-art ep-art-ph">♪</div>}
-                        <div class="pod-rec-m">
-                          <b>{ep.title}</b>
-                          <small>
-                            {ep.podcast?.title || ep.show}
-                            {ep.duration ? ` · ${fmtDuration(ep.duration)}` : ''}
-                          </small>
-                          {ep.why && <em>{ep.why}</em>}
-                        </div>
+                  <Head title="Recommended episodes" />
+                  <JGallery
+                    items={picks.slice(0, 12)}
+                    keyOf={(ep) => ep.guid || ep.url || ep.title}
+                    tile={(ep, wide) => (
+                      <button class={wide ? 'jg-wide' : 'jg-tall sq'} onClick={() => playEpisode(ep, ep.podcast)}>
+                        <Frame src={pod.thumbUrl(ep.image || ep.podcast?.cover || '', wide ? 640 : 320)} shape={wide ? 16 / 9 : 1} />
+                        {wide && <span class="jg-caps">{[ep.podcast?.title || ep.show, ep.duration && fmtDuration(ep.duration)].filter(Boolean).join(' · ')}</span>}
+                        <span class={wide ? 'jg-title' : 'jg-name'}>{ep.title}</span>
+                        {wide ? <span class="jg-blurb">{ep.why || ''}</span> : <span class="jg-sub">{[ep.podcast?.title || ep.show, ep.duration && fmtDuration(ep.duration)].filter(Boolean).join(' · ')}</span>}
                       </button>
-                    ))}
-                  </div>
+                    )}
+                  />
                 </section>
               )}
               {(latest || []).length > 0 && (
                 <section class="d-sec">
-                  <Head icon="clock" title="Short listens" />
-                  <div class="d-eq pod-eq3">
-                    {[
-                      ['20', 'Under 20 min'],
-                      ['45', '20–45 min'],
-                      ['long', '45 min+'],
-                    ].map(([k, l]) => (
-                      <button class={shortLen === k ? 'on' : ''} onClick={() => setShortLen(k)}>
-                        {l}
-                      </button>
-                    ))}
-                  </div>
+                  <Head title={shortLen === '20' ? 'Short listens' : shortLen === '45' ? 'A commute’s worth' : 'Long listens'} />
                   {shortEps.length ? shortEps.map((ep) => <EpisodeRow ep={ep} podcast={ep.podcast} showShow />) : <p class="muted">Nothing new that length in your shows.</p>}
                 </section>
               )}
               <section class="d-sec">
-                <Head icon="grid" title="Top podcasts" />
+                <Head title="Top podcasts" />
                 {charts === null ? (
                   <p class="muted">Loading…</p>
                 ) : charts.length ? (
-                  <ShowGrid shows={charts} />
+                  <ShowGallery shows={charts} />
                 ) : (
                   <p class="muted">
                     {charts.error || 'No top podcasts right now.'}{' '}
@@ -714,6 +706,24 @@ export function Thumb({ src, size = 200, class: cls = '' }) {
   const [broken, setBroken] = useState(false);
   const small = pod.thumbUrl(src, size);
   return <img class={cls} src={broken ? src : small} alt="" loading="lazy" decoding="async" onError={() => small !== src && !broken && setBroken(true)} />;
+}
+
+/** Shows as the journal gallery: one wide, then two, then three (square covers). */
+export function ShowGallery({ shows }) {
+  return (
+    <JGallery
+      items={shows}
+      keyOf={(s) => s.feedUrl || s.id || s.title}
+      tile={(s, wide) => (
+        <button class={wide ? 'jg-wide' : 'jg-tall sq'} onClick={() => nav.push('podcast', { show: s })}>
+          <Frame src={s.cover ? pod.thumbUrl(s.cover, wide ? 640 : 320) : ''} shape={wide ? 16 / 9 : 1} />
+          {wide && <span class="jg-caps">{[s.genre, s.author].filter(Boolean).join(' · ') || 'Podcast'}</span>}
+          <span class={wide ? 'jg-title' : 'jg-name'}>{s.title}</span>
+          {wide ? <span class="jg-blurb">{String(s.description || '').replace(/<[^>]+>/g, ' ')}</span> : <span class="jg-sub">{s.author}</span>}
+        </button>
+      )}
+    />
+  );
 }
 
 export function ShowGrid({ shows, small }) {

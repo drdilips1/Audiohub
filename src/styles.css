@@ -13299,3 +13299,21 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 .rfy-pills { display: flex; gap: 8px; padding: 4px 16px 12px; overflow-x: auto; scrollbar-width: none; }
 .rfy-pills button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 999px; background: none; font: 600 12.5px var(--font); color: color-mix(in srgb, var(--text) 80%, transparent); }
 .rfy > :last-child:is(.rfy-main, .rfy-alt) { margin-bottom: 12px; }
+/* Podcasts in the journal look (owner, 28 Dec — like Discover): search at the top, one row of pills,
+   serif headings, the gallery (1 wide, 2, 3) with square covers in the small tiles. */
+:root .podcasts.pod2 .search-box.d-search { margin: calc(var(--safe-top) + 18px) 16px 18px; height: 54px; border-radius: 27px; border: 0; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.18); }
+.jd-tab { flex: none; height: 42px; padding: 0 18px; border-radius: 21px; border: 0; background: color-mix(in srgb, var(--text) 8%, var(--bg)); color: var(--text); font: 600 14px var(--font); }
+.jd-tab.on { background: var(--text); color: var(--bg); }
+.pod-pills .jd-pill:first-child { background: color-mix(in srgb, var(--text) 8%, var(--bg)); }
+.pod-pills .jd-pill:first-child select, .pod-pills .jd-pill:first-child::after { color: var(--text); }
+.jg-tall.sq .jg-frame { aspect-ratio: 1 / 1; }
+.jg > div > button, .jg-row > div > button { width: 100%; }
+.jg-row > div { min-width: 0; }
+.pod2 .jd-sec.pod-jh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 22px 16px 10px; }
+.pod2 .jd-sec.pod-jh .link-btn { flex: none; font: 700 13px var(--font); }
+:root .pod2 .d-sec { padding-left: 0; padding-right: 0; }
+:root .pod2 .d-sec > :not(.jg):not(.jd-sec):not(.pod-strip) { margin-left: 16px; margin-right: 16px; }
+:root .pod2 .pod-strip { padding-left: 16px; padding-right: 16px; }
+:root .pod2 .jd-sec h2 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-size: 25px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root .pod2 .d-sec > :is(.btn, .d-card, .pod-list) { width: auto; max-width: calc(100% - 32px); box-sizing: border-box; }
+:root .pod2 .d-sec > .btn.ghost-wide { display: flex; width: calc(100% - 32px); }

@@ -18,7 +18,7 @@ const isReaderEbook = (b) => b?.kind === 'text' && /#ebook$/.test(b?.uid || '');
 const plain = (s) => str(s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** One picture in a frame of the given shape (width / height), the whole cover always shown. */
-function Frame({ src, shape }) {
+export function Frame({ src, shape }) {
   const [r, setR] = useState(0); // the cover's own width / height, once loaded
   useEffect(() => setR(0), [src]);
   if (!src) return <div class="jg-frame" />;
@@ -130,6 +130,35 @@ export function JournalGallery({ items, step = 24 }) {
           <div class={'jg-row n' + (g.books.length === 1 ? 2 : g.books.length)} key={g.books[0].uid}>
             {g.books.map((b) => (
               <Tile key={b.uid} book={b} />
+            ))}
+          </div>
+        ),
+      )}
+      {count < items.length && <div ref={more} class="grid-more" />}
+    </div>
+  );
+}
+
+/** The same rhythm for anything (podcast shows, episodes): `tile(item, wide)` draws one. */
+export function JGallery({ items, keyOf, tile, step = 24 }) {
+  const [count, setCount] = useState(step);
+  const more = useRef(null);
+  useEffect(() => {
+    const el = more.current;
+    if (!el || count >= items.length) return;
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setCount((c) => c + step), { rootMargin: '600px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [count, items.length]);
+  return (
+    <div class="jg">
+      {rounds(items.slice(0, count)).map((g) =>
+        g.wide ? (
+          <div key={keyOf(g.books[0])}>{tile(g.books[0], true)}</div>
+        ) : (
+          <div class={'jg-row n' + (g.books.length === 1 ? 2 : g.books.length)} key={keyOf(g.books[0])}>
+            {g.books.map((x) => (
+              <div key={keyOf(x)}>{tile(x, false)}</div>
             ))}
           </div>
         ),
