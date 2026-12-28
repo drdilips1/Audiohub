@@ -190,7 +190,7 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
   const savePage = (n, total) =>
     progress.set((all) => ({
       ...all,
-      [book.uid]: { ...(all[book.uid] || {}), hidden: false, kind: 'text', pdfPage: n, percent: n / total, finished: n >= total, updatedAt: Date.now(), book: summarize(book) },
+      [book.uid]: { ...(all[book.uid] || {}), hidden: false, kind: 'text', pdfPage: n, percent: n / total, finished: n >= total || n / total >= (Number(settings.get().finishAt) || 1), updatedAt: Date.now(), book: summarize(book) },
     }));
 
   // Readable paragraphs, worked out once per book (long ebooks have thousands).
@@ -681,9 +681,9 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
             kind: 'text',
             percent: p,
             anchor: topBlock() >= 0 ? topBlock() : all[book.uid]?.anchor ?? 0,
-            finished: p > 0.985,
+            finished: p > (Number(settings.get().finishAt) || 0.985),
             startedAt: all[book.uid]?.startedAt || Date.now(),
-            finishedAt: p > 0.985 ? all[book.uid]?.finishedAt || Date.now() : undefined,
+            finishedAt: p > (Number(settings.get().finishAt) || 0.985) ? all[book.uid]?.finishedAt || Date.now() : undefined,
             updatedAt: Date.now(),
             book: summarize(book),
           },
@@ -874,6 +874,48 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
     el.scrollBy({ top: dir * (el.clientHeight - 60), behavior: 'smooth' });
   };
 
+  // Hands-free (Cinder Pro's auto-scroll / auto page-turn): Scroll moves the text slowly, Pages
+  // turns a page every few seconds. Paused while a panel, sheet or selection is open, or for
+  // 4 s after you touch the page; stops at the end of the book and when reading aloud starts.
+  const [auto, setAuto] = useState(0); // 0 off, 1 slow, 2 medium, 3 fast
+  const touchedAt = useRef(0);
+  useEffect(() => {
+    if (!auto || aloud) return;
+    const el = scroller.current;
+    if (!el) return;
+    const held = () => panel || sheet || sel || Date.now() - touchedAt.current < 4000;
+    if (pagedRef.current) {
+      const every = [0, 40000, 25000, 15000][auto];
+      const t = setInterval(() => {
+        if (held()) return;
+        const last = pageCount(el.scrollWidth, pageW()) - 1;
+        if (curPage() >= last) return setAuto(0);
+        page(1);
+      }, every);
+      return () => clearInterval(t);
+    }
+    const speed = [0, 14, 26, 44][auto]; // px a second
+    let raf = 0;
+    let prev = performance.now();
+    let carry = 0;
+    const step = (now) => {
+      const dt = Math.min(100, now - prev);
+      prev = now;
+      if (!held()) {
+        carry += (speed * dt) / 1000;
+        const px = Math.floor(carry);
+        if (px >= 1) {
+          carry -= px;
+          el.scrollTop += px;
+        }
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) return setAuto(0);
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [auto, aloud, paged, panel, sheet, sel]);
+
   return (
     <div
       class={`reader theme-${st.readerTheme} font-${st.readerFont}${st.readerJustify === false ? ' nojustify' : ''}${paged && pg ? ' paged' : ''}${nightLight ? ` nightlight w-${st.nightLightWarmth ?? 2}` : ''}`}
@@ -956,7 +998,22 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
           }, 300);
           readFrom(block);
         }}
+        onTouchStart={() => (touchedAt.current = Date.now())}
         onClick={(e) => {
+          // An internal link: a footnote shows over the page; anything else is jumped to, with
+          // "Back to …" to return.
+          const link = e.target.closest('a[data-iw-href]');
+          if (link) {
+            const to = link.getAttribute('data-iw-href');
+            const target = [...(scroller.current?.querySelectorAll('[data-iw-id]') || [])].find((x) => x.getAttribute('data-iw-id') === to);
+            if (!target) return;
+            const box = target.closest('aside, li, p, div, dd, section') || target;
+            const text = (box.textContent || target.textContent || '').replace(/\s+/g, ' ').trim();
+            if (link.hasAttribute('data-iw-note') && text && text.length < 2500) return setSheet({ type: 'note', text, target: box });
+            const el = scroller.current;
+            if (el) setBackTo({ pos: pagedRef.current ? el.scrollLeft : el.scrollTop, label: placeLabel() });
+            return reveal(target, { block: 'start' });
+          }
           if (e.target.closest('a')) return;
           if (Date.now() - doubleAt.current < 500) return; // the second tap of a double tap
           if (Date.now() - swipedAt.current < 400) return; // the end of a swipe
@@ -1141,6 +1198,34 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
           }}
         />
       )}
+      {auto > 0 && !aloud && (
+        <button class="pill small reader-auto-pill" onClick={() => setAuto(0)} aria-label="Stop hands-free reading">
+          <Icon name="pause" size={14} /> Hands-free
+        </button>
+      )}
+      {sheet?.type === 'note' && (
+        <div class="reader-note-pop" role="dialog" aria-label="Note" onClick={() => setSheet(null)}>
+          <div class="reader-note-card" onClick={(e) => e.stopPropagation()}>
+            <p>{sheet.text}</p>
+            <div class="reader-note-actions">
+              <button
+                class="link-btn"
+                onClick={() => {
+                  const el = scroller.current;
+                  if (el) setBackTo({ pos: pagedRef.current ? el.scrollLeft : el.scrollTop, label: placeLabel() });
+                  reveal(sheet.target, { block: 'start' });
+                  setSheet(null);
+                }}
+              >
+                Go to the note
+              </button>
+              <button class="pill small" onClick={() => setSheet(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {sheet?.type === 'hl' && (
         <HighlightSheet
           h={sheet.h}
@@ -1302,6 +1387,20 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
             <button class="pill" onClick={() => settings.patch({ readerSize: Math.min(32, st.readerSize + 1) })}>
               A+
             </button>
+          </div>
+          <div class="reader-row labeled">
+            <span>Hands-free</span>
+            {['Off', 'Slow', 'Medium', 'Fast'].map((label, v) => (
+              <button
+                class={'pill small' + (auto === v ? ' active' : '')}
+                onClick={() => {
+                  setAuto(v);
+                  if (v) setPanel(null), setChrome(false), toast(paged ? 'Turning a page by itself — touch the page to pause' : 'Scrolling by itself — touch the page to pause');
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           <div class="reader-row labeled">
             <span>Layout</span>
