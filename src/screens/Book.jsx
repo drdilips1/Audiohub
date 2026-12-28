@@ -31,7 +31,7 @@ import { BookTags } from "../components/book-tags.jsx";
 import { Publisher, useAudibleFacts } from "../components/publisher.jsx";
 import { fmtDuration, fmtTime } from "../lib/format.js";
 import { finishLine } from "../lib/stats.js";
-import { ownDescription, tidyDescription, sourceLink } from "../lib/describe.js";
+import { ownDescription, tidyDescription } from "../lib/describe.js";
 import { lastOfWork, copyFor } from "../lib/lastplayed.js";
 import { nav, useBackClose } from "../lib/nav.js";
 import * as qb from "../sources/qbit.js";
@@ -163,8 +163,6 @@ export function Book({ book: initial, surprise: fromDice }) {
   const ps = usePlayerBasics();
   // Audible's narrator and studio, for copies that don't know them (a phone M4B).
   const facts = useAudibleFacts(ident);
-  // Whether the big rating line already shows Audible's stars (then "Source: Audible" adds none).
-  const heroAudible = !!useRatings(ident).audible || (book.source === "au" && book.rating > 0);
   const narrator = book.narrator || facts.narrator;
   const [filesOpen, setFilesOpen] = useState(false);
   const color = useCoverColor(book);
@@ -344,56 +342,24 @@ export function Book({ book: initial, surprise: fromDice }) {
           <h1>{splitTitle(book).main}</h1>
           {splitTitle(book).sub && <p class="book-sub">{splitTitle(book).sub}</p>}
           <HeroFacts book={book} rate={ident} tracks={tracks} />
-          {/* Where the title, cover and description came from — with the details, a tap opens the
-              book there (was "Details from Audible" at the end of About; user, 28 Nov). */}
-          {book.metaSource && (
-            <p class="book-source">
-              Source:{" "}
-              {sourceLink(book.metaSource, { asin: found?.asin || book.asin, title: book.title, author: book.author, market: book.market }) ? (
-                <a onClick={() => openExternal(sourceLink(book.metaSource, { asin: found?.asin || book.asin, title: book.title, author: book.author, market: book.market }))}>{book.metaSource}</a>
-              ) : (
-                book.metaSource
+          {/* One line for who wrote it, who reads it and the publisher (owner, 28 Dec: the hero was crowded). */}
+          {(book.author || narrator) && (
+            <p class="bk-people">
+              {book.author && (
+                <span>
+                  By <PeopleLinks names={book.author} role="author" />
+                </span>
               )}
-              {/* Audible's own rating, when the details came from there: "(★ 4.6 · 12k)" — only when the
-                  big rating line above shows Goodreads (it shows Audible's when it has it). */}
-              {(() => {
-                const r = /audible/i.test(book.metaSource) && !heroAudible ? (found?.rating > 0 ? found : null) : null;
-                return r ? ` (★ ${Number(r.rating).toFixed(1)}${r.ratings > 0 ? ` · ${fmtK(r.ratings)}` : ""})` : "";
-              })()}
+              {narrator && (
+                <span>
+                  Read by <PeopleLinks names={narrator} role="narrator" />
+                </span>
+              )}
+              {book.source !== "pod" && book.source !== "sum" && <Publisher book={book} facts={facts} />}
             </p>
           )}
-          {(book.author || narrator) && (
-            <div class={"book-people" + (book.author && narrator ? "" : " one")}>
-              {book.author && (
-                <div>
-                  <small>By</small>
-                  <PeopleLinks names={book.author} role="author" />
-                </div>
-              )}
-              {book.author && narrator && <i />}
-              {narrator && (
-                <div>
-                  <small>Read by</small>
-                  <PeopleLinks names={narrator} role="narrator" />
-                </div>
-              )}
-            </div>
-          )}
-          {/* Heart / thumbs / Read later: under the title and names, not above the title (owner, 28 Dec). */}
-          {book.source !== "pod" && book.source !== "sum" && <HeroPills book={book} />}
-          <div class="hero-folds">
-            <button class={"hero-fold" + (fold === "about" ? " on" : "")} aria-expanded={fold === "about"} onClick={() => setFold(fold === "about" ? "" : "about")}>
-              About {fold === "about" ? "▴" : "▾"}
-            </button>
-            {book.source !== "pod" && book.source !== "sum" ? <Publisher book={book} facts={facts} /> : <span />}
-            {book.source !== "pod" && book.source !== "sum" ? (
-              <button class={"hero-fold" + (fold === "details" ? " on" : "")} aria-expanded={fold === "details"} onClick={() => setFold(fold === "details" ? "" : "details")}>
-                Details {fold === "details" ? "▴" : "▾"}
-              </button>
-            ) : (
-              <span />
-            )}
-          </div>
+          {/* One row of round buttons: love, like, not for me, read later, About, Details. */}
+          <HeroPills book={book} fold={fold} setFold={setFold} />
           <WhereBadges book={book} />
           {!loading &&
             !book.cover &&
@@ -1146,54 +1112,63 @@ function WhereBadges({ book }) {
 }
 
 /** Under the cover: ♥ (keep it in your library), your thumbs (the verdict further down) and Read later. */
-function HeroPills({ book }) {
+function HeroPills({ book, fold, setFold }) {
   const later = useStore(readLater);
   const on = !!later[book.uid];
   const saved = !!useStore(library)[book.uid];
   const verdict = useStore(myRatings)[rateKey(book)]?.verdict || "";
+  const rated = book.source !== "pod" && book.source !== "sum";
+  const Act = ({ icon, label, active, onClick }) => (
+    <button class={"bk-act" + (active ? " on" : "")} aria-pressed={!!active} onClick={onClick}>
+      <i>{icon}</i>
+      <span>{label}</span>
+    </button>
+  );
   return (
-    <div class="book-pills">
-      <span class="book-pill thumbs">
-        {book.source !== "pod" && (
-          <button
-            class={saved ? "on" : ""}
-            aria-label={saved ? "Remove from your library" : "Save to your library"}
-            onClick={(e) => {
-              if (!saved) burst(e.currentTarget);
-              toggleLibrary(book);
-              toast(saved ? "Removed from your library" : "♥ Saved to your library");
-            }}
-          >
-            {saved ? "❤️" : "♡"}
-          </button>
-        )}
-        {[
-          ["like", "👍", "Liked it"],
+    <div class="bk-acts">
+      {book.source !== "pod" && (
+        <Act
+          icon={saved ? "❤️" : "♡"}
+          label="Love"
+          active={saved}
+          onClick={(e) => {
+            if (!saved) burst(e.currentTarget);
+            toggleLibrary(book);
+            toast(saved ? "Removed from your library" : "♥ Saved to your library");
+          }}
+        />
+      )}
+      {rated &&
+        [
+          ["like", "👍", "Like"],
           ["dislike", "👎", "Not for me"],
         ].map(([k, emoji, label]) => (
-          <button
-            class={verdict === k ? "on" : ""}
-            aria-label={label}
+          <Act
+            key={k}
+            icon={emoji}
+            label={label}
+            active={verdict === k}
             onClick={() => {
               const off = verdict === k;
               rateBook(book, { verdict: off ? "" : k });
               toast(off ? "Rating removed" : k === "like" ? "👍 Liked — more like this" : "👎 Noted — fewer like this");
             }}
-          >
-            {emoji}
-          </button>
+          />
         ))}
-      </span>
-      <button
-        class={"book-pill" + (on ? " on" : "")}
-        onClick={(e) => {
-          if (!on) burst(e.currentTarget);
-          toggleReadLater(book);
-          toast(on ? "Off Read later" : "Added to Read later");
-        }}
-      >
-        {on ? "✓ Read later" : "＋ Read later"}
-      </button>
+      {rated && (
+        <Act
+          icon={on ? "✓" : "＋"}
+          label="Read later"
+          active={on}
+          onClick={(e) => {
+            if (!on) burst(e.currentTarget);
+            toggleReadLater(book);
+            toast(on ? "Off Read later" : "Added to Read later");
+          }}
+        />
+      )}
+      <Act icon="≡" label="About" active={fold === "about"} onClick={() => setFold(fold === "about" ? "" : "about")} />
+      {rated && <Act icon="ⓘ" label="Details" active={fold === "details"} onClick={() => setFold(fold === "details" ? "" : "details")} />}
     </div>
   );
 }
@@ -1224,7 +1199,7 @@ function HeroFacts({ book, rate = book, tracks }) {
         <button class="book-bigrate" onClick={() => big.url && openExternal(big.url)}>
           <b>{big.rating.toFixed(1)}</b> <span class="stars">{stars(big.rating)}</span>
           {big.count > 0 && <em>{fmtK(big.count)} ratings</em>}
-          {!main && <small> on Goodreads</small>}
+          {(!main || main === audible || book.metaSource) && <small> on {!main ? "Goodreads" : main === audible ? "Audible" : book.metaSource}</small>}
         </button>
       )}
       {main && second && (

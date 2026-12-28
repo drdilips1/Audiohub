@@ -13073,3 +13073,41 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0, transparent calc(var(--safe-top) + 60px), transparent 62%, var(--w) 100%);
 }
 :root .jr-hero .jr-art { height: calc(min(100vw, 32vh) + var(--safe-top) + 54px); }
+/* Banner round 6 (owner, 28 Dec): the whole cover, edge to edge — a square the width of the screen;
+   a tall cover shown whole in the middle on its own colour; only a short fade at the bottom. */
+:root .jr-hero .jr-art { height: auto; aspect-ratio: 1 / 1; max-height: none; }
+:root .jr-hero .jr-art img { object-fit: contain; object-position: center; }
+:root .jr-hero .jr-art::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0, transparent calc(var(--safe-top) + 60px), transparent 86%, var(--w) 100%);
+}
+
+/* Book page (owner, 28 Dec): the whole cover edge to edge at the top (a tall one whole on a blur of
+   itself), and a calmer middle — one rating line, one names line, one row of round buttons. */
+:root .screen.book .book-hero { padding-top: 0; }
+:root .screen.book .book-hero-content > .book-cover {
+  width: calc(100% + 48px); max-width: none; margin: 0 -24px 16px; aspect-ratio: 1 / 1;
+  border-radius: 0; box-shadow: none; animation: fadeIn 0.4s;
+  -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent 100%); mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+}
+:root .screen.book .book-hero-content > .book-cover::after {
+  content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--safe-top) + 70px); z-index: 2; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), transparent);
+}
+:root .screen.book .book-hero .topbar .icon-btn.glass { background: rgba(0, 0, 0, 0.32) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; }
+:root .screen.book .book-bigrate { margin-top: 8px; }
+.bk-people { margin: 12px 0 0; font-size: 14.5px; line-height: 1.6; color: color-mix(in srgb, var(--text) 78%, transparent); }
+.bk-people > * + *::before { content: ' · '; color: color-mix(in srgb, var(--text) 50%, transparent); }
+.bk-people > span > *, .bk-people b, .bk-people .book-publisher { display: inline !important; margin: 0 !important; padding: 0 !important; font-size: inherit !important; }
+.bk-people b, .bk-people a, .bk-people button, .bk-people .book-publisher { font-weight: 700; color: color-mix(in srgb, var(--dyn, var(--accent)) 55%, var(--text)); }
+.bk-acts { display: flex; justify-content: center; gap: 2px; margin: 16px -10px 0; }
+.bk-act { flex: 0 1 64px; min-width: 0; background: none; border: 0; padding: 0; color: color-mix(in srgb, var(--text) 72%, transparent); font: 500 11.5px/1.25 var(--font); text-shadow: none; }
+.bk-act i {
+  display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 6px; border-radius: 50%; font-style: normal; font-size: 16px; color: var(--text);
+  background: color-mix(in srgb, var(--surface, #fff) 70%, transparent); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+}
+.bk-act.on i { background: color-mix(in srgb, var(--accent) 18%, var(--surface, #fff)); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.bk-act.on span { color: var(--text); font-weight: 700; }
+:root .screen.book .book-hero .book-meta { margin-top: 16px; }
+/* Audiobook + ebook: lighter and slimmer. */
+:root .screen.book .avail-bundle { padding: 10px 12px; background: color-mix(in srgb, var(--surface, #fff) 65%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: none; }
+:root .screen.book .avail-bundle .ab-icons { opacity: 0.7; }
