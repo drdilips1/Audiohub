@@ -1,9 +1,13 @@
 // Library → Folders: your own folders, built on your # tags (`bookTags`, synced and backed up), so a
 // book can be in several. A new folder with no books yet is kept here until a book goes in.
+import { useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { BookCover, toast } from './common.jsx';
 import { bookTags, persisted, useStore } from '../lib/store.js';
 import { allTags } from './book-tags.jsx';
+import { smartFolders, smartMatch, smartRule } from '../lib/smartfolders.js';
+
+export { smartFolders, smartMatch, smartRule };
 
 export const emptyFolders = persisted('libFolders', []); // names of folders with no books yet
 
@@ -58,6 +62,54 @@ export function addToFolder(book) {
   toast(`Added to ${known}`);
 }
 
+// ---- Smart folders (Ink & Echo): folders that fill themselves from rules you set -------------
+
+function SmartEditor({ start, onDone }) {
+  const [r, setR] = useState(start || { name: '', kind: '', status: '', len: '', text: '', tag: '' });
+  const set = (k) => (v) => setR({ ...r, [k]: v });
+  const chips = (k, list) => (
+    <div class="chips">
+      {list.map(([v, label]) => (
+        <button type="button" class={'pill small' + ((r[k] || '') === v ? ' active' : '')} onClick={() => set(k)(v)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  const save = (e) => {
+    e.preventDefault();
+    const name = clean(r.name) || 'Smart folder';
+    smartFolders.set((l) => (r.id ? l.map((f) => (f.id === r.id ? { ...r, name } : f)) : [...l, { ...r, name, id: Date.now().toString(36) }]));
+    onDone();
+  };
+  return (
+    <form class="lf-smart-edit pad" onSubmit={save}>
+      <b>{r.id ? 'Edit smart folder' : 'New smart folder'}</b>
+      <input value={r.name} onInput={(e) => set('name')(e.currentTarget.value)} placeholder="Name, e.g. Short unfinished sci-fi" maxLength={30} />
+      <small>Type</small>
+      {chips('kind', [['', 'Any'], ['audio', 'Audiobooks'], ['text', 'Ebooks']])}
+      <small>Status</small>
+      {chips('status', [['', 'Any'], ['new', 'Not started'], ['going', 'In progress'], ['done', 'Finished']])}
+      <small>Length (audiobooks)</small>
+      {chips('len', [['', 'Any'], ['short', 'Under 5 h'], ['mid', '5–15 h'], ['long', 'Over 15 h']])}
+      <small>Words in the title, author, narrator or series</small>
+      <input value={r.text} onInput={(e) => set('text')(e.currentTarget.value)} placeholder="e.g. Sanderson" />
+      {folderNames().length > 0 && (
+        <>
+          <small>Only books in the folder</small>
+          {chips('tag', [['', 'Any'], ...folderNames().slice(0, 12).map((n) => [n, n])])}
+        </>
+      )}
+      <div class="lf-smart-actions">
+        <button type="button" class="link-btn" onClick={onDone}>
+          Cancel
+        </button>
+        <button class="btn primary">Save</button>
+      </div>
+    </form>
+  );
+}
+
 function Tile({ name, books, prog, onOpen }) {
   const going = books.filter((b) => prog?.[b.uid] && !prog[b.uid].finished).length;
   return (
@@ -78,11 +130,17 @@ function Tile({ name, books, prog, onOpen }) {
 export function FolderGrid({ books, prog, onOpen }) {
   const tags = useStore(bookTags);
   const empty = useStore(emptyFolders);
+  const smart = useStore(smartFolders);
+  const [editing, setEditing] = useState(null); // {} new, or a smart folder
   const names = folderNames(tags, empty);
   const inside = (n) => books.filter((b) => (tags[b.uid] || []).includes(n));
+  if (editing) return <SmartEditor start={editing.id ? editing : null} onDone={() => setEditing(null)} />;
   return (
     <>
       <div class="lf-grid pad">
+        {smart.map((f) => (
+          <Tile name={'✦ ' + f.name} books={books.filter((b) => smartMatch(f, b, prog, tags))} prog={prog} onOpen={() => onOpen('smart:' + f.id)} />
+        ))}
         {names.map((n) => (
           <Tile name={n} books={inside(n)} prog={prog} onOpen={onOpen} />
         ))}
@@ -90,9 +148,45 @@ export function FolderGrid({ books, prog, onOpen }) {
           <Icon name="plus" size={26} />
           <b>New folder</b>
         </button>
+        <button class="lf-tile lf-new" onClick={() => setEditing({})}>
+          <Icon name="sparkle" size={26} />
+          <b>New smart folder</b>
+          <small>Fills itself from rules</small>
+        </button>
       </div>
       {!names.length && <p class="muted pad small">Put books in folders you name: press and hold a cover (or a book’s ⋯ menu) → Add to folder. A book can be in several.</p>}
     </>
+  );
+}
+
+/** Inside a smart folder: its name and rules, Edit / Delete. */
+export function SmartHead({ id, count, onGone }) {
+  const f = useStore(smartFolders).find((x) => x.id === id);
+  const [editing, setEditing] = useState(false);
+  if (!f) return null;
+  if (editing) return <SmartEditor start={f} onDone={() => setEditing(false)} />;
+  return (
+    <div class="lf-head pad">
+      <div>
+        <h3>✦ {f.name}</h3>
+        <small>
+          {count} {count === 1 ? 'book' : 'books'} · fills itself
+        </small>
+      </div>
+      <button class="pill small" onClick={() => setEditing(true)}>
+        Edit
+      </button>
+      <button
+        class="pill small danger"
+        onClick={() => {
+          if (!window.confirm(`Delete the smart folder “${f.name}”? The books stay in your library.`)) return;
+          smartFolders.set((l) => l.filter((x) => x.id !== id));
+          onGone();
+        }}
+      >
+        Delete
+      </button>
+    </div>
   );
 }
 

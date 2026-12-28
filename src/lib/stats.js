@@ -225,3 +225,38 @@ export function finishLine(uid) {
   const f = g.days === 1 ? 'likely to finish tomorrow' : g.days <= 60 ? `likely to finish in about ${g.days} days` : `likely to finish in about ${Math.round(g.days / 30)} months`;
   return a ? `${a} · ${f}` : f[0].toUpperCase() + f.slice(1);
 }
+
+// ---- Activity history (Ink & Echo): the time behind your stats, one line per book per day ----
+const logOf = (kind) => (kind === 'read' ? readLog : listenLog);
+
+/** [{ day, uid, secs, book }] newest first. */
+export function activity(kind = 'listen') {
+  const { days, books } = logOf(kind).get();
+  const out = [];
+  for (const [day, d] of Object.entries(days || {})) for (const [uid, secs] of Object.entries(d.b || {})) if (secs >= 1) out.push({ day, uid, secs, book: { uid, ...(books?.[uid] || {}) } });
+  return out.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.secs - a.secs));
+}
+
+/** Takes one book's time on one day out of the stats (its hours shrink in proportion). */
+export function removeActivity(kind, day, uid) {
+  if (kind !== 'read') flush();
+  logOf(kind).set((log) => {
+    const d = log.days?.[day];
+    const secs = d?.b?.[uid] || 0;
+    if (!d || !secs) return log;
+    const b = { ...d.b };
+    delete b[uid];
+    const left = Math.max(0, d.s - secs);
+    const f = d.s > 0 ? left / d.s : 0;
+    const days = { ...log.days };
+    if (!Object.keys(b).length) delete days[day];
+    else days[day] = { ...d, s: left, c: Math.max(0, (d.c || 0) * f), h: (d.h || []).map((x) => x * f), b };
+    return { ...log, days };
+  });
+}
+
+/** Clears all of one kind's history (listening or reading). Your progress and finished books stay. */
+export function clearActivity(kind) {
+  if (kind !== 'read') flush();
+  logOf(kind).set((log) => ({ ...log, days: {}, since: Date.now() }));
+}
