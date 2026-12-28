@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Library widget, small: two books: the books you're in the middle of; tap one to open it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sw_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/pw_bg" android:orientation="vertical" android:padding="10dp">
+    <TextView android:id="@+id/sw_head" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_shelf"
+        android:textColor="@color/pw_muted" android:textSize="12sp" android:textStyle="bold" android:layout_marginBottom="6dp" android:maxLines="1" />
+    <TextView android:id="@+id/sw_empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
+        android:text="@string/widget_shelf_empty" android:textColor="@color/pw_muted" android:textSize="12sp" android:visibility="gone" />
+    <LinearLayout android:id="@+id/sw_row" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+        <FrameLayout android:id="@+id/sw_slot0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="0dp">
+            <TextView android:id="@+id/sw_title0" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/pw_cover_empty"
+                android:gravity="center" android:padding="6dp" android:maxLines="4" android:ellipsize="end" android:textColor="@color/pw_text" android:textSize="11sp" />
+            <ImageView android:id="@+id/sw_cover0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/sw_slot1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp">
+            <TextView android:id="@+id/sw_title1" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/pw_cover_empty"
+                android:gravity="center" android:padding="6dp" android:maxLines="4" android:ellipsize="end" android:textColor="@color/pw_text" android:textSize="11sp" />
+            <ImageView android:id="@+id/sw_cover1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

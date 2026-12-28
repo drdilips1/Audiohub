@@ -20,6 +20,7 @@ import { ssBadges } from '../sources/storyshots.js';
 import { Icon } from '../components/icons.jsx';
 import { BringCard } from '../components/bring-card.jsx';
 import { toast, clearRowCache } from '../components/common.jsx';
+import { AppIconPicker, canPickIcon } from '../components/app-icon.jsx';
 import { kosync, koSignIn, koSignOut, DEFAULT_SERVER } from '../lib/kosync.js';
 import { settings, addons, abs, debrid, hardcover, goodreads, useStore, exportBackup, importBackup, kindle, progress, library } from '../lib/store.js';
 import { canMailHere } from '../lib/kindle.js';
@@ -2184,7 +2185,8 @@ export function Settings() {
       <Section icon="download" title="Storage" keys="storage space size room clear cache gb mb full phone">
         <StorageCard />
       </Section>
-      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur shadow animation motion effects">
+      <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur shadow animation motion effects app icon launcher">
+        {canPickIcon() && <AppIconPicker />}
         <div class="set-row column">
           <div>
             <b>Mode</b>

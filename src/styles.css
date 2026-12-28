@@ -14666,3 +14666,9 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
   -webkit-backdrop-filter: blur(8px) !important;
   backdrop-filter: blur(8px) !important;
 }
+/* App icon picker (Settings → Appearance, 28 Dec). */
+.app-icons { flex-wrap: wrap; }
+.app-icon-list { display: flex; gap: 12px; width: 100%; margin-top: 8px; }
+.app-icon-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 2px solid transparent; border-radius: 18px; padding: 6px; color: inherit; font: inherit; font-size: 12px; }
+.app-icon-opt img { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.app-icon-opt.active { border-color: var(--accent); }
