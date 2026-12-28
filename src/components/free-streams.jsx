@@ -70,8 +70,10 @@ export function FreeStreams({ title, author, compact = false }) {
                     player.openAndPlay(h, getDetails).catch((e) => toast(e.message));
                   }}
                 >
-                  <Icon name="play" size={16} />
+                  <Icon name="play" size={16} class="tri" />
                 </button>
+                {/* The ⋯ slot the other rows have, kept empty so every ▶ lines up (owner, 28 Dec). */}
+                <span class="cp-more" aria-hidden="true" />
               </div>
             </div>
           ))}

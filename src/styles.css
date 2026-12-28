@@ -13317,3 +13317,5 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 :root .pod2 .jd-sec h2 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-size: 25px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
 :root .pod2 .d-sec > :is(.btn, .d-card, .pod-list) { width: auto; max-width: calc(100% - 32px); box-sizing: border-box; }
 :root .pod2 .d-sec > .btn.ghost-wide { display: flex; width: calc(100% - 32px); }
+/* A ▶ looks left of centre in a circle: nudged right so it sits in the middle (owner, 28 Dec). */
+.cp-go .icon.tri { transform: translateX(1.5px); }
