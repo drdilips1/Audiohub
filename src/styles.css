@@ -13111,3 +13111,7 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 /* Audiobook + ebook: lighter and slimmer. */
 :root .screen.book .avail-bundle { padding: 10px 12px; background: color-mix(in srgb, var(--surface, #fff) 65%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: none; }
 :root .screen.book .avail-bundle .ab-icons { opacity: 0.7; }
+/* Continue your story closer under the banner (owner, 28 Dec: there was a gap). */
+:root .jr-hero .feature-dots { padding-bottom: 6px; }
+:root .screen.home .jr-hero + .jr-sec { margin-top: 0 !important; padding-top: 14px !important; }
+:root .home .jr-hero + .jr-sec .row-head { padding-top: 0; }
