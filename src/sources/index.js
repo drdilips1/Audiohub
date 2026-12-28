@@ -89,11 +89,11 @@ if (STORE)
 const enabled = (k) => !SOURCES[k]?.free && settings.get().sources[k === 'addon' ? 'addons' : k] !== false;
 
 // Your own services first, then listings, then free catalogues — until the user rearranges them.
-const DEFAULT_ORDER = ['loc', 'abs', 'tb', 'rd', 'ad', 'pm', 'dl', 'my', 'hc', 'gr', 'addon', 'au', 'gbk', 'ia', 'lv', 'gb', 'se', 'ol', 'hi'];
+const DEFAULT_ORDER = ['loc', 'abs', 'tb', 'rd', 'ad', 'pm', 'dl', 'hc', 'gr', 'addon', 'au', 'gbk', 'ia', 'lv', 'gb', 'se', 'ol', 'hi'];
 /** Source keys in the user's chosen order (Settings → Sources). */
 export function sourceOrder() {
   const saved = (settings.get().sourceOrder || []).filter((k) => SOURCES[k] && !SOURCES[k].hidden);
-  const rest = DEFAULT_ORDER.filter((k) => !saved.includes(k) && !SOURCES[k]?.hidden);
+  const rest = DEFAULT_ORDER.filter((k) => !saved.includes(k) && SOURCES[k] && !SOURCES[k].hidden);
   // Keep newly added sources near their default neighbours.
   for (const k of rest) {
     const i = DEFAULT_ORDER.indexOf(k);
