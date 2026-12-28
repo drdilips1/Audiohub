@@ -80,9 +80,12 @@ export function Discover() {
 
   return (
     <div class="screen discover">
-      <div class="screen-head">
-        <h1 class="screen-title">Discover</h1>
-      </div>
+      {/* The journal masthead (owner, 28 Dec): a small label, a serif line, one line under it. */}
+      <header class="jd-head">
+        <div class="jd-eye">Discover</div>
+        <h1 class="jd-title">Find your next great listen.</h1>
+        <p class="jd-lede">A title, an author or a narrator — or just browse.</p>
+      </header>
       {/* One search box, always there: type, describe what you want, or paste a link — the camera
           (a photo, a screenshot) and Ask sit inside it. (Before: a line of text, a "Try…" line and
           three icons took the space above the books.) */}

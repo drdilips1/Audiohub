@@ -1,8 +1,9 @@
 // Discover, browsing (nothing typed): five tabs — For you, Moods, Genres, Lists, Free classics — each section
 // with the same head (icon, title, See all), covers on the card edge, equal-width chips.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Row, Cover, Skeleton, Grid, cachedRow } from './common.jsx';
+import { Row, Cover, Skeleton, cachedRow } from './common.jsx';
 import { Icon } from './icons.jsx';
+import { JournalGallery } from './journal-gallery.jsx';
 import { persisted, useStore, progress, settings } from '../lib/store.js';
 import { nav } from '../lib/nav.js';
 import { mainTitle, matches } from '../lib/match.js';
@@ -297,7 +298,7 @@ function Moods() {
       {!shown ? (
         <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div>
       ) : shown.length ? (
-        <Grid items={shown} />
+        <JournalGallery items={shown} />
       ) : (
         <p class="muted">Nothing for this mix — try another length or All.</p>
       )}
@@ -358,7 +359,7 @@ function Genres() {
           everything in {cur.label} →
         </button>
       </p>
-      {!items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <Grid items={tagged(order === 'rated' ? [...items].sort(byRating) : items)} /> : <p class="muted">Nothing here right now — try another genre.</p>}
+      {!items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <JournalGallery items={tagged(order === 'rated' ? [...items].sort(byRating) : items)} /> : <p class="muted">Nothing here right now — try another genre.</p>}
     </section>
   );
 }
@@ -456,7 +457,7 @@ function FreeClassics() {
           </button>
         ))}
       </div>
-      {err && !items?.length ? <p class="muted pad-s">{err}</p> : !items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <Grid items={items} /> : <p class="muted pad-s">Nothing here with these choices — try another genre or language.</p>}
+      {err && !items?.length ? <p class="muted pad-s">{err}</p> : !items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <JournalGallery items={items} /> : <p class="muted pad-s">Nothing here with these choices — try another genre or language.</p>}
     </section>
   );
 }
