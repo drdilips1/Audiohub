@@ -19,8 +19,11 @@ const plain = (s) => str(s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** One picture in a frame of the given shape (width / height), the whole cover always shown. */
 export function Frame({ src, shape }) {
-  const [r, setR] = useState(0); // the cover's own width / height, once loaded
-  useEffect(() => setR(0), [src]);
+  // The cover's own width / height, once loaded — kept per picture. (Resetting it in an effect wiped
+  // the size of a cover that was already cached, so it was filled and cut — owner, 28 Dec.)
+  const [seen, setSeen] = useState({ src, r: 0 });
+  const r = seen.src === src ? seen.r : 0;
+  const setR = (v) => setSeen({ src, r: v });
   if (!src) return <div class="jg-frame" />;
   const near = r && Math.abs(r - shape) / shape < 0.06; // the cover fits the frame: just fill it
   const horiz = r > 0 && shape > r; // the frame is wider than the cover: carry it on left and right

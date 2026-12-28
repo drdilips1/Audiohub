@@ -13370,3 +13370,14 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 :root .book-card .book-card-title, :root .show-card > b { margin-top: 9px; font: 600 14.5px/1.3 var(--font) !important; letter-spacing: 0 !important; color: var(--text) !important; }
 :root .book-card .book-card-author, :root .show-card > small { margin-top: 2px; font-size: 12.5px !important; color: var(--muted) !important; }
 :root .book-card .book-card-facts { font-size: 11.5px !important; }
+/* Every book card as Discover's tall tile (owner, 28 Dec). */
+:root .book-card.jcard { display: block; text-align: left; color: var(--text); }
+:root .book-card.jcard .book-card-cover { position: relative; }
+:root .book-card.jcard .book-card-cover > .cover { aspect-ratio: 2 / 3; height: auto !important; border-radius: 12px; }
+:root .book-card.jcard .card-not { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 0 !important; background: rgba(20, 16, 12, 0.55); color: #fff; }
+:root .book-card.jcard .progress-under { height: 3px; margin: 6px 0 0; border-radius: 2px; }
+:root .book-card.jcard .jg-name { margin-top: 9px; }
+/* Whole titles (owner: "what is the need of cutting the cover and text"): up to two lines, not cut at one. */
+:root .jg-name { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+:root .jcard .jg-frame { aspect-ratio: 2 / 3; }
+:root .row-scroll:has(> .jcard) { align-items: flex-start !important; }

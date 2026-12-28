@@ -13,12 +13,10 @@ import { useSquareCover, fixFor, coverFailed, coverLoaded, markTyped } from '../
 import { activePalette, isInk } from '../lib/theme.js';
 import { useMeta } from '../lib/meta.js';
 import { useTileRating } from '../lib/ratings.js';
-import { openExternal } from '../sources/summaries.js';
-import { useStoryShots, chooseStoryShots } from '../sources/storyshots.js';
 import { useLocalCover } from '../sources/local.js';
-import { audioFormat } from '../sources/debrid.js';
 import { markNotInterested, notInterested, alreadyRead, isHiddenRec } from '../lib/taste.js';
 import { aiOff } from '../lib/ai.js';
+import { Frame } from './journal-gallery.jsx';
 import { isComicBook } from '../lib/comics.js';
 
 const FREE_SOURCES = new Set(['lv', 'ia', 'gba']);
@@ -137,7 +135,6 @@ export function withMeta(book, meta) {
   };
 }
 
-const fmtCount = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 1e4 ? 0 : 1) + 'k' : String(n));
 
 /**
  * Keeps one broken piece (a book with odd data, a screen that fails) from taking
@@ -182,25 +179,6 @@ function SafeCard({ book, wide, rec }) {
 }
 
 /** Small lines under the author: file format · length (e.g. "M4B · 11h 10m"), then the narrator. */
-function CardFacts({ book, meta }) {
-  // An ebook: no length or narrator (the online details are the audiobook's), just "Ebook" / its format.
-  const ebook = book.kind === 'text' || /#ebook$/.test(book.uid || '');
-  const secs = ebook ? 0 : Number(book.duration) || Number(meta?.runtime) || 0;
-  const narrator = ebook ? '' : str(book.narrator || meta?.narrator).split(',')[0].trim();
-  const format = str(book.format).toUpperCase() || (ebook ? (isComicBook(book) ? 'Comic' : 'Ebook') : Array.isArray(book.files) ? audioFormat(book.files) : ''); // phone books scanned before formats were noted
-  const line = [format, secs ? fmtDuration(secs) : ''].filter(Boolean).join(' · ');
-  if (!line && !narrator) return null;
-  return (
-    <>
-      {line && <div class="book-card-facts">{line}</div>}
-      {narrator && (
-        <div class="book-card-facts">
-          <Icon name="mic" size={10} /> {narrator}
-        </div>
-      )}
-    </>
-  );
-}
 
 // Memoized, and it listens to its own book's progress only: saving the position of
 // the book that's playing (every few seconds) no longer re-renders every card.
@@ -219,83 +197,51 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false })
     (book.source === 'au' && book.rating > 0
       ? { rating: book.rating, count: book.ratings || 0, url: book.link || '', from: 'Audible' }
       : null);
-  const ss = useStoryShots(book);
   const pct = prog ? Math.round((prog.percent || 0) * 100) : 0;
-  const match = !(book.rank > 0) && book.match > 0 ? book.match : 0;
   // Press and hold: the book's actions (play, download, tag, finished…).
   const hold = useMemo(() => longPress(() => bookRef.current), []);
   const bookRef = useRef(book);
   bookRef.current = rec ? { ...book, rec: true } : book;
   return (
-    <button class={'book-card' + (wide ? ' wide' : '')} {...hold} onClick={() => (isReaderEbook(book) ? nav.push('reader', { book }) : nav.push('book', { book }))}>
+    // Discover's tall tile everywhere (owner, 28 Dec: "Want like discover"): a 2:3 frame with the cover
+    // carried past its edges, the title, then author · year · stars. Nothing else under it.
+    <button class={'book-card jcard' + (wide ? ' wide' : '')} {...hold} onClick={() => (isReaderEbook(book) ? nav.push('reader', { book }) : nav.push('book', { book }))}>
       <div class="book-card-cover">
-        <Cover book={book} />
+        {book.cover ? <Frame src={cardCover(book.cover)} shape={2 / 3} /> : <Cover book={book} />}
         {book.rank > 0 && <span class="rank-badge">#{book.rank}</span>}
         {book.copies > 1 && <span class="copies-badge">{book.copies} copies</span>}
         {book.fetching != null && <span class="fetch-badge">{Math.round((book.fetching || 0) * 100)}%</span>}
-      </div>
-      {/* How far you are: a thin line under the cover, not on it. */}
-      {/* Always there (empty when not started), so every card in a row lines up. */}
-      <div class={'progress-under' + (pct > 0 ? '' : ' unstarted')}>
-        <div style={{ width: pct + '%' }} />
-      </div>
-      {rec ? (
-        <div class="book-card-head">
-          <div class="book-card-title">{String(book.title || '').replace(/^[\s\-–—_.,:;]+/, '')}</div>
+        {rec && (
           <span
-              class="card-not"
-              role="button"
-              aria-label="Not interested"
-              title="Not interested — show less like this (or press and hold the book)"
-              onClick={(e) => {
-                e.stopPropagation();
-                markNotInterested(book);
-                toast('Hidden — you’ll see less like this (undo in Settings → AI)');
-              }}
-            >
-              <Icon name="close" size={11} />
-            </span>
-        </div>
-      ) : (
-        <div class="book-card-title">{String(book.title || '').replace(/^[\s\-–—_.,:;]+/, '')}</div>
-      )}
-      <div class="book-card-author">{book.author || ' '}</div>
-      {(
-        <div class="book-card-badges">
-          {/* How well it suits you, under the cover (not on it). */}
-          {match > 0 && <span class={'card-match' + (match >= 80 ? ' hi' : '')}>{match}%</span>}
-          {rt && (
-            <span
-              class="card-rating"
-              role="link"
-              title={`${rt.from}: ${rt.rating.toFixed(1)} from ${rt.count.toLocaleString()} ratings — tap for reviews`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (rt.url) openExternal(rt.url);
-              }}
-            >
-              <Icon name="star" size={10} fill /> {rt.rating.toFixed(1)}
-              {/* Short of room: with a match badge, just the stars — the count was cut off
-                  ("4.7 (13…", user, 29 Nov); it's in the tooltip and on the book page. */}
-              {rt.count > 0 && !(match > 0) && !ss && <small> ({fmtCount(rt.count)})</small>}
-            </span>
-          )}
-          {ss && (
-            <span
-              class={'card-ss' + (ss.ep ? '' : ' outline')}
-              role="link"
-              title={ss.ep ? 'StoryShots audio summary — plays here' : 'Summary in StoryShots — tap for options'}
-              onClick={(e) => {
-                e.stopPropagation();
-                chooseStoryShots(book, ss);
-              }}
-            >
-              S
-            </span>
-          )}
+            class="card-not"
+            role="button"
+            aria-label="Not interested"
+            title="Not interested — show less like this (or press and hold the book)"
+            onClick={(e) => {
+              e.stopPropagation();
+              markNotInterested(book);
+              toast('Hidden — you’ll see less like this (undo in Settings → AI)');
+            }}
+          >
+            <Icon name="close" size={11} />
+          </span>
+        )}
+      </div>
+      {pct > 0 && (
+        <div class="progress-under">
+          <div style={{ width: pct + '%' }} />
         </div>
       )}
-      <CardFacts book={book} meta={meta} />
+      <span class="jg-name">{String(book.title || '').replace(/^[\s\-–—_.,:;]+/, '')}</span>
+      <span class="jg-sub">
+        {[str(book.author).split(',')[0], book.year].filter(Boolean).join(' · ')}
+        {rt && (
+          <>
+            {' · '}
+            <Icon name="star" size={10} fill /> {rt.rating.toFixed(1)}
+          </>
+        )}
+      </span>
     </button>
   );
 });
