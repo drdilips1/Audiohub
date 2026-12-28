@@ -13062,3 +13062,13 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 :root .jr-hero .feature-dots { padding: 14px 22px 16px; }
 :root .home .jr-hero + .jr-sec .row-head { padding-top: 4px; }
 :root .jr-hero .jr-btn:not(.primary) { background: color-mix(in srgb, var(--w) 82%, transparent); border: 1px solid rgba(255, 255, 255, 0.22); }
+/* Banner round 5 (owner, 28 Dec): no app name or date over the banner — only the theme dice, small
+   and faint in the corner; the top tint just enough for the phone's status bar. */
+:root .jr-home.hero-first .home-hello, :root .jr-home.hero-first .jr-date, :root .jr-home.hero-first .home-logo { display: none; }
+:root .jr-home.hero-first .home-bar { justify-content: flex-end; pointer-events: none; }
+:root .jr-home.hero-first .home-top-actions { pointer-events: auto; }
+:root .jr-home.hero-first .home-top-actions .icon-btn { width: 34px; height: 34px; min-width: 0; padding: 0; background: rgba(0, 0, 0, 0.18) !important; opacity: 0.8; }
+:root .jr-home.hero-first .home-top-actions .icon-btn svg { width: 17px; height: 17px; }
+:root .jr-hero .jr-art::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0, transparent calc(var(--safe-top) + 60px), transparent 62%, var(--w) 100%);
+}
