@@ -41,19 +41,13 @@ export function FreeStreams({ title, author }) {
     });
     return () => (alive = false);
   }, [q]);
-  if (!q) return null;
-  // Always there, with what it found or why not (it used to show nothing unless it found the book).
+  // Shown only when it found the book (owner, 27 Dec): no "looking", "not on the free sites" or
+  // site-error lines — a site that didn't answer is asked again next time.
+  if (!q || !hits?.length) return null;
   return (
     <section class="free-streams">
       <h3 class="section-label pad">Free to stream</h3>
-      {!hits && <p class="muted small pad">Looking on LibriVox and the free audiobook sites…</p>}
-      {hits && !hits.length && !hits.failed?.length && <p class="muted small pad">Not on the free sites ({Object.values(NAMES).filter(Boolean).join(', ')}).</p>}
-      {hits?.failed?.map((f) => (
-        <p class="muted small pad" key={f}>
-          {f}
-        </p>
-      ))}
-      {(hits || []).map((h) => (
+      {hits.map((h) => (
         <div class="src-row free-row" key={h.uid}>
           <button class="free-open" onClick={() => nav.push('book', { book: h })}>
             <b>{h.title}</b>

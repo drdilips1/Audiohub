@@ -745,7 +745,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
   useStore(qb.qbitSent);
   useStore(qb.qbit);
   const acc = (p) => inAccount?.both?.[p] || (inAccount?.provider === p ? inAccount : null);
-  const cachedOn = (p) => !!(r.cache[p] || (p === 'realdebrid' && r.cache.any && !r.cache.torbox));
+  const cachedOn = (p) => !!(r.cache?.[p] || (p === 'realdebrid' && r.cache?.any && !r.cache?.torbox));
   const readyOn = (p) => cachedOn(p) || !!acc(p)?.ready;
   // Play through whichever service already has it; otherwise the preferred one.
   const playVia = providers.find(readyOn) || provider;
