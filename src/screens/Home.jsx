@@ -83,15 +83,31 @@ export const notOwned = (list) => {
   const owned = ownedTitles();
   return (list || []).filter((b) => b?.title && realBook(b) && !owned.has(mainTitle(b.title).toLowerCase()));
 };
+// The best non-fiction overall — not your topics (owner, 28 Dec: "it just needs to be top ranked in
+// non-fiction"). Best sellers of every non-fiction category, only well-rated non-fiction, ranked by
+// stars steadied by how many rated (a few 5★ ratings don't beat thousands of 4.7★). Once a session.
+let topNF = null;
+export function topNonFiction() {
+  topNF ||= Promise.all(GENRES.filter((g) => g.au).map((g) => audible.genre(g.au).catch(() => [])))
+    .then((lists) => {
+      const seen = new Set();
+      const all = lists.flat().filter((b) => realBook(b) && !isFiction(b) && worthy(b) && !seen.has(mainTitle(b.title).toLowerCase()) && seen.add(mainTitle(b.title).toLowerCase()));
+      const score = (b) => ((b.rating * b.ratings + 4.2 * 300) / (b.ratings + 300)) * Math.log10(b.ratings + 10);
+      const out = all.sort((a, b) => score(b) - score(a)).map(({ rank, ...b }) => b);
+      if (!out.length) topNF = null; // try again next time
+      return out;
+    })
+    .catch(() => ((topNF = null), []));
+  return topNF;
+}
 async function topRated() {
-  const r = await audible.genre('bestsellers');
-  return rankForYou(notOwned(r).filter((b) => (b.rating || 0) >= 4.5 && (b.ratings || 0) >= 200)).slice(0, 30);
+  return notOwned(await topNonFiction()).filter((b) => b.rating >= 4.5 && b.ratings >= 200).slice(0, 30);
 }
 
 // Store-style rows, non-fiction in your taste: your top categories (from what you listen to,
 // save and rate), Psychology / Science / History until the app knows you better.
 const FICTION = /fiction|romance|fantasy|thriller|mystery|suspense|horror|teen|young adult|children|erotica|sci-fi|science fiction|litrpg|graphic novel|comics/i;
-const isFiction = (b) => (b.genres || []).some((g) => FICTION.test(g));
+const isFiction = (b) => (b.genres || []).some((g) => FICTION.test(g) && !/non-?fiction/i.test(g));
 // Settings → Your taste → Fiction too: novels stay in.
 const nonFiction = (list) => (settings.get().tasteFiction ? list || [] : (list || []).filter((b) => !isFiction(b)));
 const DEFAULT_TOPICS = ['Psychology & Human Behavior', 'Science & Biology', 'History & Civilization'];
@@ -170,7 +186,7 @@ async function newReleases() {
     .map(({ rank, ...b }) => b);
 }
 async function topThisMonth() {
-  const r = (await topicPool()).filter((b) => worthy(b)); // best sellers, but only well-rated ones
+  const r = notOwned(await topNonFiction());
   return r.slice(0, 20).map((b, i) => ({ ...b, rank: i + 1 }));
 }
 
@@ -984,7 +1000,7 @@ export function Home() {
           case 'new':
             return <Row key={id} title="New releases" subtitle={`New in ${topicNames()}`} icon="flame" cacheKey="homeNew" shuffle rec load={newReleases} deps={[]} />;
           case 'top':
-            return <Row key={id} title="Top titles this month" subtitle={`Best sellers in ${topicNames()}`} icon="star" cacheKey="homeTop" shuffle load={topThisMonth} deps={[]} />;
+            return <Row key={id} title="Top titles this month" subtitle="The best-rated non-fiction right now" icon="star" cacheKey="homeTopNF" shuffle load={topThisMonth} deps={[]} />;
           case 'sources':
             return (
               <Fragment key={id}>
