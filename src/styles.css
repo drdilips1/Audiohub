@@ -13262,3 +13262,40 @@ html[data-motion='off'] .rfy-play { animation: none; }
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 35%, rgba(0, 0, 0, 0.5) 62%, rgba(0, 0, 0, 0.15) 84%, transparent 100%) !important;
   mask-image: linear-gradient(180deg, #000 0, #000 35%, rgba(0, 0, 0, 0.5) 62%, rgba(0, 0, 0, 0.15) 84%, transparent 100%) !important;
 }
+/* Ready for you — as sample 1 (owner, 28 Dec): a white card; Play with a hairline edge and a soft-gold
+   glint going round (4 laps, then still; none with Motion off); Read beside it; Get both inside. */
+.rfy { margin: 20px 0 4px; padding: 0 0 4px; border-radius: 18px; background: var(--surface); text-align: left; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.16); overflow: hidden; }
+.rfy-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px 2px 18px; }
+.rfy-label { margin: 0; }
+.rfy-seg { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, var(--surface)); }
+.rfy-seg button { padding: 5px 11px; border: 0; border-radius: 999px; background: none; font: 600 12px var(--font); color: var(--muted); white-space: nowrap; }
+.rfy-seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.rfy-main { display: flex; gap: 10px; padding: 12px 16px 0; }
+:root .rfy-play {
+  flex: 1; min-width: 0; position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 12px;
+  padding: 13px 16px; border: 0; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); animation: none; width: auto;
+}
+.rfy-play::before {
+  content: ''; position: absolute; inset: -60%; z-index: -2;
+  background: conic-gradient(from 0deg, color-mix(in srgb, var(--text) 12%, transparent) 0deg 280deg, #c9a76a 320deg, #f3e2b8 340deg, color-mix(in srgb, var(--text) 12%, transparent) 360deg);
+  animation: rfy-spin 6s linear 4;
+}
+.rfy-play::after { content: ''; position: absolute; inset: 1.5px; z-index: -1; border-radius: 12.5px; background: var(--surface); }
+@keyframes rfy-spin { to { transform: rotate(360deg); } }
+html[data-motion='off'] .rfy-play::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rfy-play::before { animation: none; } }
+.rfy-tri { flex: none; font-size: 18px; color: #9a7a45; }
+:root[data-mode='dark'] .rfy-tri { color: #d9bf8c; }
+.rfy-text b { font-size: 16px; }
+.rfy-text small { font-size: 12.5px; }
+.rfy-read { flex: none; width: 104px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); border-radius: 14px; background: none; color: var(--text); }
+.rfy-read b { font-size: 14px; font-weight: 700; }
+.rfy-read small { font-size: 11.5px; color: var(--muted); text-align: center; }
+.rfy-alt { display: block; margin: 8px 16px 0 18px; padding: 0; border: 0; background: none; font: 600 12.5px var(--font); color: var(--muted); }
+.rfy-alt b { color: var(--text); border-bottom: 1px dotted color-mix(in srgb, var(--text) 50%, transparent); }
+.rfy-both { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 11px 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent); background: none; text-align: left; font: 13.5px var(--font); color: color-mix(in srgb, var(--text) 80%, transparent); }
+.rfy-both b { font-weight: 700; color: var(--text); }
+.rfy-both .go { margin-left: auto; font-weight: 800; font-size: 18px; color: #9a7a45; }
+.rfy-pills { display: flex; gap: 8px; padding: 4px 16px 12px; overflow-x: auto; scrollbar-width: none; }
+.rfy-pills button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 999px; background: none; font: 600 12.5px var(--font); color: color-mix(in srgb, var(--text) 80%, transparent); }
+.rfy > :last-child:is(.rfy-main, .rfy-alt) { margin-bottom: 12px; }

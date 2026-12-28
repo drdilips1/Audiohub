@@ -1098,15 +1098,11 @@ const stars = (r) => {
 /** Where it plays from: the copy's own place, and wherever else you have it (phone, server, cloud). */
 const CATALOG = /^(audible|itunes|apple|gr|goodreads|hc|hardcover|ol|openlibrary|gb|google|discover|sum)$/i;
 function WhereBadges({ book }) {
-  const where = useWhere(book.uid);
   const catalog = book.kind === "discover" || CATALOG.test(String(book.source || ""));
-  if (catalog && !where.length) return null;
+  if (catalog) return null; // where you have it is on the facts line now
   return (
     <div class="book-meta">
       {!catalog && <SourceBadge uid={book.uid} book={book} />}
-      {where.map((w) => (
-        <span class="badge where">{w}</span>
-      ))}
     </div>
   );
 }
@@ -1175,6 +1171,8 @@ function HeroPills({ book, fold, setFold }) {
 
 function HeroFacts({ book, rate = book, tracks }) {
   const { goodreads, audible } = useRatings(book.comic ? null : rate);
+  // Where you have it (phone, TorBox…) ends this line (owner, 28 Dec: it took a row of its own).
+  const where = useWhere(book.uid);
   // When the lookups don't answer (busy, offline): the book's own catalogue stars (Audible results carry them).
   const own = !goodreads && !audible && book.rating > 0 ? { rating: Number(book.rating), count: Number(book.ratings) || 0 } : null;
   const kind = book.source === "pod" ? "Podcast" : isComicBook(book, savedEbooks.get()) ? (book.direction === "rtl" ? "Manga" : "Comic") : book.kind === "text" ? "Ebook" : "Audiobook";
@@ -1185,6 +1183,7 @@ function HeroFacts({ book, rate = book, tracks }) {
     tracks.length > 1 && `${tracks.length} parts`,
     book.series && String(book.series).slice(0, 40),
     book.year,
+    where.length > 0 && `in ${where.join(", ")}`,
   ].filter(Boolean);
   const genres = (book.genres || book.subjects || []).map((g) => (typeof g === "string" ? g : g?.name)).filter(Boolean).slice(0, 3);
   // The main rating big, with stars; Goodreads under it.

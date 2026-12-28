@@ -1,3 +1,4 @@
+import { fmtDuration } from '../lib/format.js';
 import { neutral } from '../lib/edition.js';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
@@ -279,19 +280,25 @@ export function Available({ book, editions }) {
       setBusy('');
     }
   };
-  // Ready for you (owner, 28 Dec — sample 1): one copy picked to play, the rest behind Choose.
-  // Started → the copy you played last (Resume). Otherwise the best ready copy: on this phone, then
-  // your server / cloud / addon, then one a service plays at once, then one it has to fetch first.
+  // Ready for you (owner, 28 Dec — sample 1): one card. Started → the copy you played last (Resume).
+  // Otherwise the best ready copy: on this phone, then your server / cloud / addon, then one a service
+  // plays at once, then one it fetches first. A switch picks another place; Read beside Play.
   const [choose, setChoose] = useState(false);
+  const [place, setPlace] = useState('');
   const rank = (c) => (lastUid && c.act?.book?.uid === lastUid ? 0 : c.act.kind === 'listen' ? (/on this phone|downloaded/.test(c.sub) ? 1 : 2) : c.act.kind === 'quick' ? 3 : c.act.kind === 'fetch' ? 4 : 9);
-  const best = bundle ? null : shown.filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b))[0] || null;
+  const placeName = (c) => (/on this phone|downloaded/.test(c.sub) ? 'On this phone' : placeOf(c) || c.sub.replace(/^instant · /, '').split(' · ')[0]);
+  const hearable = shown.filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b));
+  const places = [...new Set(hearable.filter((c) => rank(c) < 4).map(placeName))].slice(0, 3);
+  const best = (place && hearable.find((c) => placeName(c) === place)) || hearable[0] || null;
   const resume = best && rank(best) === 0 && lastPlace;
-  const others = best ? shown.filter((c) => c !== best) : shown;
-  const moreReady = others.filter((c) => rank(c) < 4).length;
+  const readTile = best ? shown.find((c) => c.act.kind === 'read') : null;
+  const others = best ? shown.filter((c) => c !== best && c !== readTile) : shown;
+  const moreReady = others.filter((c) => rank(c) < 4);
+  const restPills = others.filter((c) => rank(c) >= 4);
   if (!shown.length && !searching) return null;
   return (
     <div class="available">
-      {bundle && (
+      {bundle && !best && (
         <button class="avail-bundle" disabled={!!busy || bundle.checking} onClick={getBoth}>
           <span class="ab-icons">
             <Icon name="headphones" size={16} />
@@ -310,27 +317,65 @@ export function Available({ book, editions }) {
       )}
       {best && (
         <div class="rfy">
-          <span class="rfy-label">{resume ? 'Carry on' : 'Ready for you'}</span>
-          <button class="rfy-play" disabled={!!busy} onClick={() => run(best)}>
-            <span class="rfy-ico">{busy === best.key ? <span class="spinner small" /> : <Icon name={best.act.kind === 'fetch' ? 'download' : 'play'} size={20} fill />}</span>
-            <span class="rfy-text">
-              <b>{resume ? 'Resume' : best.act.kind === 'fetch' ? 'Get & play' : 'Play'}</b>
-              <small>
-                <i class={'avail-dot' + (best.act.kind === 'fetch' ? ' wait' : '')} />
-                {resume ? `where you left off · ${best.sub}` : best.sub}
-              </small>
-            </span>
-          </button>
-          {others.length > 0 && (
-            <button class="rfy-more" onClick={() => setChoose(!choose)}>
-              {moreReady ? `+${moreReady} more ready` : `${others.length} more`} · Choose {choose ? '▴' : '▾'}
+          <div class="rfy-head">
+            <span class="rfy-label">{resume ? 'Carry on' : 'Ready for you'}</span>
+            {places.length > 1 && (
+              <div class="rfy-seg">
+                {places.map((pl) => (
+                  <button class={placeName(best) === pl ? 'on' : ''} onClick={() => setPlace(pl)}>
+                    {pl}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div class="rfy-main">
+            <button class="rfy-play" disabled={!!busy} onClick={() => run(best)}>
+              <span class="rfy-tri">{busy === best.key ? <span class="spinner small" /> : best.act.kind === 'fetch' ? '⤓' : '▶'}</span>
+              <span class="rfy-text">
+                <b>{resume ? 'Resume' : best.act.kind === 'fetch' ? 'Get & play' : 'Play now'}</b>
+                <small>
+                  <i class={'avail-dot' + (best.act.kind === 'fetch' ? ' wait' : '')} />
+                  {[resume ? 'where you left off' : '', best.sub, !resume && book.duration > 0 ? fmtDuration(book.duration) : ''].filter(Boolean).join(' · ')}
+                </small>
+              </span>
             </button>
+            {readTile && (
+              <button class="rfy-read" disabled={!!busy} onClick={() => run(readTile)}>
+                <b>📖 Read</b>
+                <small>{readTile.label.replace(/^Read\s*/, '') || 'ebook'} · {readTile.sub.replace('saved on phone', 'on phone')}</small>
+              </button>
+            )}
+          </div>
+          {moreReady.length > 0 && (
+            <button class="rfy-alt" onClick={() => setChoose(!choose)}>
+              +{moreReady.length} more ready · <b>Choose {choose ? '▴' : '▾'}</b>
+            </button>
+          )}
+          {bundle && (
+            <button class="rfy-both" disabled={!!busy || bundle.checking} onClick={getBoth}>
+              <span>🎧📖</span>
+              <span>
+                <b>Get both</b> — {bundle.checking ? 'checking the ebook is this book…' : lastPlace ? 'carry on and read along, same place' : 'listen and read along, same place'}
+              </span>
+              <span class="go">{busy === bundle.hear.key || bundle.checking ? <span class="spinner small" /> : '›'}</span>
+            </button>
+          )}
+          {(restPills.length > 0 || (choose && moreReady.length > 0)) && (
+            <div class="rfy-pills">
+              {[...(choose ? moreReady : []), ...restPills].map((c) => (
+                <button disabled={!!busy} onClick={() => run(c)}>
+                  {busy === c.key ? <span class="spinner small" /> : null}
+                  {c.label} · {c.sub}
+                </button>
+              ))}
+            </div>
           )}
         </div>
       )}
-      {(!best || choose || searching) && <span class="available-label">{best ? 'Other copies' : 'Available'}</span>}
-      <div class="available-row" hidden={!!best && !choose && !searching}>
-        {(best ? (choose ? others : []) : shown).map((c) => (
+      {!best && <span class="available-label">Available</span>}
+      <div class="available-row" hidden={!!best && !searching}>
+        {(best ? [] : shown).map((c) => (
           <button class={'avail-chip ' + c.act.kind + (c.act.kind === 'listen' || c.act.kind === 'quick' ? ' ready' : '') + (lastUid && c.act?.book?.uid === lastUid ? ' last' : '')} disabled={!!busy} onClick={() => run(c)}>
             {lastUid && c.act?.book?.uid === lastUid && <span class="avail-last">Last played</span>}
             {busy === c.key ? <span class="spinner small" /> : <Icon name={c.icon} size={16} />}
