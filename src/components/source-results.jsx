@@ -658,7 +658,15 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       )}
       {pending && !total && !looseCount && (
         <p class="muted pad-s">
-          <span class="spinner small" /> Searching {sourceAddons().map((a) => a.manifest.name).join(', ') || 'your addons'}…
+          <span class="spinner small" />{' '}
+          {(() => {
+            // Only the sources still searching, shrinking as each answers (the full list stayed up the whole time).
+            const all = sourceAddons().map((a) => a.manifest.name);
+            const left = all.filter((n) => !groups[n] || (groups[n].slow && !groups[n].results?.length && !groups[n].error));
+            const answered = all.length - left.length;
+            if (!all.length) return 'Searching your addons…';
+            return `${answered ? 'Still searching' : 'Searching'} ${left.join(', ')}…${answered ? ` · ${answered} of ${all.length} answered` : ''}`;
+          })()}
         </p>
       )}
       {entries.some(([, g]) => g.slow) && (
