@@ -361,7 +361,7 @@ const langPick = persisted('resultLang', '');
 const langName = (c) => (LANGS.find((l) => l[0] === c)?.[1] || c.toUpperCase()).split(' · ').pop();
 
 /** Results from installed source addons, with Add-to-debrid and Play actions. */
-export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true, onCounts, kindExtra = null }) {
+export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', query: rawQuery = '', book = null, heading = true, onCounts, kindExtra = null, compact = false }) {
   // Source sites list Hindi books in Latin letters.
   const title = translit(rawTitle);
   const author = translit(rawAuthor);
@@ -510,7 +510,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     g.items.length > 1 && !g.key.startsWith('h:') ? (
       <SourceFolder key={g.key} g={g} provider={provider} providers={providers} book={book} account={account} onChanged={refreshAccount} />
     ) : (
-      <SourceRow key={g.items[0].key} r={withAlso(g)} provider={provider} providers={providers} book={book} inAccount={account.get(g.items[0].hash)} onChanged={refreshAccount} />
+      <SourceRow key={g.items[0].key} r={withAlso(g)} provider={provider} providers={providers} book={book} inAccount={account.get(g.items[0].hash)} onChanged={refreshAccount} compact={compact} />
     );
   // Folded: the best three from EACH source, so one busy source can't hide another (owner, 28 Dec).
   const topEach = (groups) => {
@@ -521,8 +521,8 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     groups.length > 0 && (
       <div class="src-sec">
         <div class="src-sec-head">
-          <span>{name}</span>
-          <small>{groups.length}</small>
+          <span>{compact ? 'Through your services' : name}</span>
+          {!compact && <small>{groups.length}</small>}
         </div>
         {/* Folded: the best three of each source as one list, the first marked Best (the source is
             named on each row). Open: a heading per source (AudiobookBay, Knaben…), its results under it. */}
@@ -592,12 +592,12 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     return freeOwn && !pending ? (
       <section class="source-results">
         {onCounts && <Counts n="nothing found" on={onCounts} />}
-        <FreeStreams title={title} author={author} />
+        <FreeStreams title={title} author={author} compact={compact} />
       </section>
     ) : null;
 
   return (
-    <section class="source-results">
+    <section class={'source-results' + (compact ? ' cp' : '')}>
       {onCounts && <Counts n={[audioGroups.length && `${audioGroups.length} audio`, ebookGroups.length && `${ebookGroups.length} ebook`].filter(Boolean).join(' · ') || (pending ? '' : 'nothing found')} on={onCounts} />}
       {(heading || trackerSite) && (
         <div class="src-head">
@@ -704,7 +704,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
       )}
       {!pending && !total && entries.length > 0 && <p class="muted pad-s">{looseCount ? 'No results that are clearly this book.' : 'No source results.'}</p>}
       {showKind === 'audio' && section('Audiobooks', audioGroups, moreAudio, setMoreAudio)}
-      {freeHere && (showKind === 'audio' || freeOwn) && <FreeStreams title={title} author={author} />}
+      {freeHere && (showKind === 'audio' || freeOwn) && <FreeStreams title={title} author={author} compact={compact} />}
       {showKind === 'ebook' && section('Ebooks', ebookGroups, moreEbooks, setMoreEbooks)}
       {market && title && author && !book?.comic && !pending && (
         <button class="btn ghost-wide src-other" disabled={!!other.state} onClick={searchOther}>
@@ -744,7 +744,7 @@ function seedClass(n) {
   return n >= 10 ? 'good' : n > 0 ? 'low' : 'none';
 }
 
-function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) {
+function SourceRow({ r, provider, providers = [], book, inAccount, onChanged, compact = false }) {
   const [extra, setExtra] = useState(false); // RD, links and tracker search, behind ⋯
   const [busy, setBusy] = useState(null); // 'add:<provider>' | 'play'
   const [status, setStatus] = useState(null); // { text, pct (0..1) | null }
@@ -1093,9 +1093,54 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
     window.location.href = link;
   };
 
+  // The book page's compact row (owner, 28 Dec): only what differs between copies (size, language,
+  // site), each service's state as one line of dots (tap one to add it there), one round button
+  // (play, or fetch and play when it isn't ready), the rest behind ⋮.
+  const cp = compact && hasMagnet && !viaApp;
+  const cpTop = cp && (
+    <div class="cp-row">
+      <span class="src-fmt">{formatOf(r) || <Icon name={ebookTorrent ? 'book' : 'headphones'} size={18} />}</span>
+      <div class="cp-mid">
+        <b class="cp-head src-title">
+          {[r.size > 0 && fmtSize(r.size), r.language].filter(Boolean).join(' · ') || prettyName(r.title)}
+        </b>
+        <small class="cp-sub">
+          {[sourceLabel(r.addon), !STORE && r.seeders != null && `${r.seeders} seed${r.seeders === 1 ? '' : 's'}`, prettyName(r.title)].filter(Boolean).join(' · ')}
+        </small>
+        {(providers.length > 0 || home) && (
+          <span class="cp-st">
+            {providers.map((p) => {
+              const a = acc(p);
+              const label = a ? (a.ready ? 'in account' : `${Math.round((a.progress || 0) * 100)}%`) : cachedOn(p) ? 'instant' : 'not cached';
+              return (
+                <button class={readyOn(p) ? 'ok' : ''} disabled={!!busy || !!a} onClick={() => add(p)} aria-label={a ? `In your ${LABEL[p]} · ${label}` : `Add to ${LABEL[p]} (${label})`}>
+                  {busy === 'add:' + p ? <span class="spinner small" /> : <i />}
+                  {SHORT[p]} {label}
+                </button>
+              );
+            })}
+            {home && (
+              <button class={sentHome || book?.source === 'abs' ? 'ok' : ''} disabled={!!busy} onClick={sendHome} aria-label="Send to your home server">
+                {busy === 'home' ? <span class="spinner small" /> : <i />}
+                Home {sentHome ? 'sent' : book?.source === 'abs' ? 'on server' : ''}
+              </button>
+            )}
+          </span>
+        )}
+      </div>
+      <button class={'cp-go' + (ready ? ' on' : '')} disabled={!!busy} onClick={() => (ebookTorrent ? readTorrent(playVia) : play(playVia))} aria-label={(ebookTorrent ? 'Read' : ready ? 'Play' : 'Fetch and play') + (playVia ? ` through ${LABEL[playVia]}` : '')}>
+        {busy === 'play' ? <span class="spinner small" /> : <Icon name={ebookTorrent ? 'book' : ready ? 'play' : 'download'} size={16} />}
+      </button>
+      <button class={'cp-more' + (extra ? ' on' : '')} onClick={() => setExtra(!extra)} aria-label="More options">
+        <Icon name={extra ? 'close' : 'more'} size={16} />
+      </button>
+    </div>
+  );
+
   return (
-    <div class={'src-row' + (ready ? ' is-ready' : '') + (dead ? ' is-dead' : '') + (isEbookResult(r) || ebook ? ' is-ebook' : '')}>
-      <div class="src-top">
+    <div class={'src-row' + (cp ? ' cp' : '') + (ready ? ' is-ready' : '') + (dead ? ' is-dead' : '') + (isEbookResult(r) || ebook ? ' is-ebook' : '')}>
+      {cpTop}
+      {!cp && <div class="src-top">
         {r.cover ? (
           // A comic's cover (from its source), in place of the format badge.
           <img
@@ -1146,8 +1191,8 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           {/* A comic's blurb (its source's description), two lines. */}
           {r.blurb && <p class="src-blurb">{r.blurb}</p>}
         </div>
-      </div>
-      {hasMagnet && (providers.length > 0 || home) && (
+      </div>}
+      {!cp && hasMagnet && (providers.length > 0 || home) && (
         // One row: each service with its state (a green dot: instant / ready) — tap to add.
         <div class="src-services svc-row">
           {providers.map((p) => {
@@ -1224,7 +1269,7 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           unit={r.reader === 'app' ? 'chapter' : 'issue'}
         />
       )}
-      <div class="src-actions ready">
+      {(!cp || extra) && <div class={'src-actions ready' + (cp ? ' cp-extra' : '')}>
         {!hasMagnet && r.downloadsUrl ? (
           <>
             <button class={'btn primary' + (options ? ' on' : '')} onClick={() => setOptions(!options)}>
@@ -1317,10 +1362,10 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
           </a>
         ) : (
           <>
-            <button class="btn primary" disabled={!!busy} onClick={() => (ebookTorrent ? readTorrent(playVia) : play(playVia))}>
+            {!cp && <button class="btn primary" disabled={!!busy} onClick={() => (ebookTorrent ? readTorrent(playVia) : play(playVia))}>
               {busy === 'play' ? <span class="spinner" /> : <Icon name={ebookTorrent ? 'book' : 'play'} size={16} />} {ebookTorrent ? 'Read' : 'Play'}
               {providers.length > 1 && playVia ? ` · ${LABEL[playVia]}` : viaApp ? ` · ${appName}` : ''}
-            </button>
+            </button>}
             {extra && providers
               .filter((p) => p !== playVia)
               .map((p) => (
@@ -1344,14 +1389,14 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged }) 
                 {busy === 'links' ? <span class="spinner" /> : <Icon name="link" size={14} />}
               </button>
             )}
-            {(providers.length > 1 || provider || trackerSite) && (
+            {!cp && (providers.length > 1 || provider || trackerSite) && (
               <button class={'btn secondary play-alt src-dots' + (extra ? ' on' : '')} onClick={() => setExtra(!extra)} aria-label="More options">
                 <Icon name={extra ? 'close' : 'more'} size={16} />
               </button>
             )}
           </>
         )}
-      </div>
+      </div>}
       {extra && trackerSite && (
         <div class="src-chips">
           <button

@@ -13115,3 +13115,41 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 :root .jr-hero .feature-dots { padding-bottom: 6px; }
 :root .screen.home .jr-hero + .jr-sec { margin-top: 0 !important; padding-top: 14px !important; }
 :root .home .jr-hero + .jr-sec .row-head { padding-top: 0; }
+/* Book page copies list (owner, 28 Dec — sample 1): slim rows with only what differs, service
+   states as one line of dots, one quiet round button each, the rest behind ⋮. */
+.src-fold-head b { font-family: var(--jr-serif, var(--display)); font-size: 21px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text) !important; }
+.source-results.cp .src-sec-head span, .free-streams.cp .section-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #9a7a45; }
+:root[data-mode='dark'] .source-results.cp .src-sec-head span, :root[data-mode='dark'] .free-streams.cp .section-label { color: #d9bf8c; }
+.source-results.cp .src-kind button { height: 30px; font-size: 12.5px; font-weight: 700; }
+.source-results.cp .src-kind button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+.source-results.cp .src-list, .free-streams.cp .cp-grp { border: 0; border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.18); overflow: hidden; }
+.free-streams.cp { margin: 18px 0 0; }
+.free-streams.cp .section-label { padding: 0 2px; margin: 0 0 10px; }
+.free-streams.cp .cp-grp > .src-row + .src-row { border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.src-row.cp { padding: 12px 12px 12px 14px !important; box-shadow: none !important; background: none; border: 0; margin: 0; }
+.cp-row { display: flex; align-items: center; gap: 12px; }
+.cp-row .src-fmt { width: 40px !important; height: 40px !important; min-width: 40px !important; border-radius: 10px !important; font-size: 10.5px !important; }
+.cp-mid { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+.cp-head { display: flex !important; align-items: center; gap: 7px; font-size: 14.5px !important; font-weight: 700; line-height: 1.25; }
+.cp-sub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-st { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
+.cp-st button { display: inline-flex; align-items: center; gap: 5px; padding: 0; background: none; border: 0; font: 600 11.5px/1.5 var(--font); color: var(--muted); white-space: nowrap; }
+.cp-st button i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.cp-st button.ok { color: color-mix(in srgb, #2f8a52 80%, var(--text)); }
+.cp-st button.ok i { background: #3fae64; }
+.cp-st .spinner.small { width: 9px; height: 9px; }
+.cp-go, .cp-more { flex: none; display: grid; place-items: center; padding: 0; background: none; color: var(--text); }
+.cp-go { width: 40px; height: 40px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); background: color-mix(in srgb, var(--surface) 80%, var(--bg)); }
+.cp-go.on { border-color: #c9a76a; color: #9a7a45; }
+:root[data-mode='dark'] .cp-go.on { color: #e3c993; }
+.cp-more { width: 26px; height: 40px; border: 0; color: var(--muted); }
+.source-results.cp .src-best > .src-row:first-child .cp-head::after { content: 'Best'; padding: 2px 6px; border-radius: 4px; background: #f3e8d2; color: #9a7a45; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.source-results.cp .src-best > .src-row:first-child .src-title.cp-head::after { margin: 0; vertical-align: 0; display: inline; }
+.cp-free { padding: 2px 6px; border-radius: 4px; background: #dff0e4; color: #2f7a4d; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.src-row.cp .src-actions.cp-extra { margin-top: 10px; justify-content: flex-start; flex-wrap: wrap; padding-left: 52px; }
+.src-row.cp .src-actions.cp-extra > .btn { background: none; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); box-shadow: none; }
+.src-row.cp.is-ready { box-shadow: none !important; }
+/* "Show 1 result with no seeders" and the like: a small line, not a big button. */
+.source-results.cp > .btn.ghost-wide { display: block; width: auto; height: auto; min-height: 0; margin: 12px 2px 0; padding: 0; background: none; border: 0; box-shadow: none; text-align: left; font: 600 13px/1.4 var(--font); color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
+.cp-head { white-space: nowrap; }
+.source-results.cp .src-best > .src-row:first-child .cp-head::after { flex: none; white-space: nowrap; }

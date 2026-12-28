@@ -18,7 +18,7 @@ const NAMES = { lv: 'LibriVox', par: PARABLE, ...Object.fromEntries(Object.entri
 const siteOf = (h) => (h.via === 'lv' ? 'lv' : h.source);
 const cache = new Map(); // query -> hits, for this session
 
-export function FreeStreams({ title, author }) {
+export function FreeStreams({ title, author, compact = false }) {
   const q = `${mainTitle(title)} ${surname(author || '')}`.trim();
   const [hits, setHits] = useState(() => cache.get(q) || null);
   useEffect(() => {
@@ -45,9 +45,39 @@ export function FreeStreams({ title, author }) {
   // site-error lines — a site that didn't answer is asked again next time.
   if (!q || !hits?.length) return null;
   return (
-    <section class="free-streams">
-      <h3 class="section-label pad">Free to stream</h3>
-      {hits.map((h) => (
+    <section class={'free-streams' + (compact ? ' cp' : '')}>
+      <h3 class="section-label pad">{compact ? 'Free to stream · no account' : 'Free to stream'}</h3>
+      {compact && (
+        <div class="cp-grp">
+          {hits.map((h) => (
+            <div class="src-row cp" key={h.uid}>
+              <div class="cp-row">
+                <span class="src-fmt">{siteOf(h) === 'par' ? 'M4B' : 'MP3'}</span>
+                <button class="cp-mid free-open" onClick={() => nav.push('book', { book: h })}>
+                  <b class="cp-head">
+                    {NAMES[siteOf(h)] || 'Free'} <span class="cp-free">Free</span>
+                  </b>
+                  <small class="cp-sub">
+                    {h.author ? `${h.author} · ` : ''}
+                    {siteOf(h) === 'lv' ? 'public domain, volunteers' : siteOf(h) === 'par' ? 'one file with chapters' : 'in parts'}
+                  </small>
+                </button>
+                <button
+                  class="cp-go on"
+                  aria-label="Play"
+                  onClick={() => {
+                    toast('Getting its parts…');
+                    player.openAndPlay(h, getDetails).catch((e) => toast(e.message));
+                  }}
+                >
+                  <Icon name="play" size={16} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {!compact && hits.map((h) => (
         <div class="src-row free-row" key={h.uid}>
           <button class="free-open" onClick={() => nav.push('book', { book: h })}>
             <b>{h.title}</b>

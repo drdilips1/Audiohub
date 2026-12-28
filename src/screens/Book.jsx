@@ -504,13 +504,13 @@ export function Book({ book: initial, surprise: fromDice }) {
         <section class={"src-fold" + (srcOpen ? " open" : "")}>
           <button class="src-fold-head" aria-expanded={srcOpen} onClick={() => setSrcOpen(!srcOpen)}>
             <span>
-              <b>Sources{srcCount ? ` · ${srcCount}` : ""}</b>
-              <small>{!srcCount ? "Looking in your services and addons…" : srcCount === "nothing found" ? "Nothing found in your services and addons" : srcOpen ? "Tap to fold" : "Tap to see them"}</small>
+              <b>All copies</b>
+              <small>{!srcCount ? "Looking in your services and addons…" : srcCount === "nothing found" ? "Nothing found in your services and addons" : `${srcCount}${srcOpen ? " · best first" : " · tap to see them"}`}</small>
             </span>
             <i aria-hidden="true">{srcOpen ? "▴" : "▾"}</i>
           </button>
           <div class="src-fold-body" hidden={!srcOpen}>
-            <SourceResults title={srcTitle} author={srcAuthor} book={book} onCounts={setSrcCount} kindExtra={<StoryShotsChip book={book} />} />
+            <SourceResults title={srcTitle} author={srcAuthor} book={book} onCounts={setSrcCount} kindExtra={<StoryShotsChip book={book} compact />} compact />
           </div>
         </section>
       )}
