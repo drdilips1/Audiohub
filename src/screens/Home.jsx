@@ -30,7 +30,7 @@ import { nav, useBackClose } from '../lib/nav.js';
 import { GENRES } from './genres.js';
 import { tasteShelves, moreLike } from '../lib/shelves.js';
 import { HINDI_ALL } from './hindi.js';
-import { audible, realBook } from '../sources/catalogs.js';
+import { audible, realBook, worthy } from '../sources/catalogs.js';
 import { waitlist, cancel, playNow } from '../lib/waitlist.js';
 import { toast, Cover } from '../components/common.jsx';
 import { getDetails } from '../sources/index.js';
@@ -153,7 +153,7 @@ export async function recommendedForYou() {
   const picks = nonFiction(r.length ? rankForYou(notOwned(r)) : []);
   // Well-rated best sellers in your topics fill it out. Books recommended on an earlier day go to
   // the back, so the front of the row is new each day (owner, 28 Dec: "never changes").
-  const extra = rankForYou(notOwned(await topicPool().catch(() => []))).filter((b) => !picks.some((x) => x.uid === b.uid));
+  const extra = rankForYou(notOwned(await topicPool().catch(() => [])).filter((b) => worthy(b))).filter((b) => !picks.some((x) => x.uid === b.uid));
   const all = [...picks, ...extra];
   const list = [...all.filter((b) => !recOld(b)), ...all.filter(recOld)].slice(0, 24).map(noRank);
   noteRecShown(list.slice(0, 10));
@@ -161,7 +161,7 @@ export async function recommendedForYou() {
 }
 async function newReleases() {
   const now = Date.now();
-  const all = notOwned(await topicPool()).filter((b) => b.released && b.released <= now);
+  const all = notOwned(await topicPool()).filter((b) => b.released && b.released <= now && worthy(b, { strict: false }));
   let fresh = all.filter((b) => b.released >= now - 120 * 864e5);
   if (fresh.length < 8) fresh = all.filter((b) => b.released >= now - 365 * 864e5);
   return fresh
@@ -170,7 +170,7 @@ async function newReleases() {
     .map(({ rank, ...b }) => b);
 }
 async function topThisMonth() {
-  const r = await topicPool();
+  const r = (await topicPool()).filter((b) => worthy(b)); // best sellers, but only well-rated ones
   return r.slice(0, 20).map((b, i) => ({ ...b, rank: i + 1 }));
 }
 

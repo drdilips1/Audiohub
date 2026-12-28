@@ -10,7 +10,7 @@ import { rankForYou, fitsHours, scoreBook } from '../lib/taste.js';
 import { anchorBooks, tasteShelves } from '../lib/shelves.js';
 import { seriesOf, seriesBooks, statusIn, nextIn } from '../lib/series.js';
 import { fixFor } from '../lib/meta.js';
-import { audible, MARKETS, booksIn } from '../sources/catalogs.js';
+import { audible, MARKETS, booksIn, worthy } from '../sources/catalogs.js';
 import { absSrc } from '../sources/index.js';
 import { localCfg } from '../sources/local.js';
 import * as itunes from '../sources/itunes.js';
@@ -73,7 +73,7 @@ export const moodShelf = (keys, { hours, sort } = {}) => {
         const b = p[i];
         if (b && !seen.has(b.uid)) seen.add(b.uid) && all.push(b);
       }
-    let out = notOwned(all).filter((b) => fitsHours(b, hours));
+    let out = notOwned(all).filter((b) => fitsHours(b, hours) && worthy(b, { strict: false }));
     const ranked = rankForYou(out);
     out = ranked.length >= 8 ? ranked : out;
     if (sort) out = [...out].sort(sort);
@@ -85,7 +85,7 @@ export const moodShelf = (keys, { hours, sort } = {}) => {
     const save = (items) => items.length && moodCache.set((c) => ({ ...c, [id]: { t: Date.now(), items } }));
     if (hit?.items?.length) {
       if (Date.now() - hit.t > 12 * 3600e3) fetchList().then(save).catch(() => {});
-      return hit.items;
+      return hit.items.filter((b) => worthy(b, { strict: false })); // lists saved before the floor
     }
     const items = await fetchList();
     save(items);
