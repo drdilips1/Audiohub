@@ -25,14 +25,6 @@ export function Frame({ src, shape }) {
   const setR = (v) => setSeen({ src, r: v });
   if (!src) return <div class="jg-frame" />;
   const near = r && Math.abs(r - shape) / shape < 0.06; // the cover fits the frame: just fill it
-  // Blurred mirrored edges only on the few wide pictures: on every tall card (rows of dozens, mostly
-  // square audiobook covers) the blur layers made pages freeze and stop scrolling (owner, 28 Dec).
-  if (shape <= 1)
-    return (
-      <div class="jg-frame lite">
-        <img src={src} alt="" loading="lazy" decoding="async" class={near ? 'fill' : ''} onLoad={(e) => e.currentTarget.naturalWidth > 10 && !r && setR(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-      </div>
-    );
   const horiz = r > 0 && shape > r; // the frame is wider than the cover: carry it on left and right
   const pct = horiz ? (r / shape) * 100 : r ? (shape / r) * 100 : 100; // the cover's share of the frame
   const at = (100 - pct) / 2;
