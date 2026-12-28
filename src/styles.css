@@ -13454,3 +13454,7 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 :root .d-rows .d-short .row::before { display: none !important; }
 :root .d-rows .jr-sec .row-head > div { flex-direction: column !important; }
 :root .screen.discover .d-rows > .row.row:first-child { margin-top: 18px !important; }
+
+/* Tall cards: the whole cover on a soft tint, no blur layers (fast scrolling). */
+.jg-frame.lite > img { object-fit: contain; object-position: center bottom; }
+.jg-frame.lite > img.fill { object-fit: cover; }
