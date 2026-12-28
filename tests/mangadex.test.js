@@ -1,13 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readSearch, readFeed, readPages } from '../src/sources/mangadex.js';
+import { readFeed, readPages } from '../src/sources/mangadex.js';
 import { issueList, pageList } from '../src/lib/comics.js';
 
 describe('MangaDex', () => {
-  it('search answer → comic results read in the app', () => {
-    const [r] = readSearch({ data: [{ id: 'abc', attributes: { title: { en: 'Frieren' }, originalLanguage: 'ja', year: 2020, description: { en: 'After  the hero’s party…' } }, relationships: [{ type: 'cover_art', attributes: { fileName: 'c.jpg' } }, { type: 'author', attributes: { name: 'Kanehito Yamada' } }] }] }, 'frieren');
-    expect(r).toMatchObject({ title: 'Frieren', author: 'Kanehito Yamada', contentType: 'comic', reader: 'app', direction: 'rtl', cover: 'https://uploads.mangadex.org/covers/abc/c.jpg.256.jpg', blurb: 'After the hero’s party…', year: '2020' });
-    expect(r.issuesUrl).toMatch(/^https:\/\/api\.mangadex\.org\/manga\/abc\/feed\?/);
-  });
   it('feed → one chapter per number, external and empty ones left out, in the reader’s list', () => {
     const d = readFeed({
       data: [

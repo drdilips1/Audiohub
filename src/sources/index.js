@@ -62,7 +62,6 @@ export const SOURCES = {
   ad: { name: 'AllDebrid', short: 'AllDebrid', hue: 15, kind: 'Cloud', blurb: 'Stream audiobooks from your AllDebrid cloud', impl: cloud },
   pm: { name: 'Premiumize', short: 'Premiumize', hue: 5, kind: 'Cloud', blurb: 'Stream audiobooks from your Premiumize cloud', impl: cloud },
   dl: { name: 'Debrid-Link', short: 'Debrid-Link', hue: 190, kind: 'Cloud', blurb: 'Stream audiobooks from your Debrid-Link cloud', impl: cloud },
-  my: { name: 'My debrid', short: 'My debrid', hue: 95, kind: 'Cloud', blurb: 'Your own downloads, on your home computer', impl: cloud, hidden: STORE },
   addon: { name: 'Addons', short: 'Addon', hue: 185, kind: 'Listen', blurb: 'Community catalog addons', impl: addonSrc },
   hc: { name: 'Hardcover', short: 'Hardcover', hue: 255, kind: 'Shelves', blurb: 'Your reading shelves, synced both ways', impl: hc },
   pod: { name: 'Podcasts', short: 'Podcast', hue: 280, kind: 'Listen', blurb: 'Podcast episodes', impl: pods, hidden: true },

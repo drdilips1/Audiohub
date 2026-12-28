@@ -1,47 +1,10 @@
-// MangaDex (official public API, api.mangadex.org): manga found by title, read in the app's comic
-// reader. Its answers are turned into the reader's own shapes — a chapter list ({ issues }) and a
-// chapter's pages ({ pages }) — so the reader, downloads and progress work as for any series.
-import { getJson, qs } from '../lib/http.js';
-import { settings } from '../lib/store.js';
+// MangaDex (official public API, api.mangadex.org): series already saved from it read in the app's comic
+// reader (its search was removed 28 Dec). Its answers are turned into the reader's own shapes — a
+// chapter list ({ issues }) and a chapter's pages ({ pages }) — so the reader, downloads and progress
+// work as for any series.
+import { getJson } from '../lib/http.js';
 
 const API = 'https://api.mangadex.org';
-export const mdOn = () => import.meta.env.VITE_EDITION !== 'store' && settings.get().mangadex !== false;
-const lang = () => settings.get().mangaLang || 'en';
-
-const pick = (o) => (o && (o.en || o['ja-ro'] || Object.values(o)[0])) || '';
-
-/** /manga search answer → comic results (the shape sourceaddons.js makes for comic sources). */
-export function readSearch(d, want = '') {
-  return (d?.data || []).map((m, i) => {
-    const a = m.attributes || {};
-    const rel = (t) => (m.relationships || []).filter((r) => r.type === t);
-    const cover = rel('cover_art')[0]?.attributes?.fileName;
-    const title = pick(a.title) || pick((a.altTitles || [])[0]);
-    const lc = String(a.originalLanguage || '');
-    return {
-      key: `mangadex:${m.id}`,
-      addon: 'MangaDex',
-      provider: 'MangaDex',
-      contentType: 'comic',
-      title,
-      author: rel('author').map((r) => r.attributes?.name).filter(Boolean).join(', '),
-      cover: cover ? `https://uploads.mangadex.org/covers/${m.id}/${cover}.256.jpg` : '',
-      blurb: String(pick(a.description)).replace(/\s+/g, ' ').trim().slice(0, 300),
-      year: a.year ? String(a.year) : '',
-      reader: 'app',
-      access: 'free',
-      issuesUrl: `${API}/manga/${m.id}/feed?` + qs({ 'translatedLanguage[]': lang(), 'order[chapter]': 'desc', limit: 500, includeExternalUrl: 0, 'contentRating[]': ['safe', 'suggestive'] }),
-      // Japanese manga right to left; Korean / Chinese webtoons top to bottom.
-      direction: lc === 'ja' ? 'rtl' : lc === 'ko' || lc.startsWith('zh') ? 'vertical' : '',
-      link: `https://mangadex.org/title/${m.id}`,
-      score: want ? 1 - i / 100 : 1,
-      size: 0,
-      seeders: null,
-      magnet: '',
-      hash: '',
-    };
-  });
-}
 
 /** Chapter feed → the reader's chapter list, newest first, one per chapter number. */
 export function readFeed(d) {
@@ -85,16 +48,4 @@ export async function comicJson(url, opts = {}) {
     return readFeed({ data: all });
   }
   return getJson(url, opts);
-}
-
-/** Manga by title (with covers and authors). */
-export async function mdSearch(q) {
-  const t = String(q || '').trim();
-  if (!t || !mdOn()) return [];
-  const d = await getJson(
-    `${API}/manga?` +
-      qs({ title: t, limit: 8, 'includes[]': ['cover_art', 'author'], 'availableTranslatedLanguage[]': lang(), 'contentRating[]': ['safe', 'suggestive'], 'order[relevance]': 'desc', hasAvailableChapters: 'true' }),
-    { timeout: 15000 },
-  );
-  return readSearch(d, t);
 }

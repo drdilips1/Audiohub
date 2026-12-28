@@ -275,7 +275,7 @@ function DownloadOptions({ url, page, title, comic = false }) {
   );
 }
 
-// Every service by name (My debrid and any other too); the store edition shows the name you gave it.
+// Every service by name; the store edition shows the name you gave it.
 const LABEL = new Proxy({}, { get: (_, p) => providerName(p) });
 
 // ---- what's ready right now, for the book page's "Available" row --------------

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { memo, lazy, Suspense } from 'preact/compat';
+import { memo } from 'preact/compat';
 import { Grid, Empty, Skeleton, AskButton } from '../components/common.jsx';
 import { Icon } from '../components/icons.jsx';
 import { searchAll, SOURCES, sourceRank } from '../sources/index.js';
-import { persisted, useStore, settings } from '../lib/store.js';
-import { STORE } from '../lib/edition.js';
+import { persisted, useStore } from '../lib/store.js';
 import { nav } from '../lib/nav.js';
 import { BooksellerAnswer, askNow, looksLikeRequest } from '../components/bookseller.jsx';
 import { SourceResults } from '../components/source-results.jsx';
@@ -144,11 +143,6 @@ export function Discover() {
 
 // Results are drawn separately from the search box so typing doesn't redraw every grid.
 // Royal Road (full edition only: the store edition names no site, so it isn't even in that build).
-// Off for now (owner, 28 Dec: they don't work on the phone — MangaDex blocked, Royal Road asks for a
-// human check). The code stays: set OFF_FOR_NOW to false to bring both back.
-const OFF_FOR_NOW = true;
-const WebNovels = import.meta.env.VITE_EDITION === 'store' || OFF_FOR_NOW ? null : lazy(() => import('../components/web-novels.jsx').then((m) => ({ default: m.WebNovels })));
-const MangaResults = import.meta.env.VITE_EDITION === 'store' || OFF_FOR_NOW ? null : lazy(() => import('../components/manga-results.jsx').then((m) => ({ default: m.MangaResults })));
 
 const Results = memo(function Results({ results, filter, setFilter, term, pending }) {
   const groups = Object.entries(results)
@@ -173,16 +167,6 @@ const Results = memo(function Results({ results, filter, setFilter, term, pendin
         <ResultGroup key={src} src={src} items={items} />
       ))}
       {sourceAddons().length > 0 && (filter === 'all' || filter === 'audio' || filter === 'text') && <SourceResults query={term} title={term} />}
-      {MangaResults && !STORE && settings.get().mangadex !== false && (filter === 'all' || filter === 'text') && (
-        <Suspense fallback={null}>
-          <MangaResults term={term} />
-        </Suspense>
-      )}
-      {WebNovels && !STORE && settings.get().webNovels !== false && (filter === 'all' || filter === 'text') && (
-        <Suspense fallback={null}>
-          <WebNovels term={term} />
-        </Suspense>
-      )}
       {(results.au || !pending) && seed && <RelatedRows book={seed} label={seed.title} />}
       {!pending && !total && !sourceAddons().length && (
         <Empty icon="search" title="No matches">
