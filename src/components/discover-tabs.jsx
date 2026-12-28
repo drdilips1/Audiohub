@@ -255,7 +255,7 @@ const KINDS = [
   ['fic', 'Fiction'],
   ['non', 'Non-fiction'],
 ];
-const moodPick = persisted('discMood', { mood: 'mind', hours: '', kind: '' });
+export const moodPick = persisted('discMood', { mood: 'mind', hours: '', kind: '' });
 function Moods() {
   const pick = useStore(moodPick);
   const m = MOODS.find((x) => x[0] === pick.mood) || MOODS[0];

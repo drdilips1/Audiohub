@@ -34,6 +34,10 @@ import { finishLine } from "../lib/stats.js";
 import { ownDescription, tidyDescription } from "../lib/describe.js";
 import { lastOfWork, copyFor } from "../lib/lastplayed.js";
 import { nav, useBackClose } from "../lib/nav.js";
+import { GENRES } from "./genres.js";
+import { moodPick, discTab } from "../components/discover-tabs.jsx";
+import { libView } from "./Library.jsx";
+import { torboxLibrary, realdebridLibrary } from "../sources/debrid.js";
 import * as qb from "../sources/qbit.js";
 import { canSendToKindle, sendToKindle, shareEbook } from "../lib/kindle.js";
 import { cloudReaderBook, savedEbooks } from "../lib/epub.js";
@@ -346,13 +350,13 @@ export function Book({ book: initial, surprise: fromDice }) {
           {(book.author || narrator) && (
             <p class="bk-people">
               {book.author && (
-                <span>
-                  By <PeopleLinks names={book.author} role="author" />
+                <span class="bk-who" title="Author">
+                  <Icon name="user" size={13} /> <PeopleLinks names={book.author} role="author" />
                 </span>
               )}
               {narrator && (
-                <span>
-                  Read by <PeopleLinks names={narrator} role="narrator" />
+                <span class="bk-who" title="Narrator">
+                  <Icon name="mic" size={13} /> <PeopleLinks names={narrator} role="narrator" />
                 </span>
               )}
               {book.source !== "pod" && book.source !== "sum" && <Publisher book={book} facts={facts} />}
@@ -1169,6 +1173,44 @@ function HeroPills({ book, fold, setFold }) {
   );
 }
 
+// Things on the hero line that take you somewhere (owner, 28 Dec): the length → Discover's books of
+// about that length; "in TorBox" → your TorBox books; "On this phone" → the books stored on it.
+const discoverTab = (setup) => {
+  setup();
+  openSearch(""); // to Discover with its search box empty, so the books show (not old results)
+  if (nav.state().stack.length) nav.tab("discover"); // a book open there: back to Discover itself
+};
+function heroLink(f, book) {
+  if (book.duration > 0 && f === fmtDuration(book.duration)) {
+    const h = book.duration / 3600;
+    const hours = h < 5 ? "0-5" : h < 12 ? "5-12" : "12-";
+    return () =>
+      discoverTab(() => {
+        moodPick.set((x) => ({ ...x, hours }));
+        discTab.set("moods");
+      });
+  }
+  const m = /^in (.+)$/.exec(String(f));
+  if (!m) return null;
+  const places = m[1].split(", ");
+  const tb = places.find((x) => /torbox/i.test(x));
+  const rd = places.find((x) => /real-debrid/i.test(x));
+  if (tb) return () => nav.push("shelf", { title: tb, subtitle: "Ready in your account", load: torboxLibrary, kind: book.kind === "text" ? "text" : "" });
+  if (rd) return () => nav.push("shelf", { title: rd, subtitle: "Ready in your account", load: realdebridLibrary, kind: book.kind === "text" ? "text" : "" });
+  if (places.includes("On this phone"))
+    return () => {
+      libView.set((v) => ({ ...v, tab: book.kind === "text" ? "text" : "audio", where: "phone", open: true }));
+      nav.tab("library");
+      window.scrollTo(0, 0);
+    };
+  return null;
+}
+/** A genre tag → that category's page (Discover's own when it has one). */
+function openGenre(name) {
+  const g = GENRES.find((x) => x.match.test(name)) || { name, au: name, match: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") };
+  nav.push("browse", { genre: g });
+}
+
 function HeroFacts({ book, rate = book, tracks }) {
   const { goodreads, audible } = useRatings(book.comic ? null : rate);
   // Where you have it (phone, TorBox…) ends this line (owner, 28 Dec: it took a row of its own).
@@ -1192,8 +1234,32 @@ function HeroFacts({ book, rate = book, tracks }) {
   const big = main || second;
   return (
     <>
-      <p class="book-facts">{facts.join(" · ")}</p>
-      {genres.length > 0 && <p class="book-genres">{genres.join(" · ")}</p>}
+      <p class="book-facts">
+        {facts.map((f, i) => (
+          <>
+            {i > 0 && " · "}
+            {heroLink(f, book) ? (
+              <button class="bk-link" onClick={heroLink(f, book)}>
+                {f}
+              </button>
+            ) : (
+              f
+            )}
+          </>
+        ))}
+      </p>
+      {genres.length > 0 && (
+        <p class="book-genres">
+          {genres.map((g, i) => (
+            <>
+              {i > 0 && " · "}
+              <button class="bk-link" onClick={() => openGenre(g)}>
+                {g}
+              </button>
+            </>
+          ))}
+        </p>
+      )}
       {big && (
         <button class="book-bigrate" onClick={() => big.url && openExternal(big.url)}>
           <b>{big.rating.toFixed(1)}</b> <span class="stars">{stars(big.rating)}</span>
