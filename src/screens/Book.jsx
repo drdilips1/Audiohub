@@ -155,7 +155,7 @@ export function Book({ book: initial, surprise: fromDice }) {
   useEffect(() => {
     if (initial.kind === "discover" || ident === book) return;
     let alive = true;
-    findEditions(ident).then((e) => alive && setEditions(e), () => {});
+    findEditions(ident, (p) => alive && setEditions(p)).then((e) => alive && setEditions(e), () => {});
     return () => (alive = false);
   }, [initial.uid, ident.title]);
   const [editions, setEditions] = useState(null);
@@ -199,14 +199,14 @@ export function Book({ book: initial, surprise: fromDice }) {
         // you can get it again (sources, your cloud, free copies).
         if (e.gone) {
           setBook({ ...initial, kind: "discover", goneFrom: initial.source });
-          findEditions(initial).then((x) => alive && setEditions(x));
+          findEditions(initial, (p) => alive && setEditions(p)).then((x) => alive && setEditions(x));
         } else setError(e.message);
       })
       .finally(() => alive && setLoading(false));
     // A comic: its sources below are the editions (no audiobook servers or cloud for comics).
     if (initial.kind === "discover" && initial.comic) setEditions({ server: [], cloud: [], addons: [], audio: [], text: [], searched: [] });
     else if (initial.kind === "discover")
-      findEditions(initial).then((e) => alive && setEditions(e));
+      findEditions(initial, (p) => alive && setEditions(p)).then((e) => alive && setEditions(e));
     if (hc.connected())
       hc.knownStatus(initial)
         .then((st) => alive && setHcStatus(st || 0))
@@ -729,7 +729,7 @@ export function Book({ book: initial, surprise: fromDice }) {
       )}
         </>
       )}
-      {book.kind === "discover" && editions && !srcHere && (
+      {book.kind === "discover" && editions && !editions.pending && !srcHere && (
         <section class="pad" id="where-to-get">
           <h3 class="section-label">{book.comic ? "Where to read it" : "Where to listen or read"}</h3>
           {!editions ? (

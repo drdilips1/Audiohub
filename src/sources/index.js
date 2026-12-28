@@ -218,7 +218,8 @@ export function searchAll(term, onResult) {
 
 // Find listenable / readable copies of a book discovered elsewhere (Open Library,
 // Hardcover, Goodreads) across every connected source.
-export async function findEditions(book) {
+/** onPartial(result): called each time one service answers ({ …, pending: true }), so copies show as they're found. */
+export async function findEditions(book, onPartial) {
   // Hindi titles are searched in Latin letters too ("गोदान" → "godan"): most sources list them that way.
   const t = mainTitle(hasDevanagari(book.title) ? translit(book.title) : book.title);
   const author = translit((book.author || '').split(',')[0].trim());
@@ -240,31 +241,42 @@ export async function findEditions(book) {
       return text.includes(sn) || (!b.author && sameTitle(b));
     });
   const plain = t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  const [audio, text, server, cloudHits, addonHits, addonHits2] = await Promise.all([
+  const got = [[], [], [], [], [], []];
+  const build = (pending) => {
+    const [audio, text, server, cloudHits, addonHits, addonHits2] = got;
+    const seen = new Set();
+    const addons = [...addonHits, ...addonHits2].filter((b) => !seen.has(b.uid) && seen.add(b.uid));
+    return {
+      server: byTitle(server),
+      cloud: byTitle(cloudHits),
+      addons: addons.slice(0, 12),
+      audio,
+      text: text.slice(0, 8),
+      pending,
+      searched: [
+        absSrc.connected() && enabled('abs') && 'your Audiobookshelf',
+        cloud.tbConnected() && enabled('tb') && 'your TorBox files',
+        cloud.rdConnected() && enabled('rd') && 'your Real-Debrid files',
+        enabled('addon') && addonSrc.count() > 0 && `${addonSrc.count()} addon${addonSrc.count() > 1 ? 's' : ''}`,
+        enabled('ia') && 'LibriVox/Internet Archive',
+        enabled('gb') && 'Project Gutenberg',
+      ].filter(Boolean),
+    };
+  };
+  const each = (p, i) =>
+    Promise.resolve(p).then((list) => {
+      got[i] = list || [];
+      if (onPartial && list?.length) onPartial(build(true));
+    });
+  await Promise.all([
     enabled('ia') ? safe(ia.query(`title:(${plain})${surname ? ` AND creator:(${surname})` : ''}`, { rows: 8 })) : [],
     enabled('gb') ? safe(gb.search(`${plain} ${surname}`.trim())) : [],
     enabled('abs') && absSrc.connected() ? safe(absSrc.search(plain)) : [],
     (enabled('tb') && cloud.tbConnected()) || (enabled('rd') && cloud.rdConnected()) ? safe(cloud.search(plain)) : [],
     enabled('addon') ? safe(addonSrc.search(plain)) : [],
     enabled('addon') && surname ? safe(addonSrc.search(`${plain} ${surname}`)) : [],
-  ]);
-  const seen = new Set();
-  const addons = [...addonHits, ...addonHits2].filter((b) => !seen.has(b.uid) && seen.add(b.uid));
-  return {
-    server: byTitle(server),
-    cloud: byTitle(cloudHits),
-    addons: addons.slice(0, 12),
-    audio,
-    text: text.slice(0, 8),
-    searched: [
-      absSrc.connected() && enabled('abs') && 'your Audiobookshelf',
-      cloud.tbConnected() && enabled('tb') && 'your TorBox files',
-      cloud.rdConnected() && enabled('rd') && 'your Real-Debrid files',
-      enabled('addon') && addonSrc.count() > 0 && `${addonSrc.count()} addon${addonSrc.count() > 1 ? 's' : ''}`,
-      enabled('ia') && 'LibriVox/Internet Archive',
-      enabled('gb') && 'Project Gutenberg',
-    ].filter(Boolean),
-  };
+  ].map(each));
+  return build(false);
 }
 
 /**
