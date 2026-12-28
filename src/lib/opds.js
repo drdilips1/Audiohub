@@ -141,7 +141,8 @@ export function opdsGuesses(url) {
     return [url];
   }
   const root = u.origin + u.pathname.replace(/\/+$/, '');
-  const out = [u.href, root + '/opds', root + '/opds/v1.2/catalog', root + '/feed.php'];
-  if (u.pathname !== '/') out.push(u.origin + '/opds');
+  // Grimmory and Booklore: /api/v1/opds; BookOrbit and others: /opds, /api/opds.
+  const out = [u.href, root + '/opds', root + '/api/v1/opds', root + '/opds/v1.2/catalog', root + '/api/opds', root + '/feed.php'];
+  if (u.pathname !== '/') out.push(u.origin + '/opds', u.origin + '/api/v1/opds');
   return [...new Set(out)];
 }

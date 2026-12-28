@@ -1449,7 +1449,9 @@ function saveProgress(force = false) {
   lastSaved = { uid: state.book.uid, g };
   lastSave = now;
   const d = state.duration;
-  const finished = state.index === state.tracks.length - 1 && ((d > 0 && state.time >= d - 2) || outroAt > 0);
+  // Finish line (Ink & Echo): you choose how far in a book counts as finished (default: the end).
+  const line = Number(settings.get().finishAt) || 0;
+  const finished = (state.index === state.tracks.length - 1 && ((d > 0 && state.time >= d - 2) || outroAt > 0)) || (line > 0 && total > 0 && g / total >= line);
   const uid = state.book.uid;
   progress.set((p) => ({
     ...p,

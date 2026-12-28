@@ -3,7 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { TopBar, Cover } from '../components/common.jsx';
 import { Icon } from '../components/icons.jsx';
 import { useStore, progress } from '../lib/store.js';
-import { listenLog, readLog, summary, flush } from '../lib/stats.js';
+import { listenLog, readLog, summary, flush, activity, removeActivity, clearActivity } from '../lib/stats.js';
 import { nav } from '../lib/nav.js';
 
 const hm = (s) => {
@@ -176,6 +176,8 @@ export function Stats() {
         </section>
       )}
 
+      <History kind={kind} log={reading ? rlog : log} />
+
       <p class="st-foot">
         <Icon name="info" size={14} /> {reading ? 'Reading time (the reader open and in use, or reading aloud)' : 'Listening time'} is counted on this phone{since ? ` since ${since}` : ' from now on'}. All time and Most listened also include books from before, or from another device — as far as you've got into each; books started and finished come from all your books.
       </p>
@@ -220,5 +222,52 @@ function Bars({ values, labels, tips, highlight = -1 }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Activity history (Ink & Echo): the time behind these stats, one line per book per day; remove one or clear all. */
+function History({ kind, log }) {
+  const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const list = useMemo(() => (open ? activity(kind) : []), [open, kind, log]);
+  const verb = kind === 'read' ? 'reading' : 'listening';
+  return (
+    <section class="st-card st-history">
+      <button class="st-history-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <h3>Activity history</h3>
+        <Icon name={open ? 'up' : 'down'} size={16} />
+      </button>
+      {open && !list.length && <p class="muted small">No {verb} time recorded yet.</p>}
+      {open &&
+        (more ? list : list.slice(0, 30)).map((a) => (
+          <div class="st-row st-hist-row" key={a.day + a.uid}>
+            <Cover book={a.book} />
+            <div>
+              <b>{a.book.title || 'A book'}</b>
+              <small>
+                {new Date(a.day + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {hm(a.secs)}
+              </small>
+            </div>
+            <button class="icon-btn" aria-label={`Remove this ${verb} time`} onClick={() => removeActivity(kind, a.day, a.uid)}>
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        ))}
+      {open && list.length > 30 && !more && (
+        <button class="link-btn" onClick={() => setMore(true)}>
+          Show all {list.length}
+        </button>
+      )}
+      {open && list.length > 0 && (
+        <button
+          class="link-btn st-hist-clear"
+          onClick={() => {
+            if (confirm(`Clear all ${verb} history? Your progress and finished books stay.`)) clearActivity(kind);
+          }}
+        >
+          Clear all {verb} history
+        </button>
+      )}
+    </section>
   );
 }

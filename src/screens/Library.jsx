@@ -3,7 +3,7 @@ import { Grid, Empty, BookCover, toast, BookCard } from '../components/common.js
 import { Icon } from '../components/icons.jsx';
 import { library, progress, useStore, forgetBook, persisted, clearPodcastHistory, bookTags } from '../lib/store.js';
 import { allTags } from '../components/book-tags.jsx';
-import { FolderGrid, FolderHead } from '../components/lib-folders.jsx';
+import { FolderGrid, FolderHead, SmartHead, smartRule, smartMatch } from '../components/lib-folders.jsx';
 import { categoriesFor } from '../lib/categories.js';
 import { localSrc } from '../sources/index.js';
 import { fmtDuration } from '../lib/format.js';
@@ -361,10 +361,11 @@ export function Library() {
   }, [subs]);
   const inCat = (c) => subs.all.filter((b) => catsOf(b).includes(c));
   const folder = tab === 'folders' && where.startsWith('tag:') ? where.slice(4) : null;
+  const smartId = tab === 'folders' && where.startsWith('smart:') ? where.slice(6) : null;
   const everything = useMemo(() => (tab === 'folders' ? groups.everything : []), [groups, tab]);
   const fresh = subs
     ? where.startsWith('tag:') ? tagged(where.slice(4)) : where.startsWith('cat:') ? inCat(where.slice(4)) : subs[where] || subs.all
-    : tab === 'folders' ? (folder ? everything.filter((b) => (tagMap[b.uid] || []).includes(folder)) : [])
+    : tab === 'folders' ? (smartId ? everything.filter((b) => smartMatch(smartRule(smartId) || {}, b, prog, tagMap)) : folder ? everything.filter((b) => (tagMap[b.uid] || []).includes(folder)) : [])
     : groups[tab] || [];
   // Phone books are listed once a folder has been scanned.
   useEffect(() => {
@@ -530,14 +531,15 @@ export function Library() {
           </div>
         </div>
       )}
+      {smartId && <SmartHead id={smartId} count={items.length} onGone={() => setWhere('all')} />}
       {folder && <FolderHead name={folder} count={items.length} onRenamed={(to) => setWhere('tag:' + to)} onGone={() => setWhere('all')} />}
       {tab !== 'podcasts' && tab !== 'found' && <MissingCovers items={items} local={local} silent />}
       {subs && where === 'phone' && !items.length ? (
         <PhoneEmpty />
       ) : tab === 'found' ? (
         <FoundShelves shelves={shelves} />
-      ) : tab === 'folders' && !folder ? (
-        <FolderGrid books={everything} prog={prog} onOpen={(n) => setWhere('tag:' + n)} />
+      ) : tab === 'folders' && !folder && !smartId ? (
+        <FolderGrid books={everything} prog={prog} onOpen={(n) => setWhere(n.startsWith('smart:') ? n : 'tag:' + n)} />
       ) : tab === 'podcasts' ? (
         <div class="lib-pods">
           {items.length > 0 && (

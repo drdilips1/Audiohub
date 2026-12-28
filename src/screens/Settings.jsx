@@ -40,7 +40,7 @@ import { ACCENTS, PALETTES, activePalette, isInk } from '../lib/theme.js';
 import { WALLPAPERS, wallpaperUrl, saveCustom, useCustomWallpaper } from '../lib/wallpaper.js';
 import { APP_VERSION } from '../components/update.jsx';
 import { ReportCard, SupportLinks } from '../components/report.jsx';
-import { PROVIDERS, clearMetaCache } from '../lib/meta.js';
+import { PROVIDERS, clearMetaCache, COVER_SOURCES, restyleCovers, undoRestyle, lastRestyle } from '../lib/meta.js';
 import { AccountCard, NameRow, VoicesCard, DownloadsCard, FindOrderCard } from './settings-extra.jsx';
 import { storageReport } from '../lib/storage-trim.js';
 import { UpdateCard, updateAvailable } from '../components/update.jsx';
@@ -1646,7 +1646,7 @@ function KoSyncCard() {
   return (
     <form class="set-form" onSubmit={(e) => (e.preventDefault(), go(false))}>
       <p class="muted">
-        Keep your place in a book the same here and in KOReader on your e-reader (KOReader → Tools → Progress sync, same account). Works for EPUBs saved on this phone that are the
+        Keep your place in a book the same here and in KOReader on your e-reader (KOReader → Tools → Progress sync, same account). Grimmory, BookOrbit and Booklore have their own KOReader sync: put that server's KOReader sync address, user name and password here, and your place goes to your own library (and on to Seekquel, if you linked it there). Works for EPUBs saved on this phone that are the
         same file as on the e-reader.
       </p>
       <input placeholder="Server" value={f.server} onInput={set('server')} autocapitalize="off" autocorrect="off" spellcheck={false} />
@@ -1827,6 +1827,59 @@ function AddonsCard() {
         </div>
       )}
     </>
+  );
+}
+
+/** Cover sources (Ink & Echo): every book in your library gets its cover from one place; Undo puts them back. */
+function CoverSourcesCard() {
+  const [src, setSrc] = useState('apple');
+  const [run, setRun] = useState(null); // { done, total, found }
+  const [undo, setUndo] = useState(() => lastRestyle());
+  const books = () => {
+    const seen = new Set();
+    const all = [...Object.values(library.get() || {}), ...Object.values(progress.get() || {}).map((p) => p?.book)];
+    return all.filter((b) => b?.uid && !seen.has(b.uid) && seen.add(b.uid));
+  };
+  const go = async () => {
+    const list = books();
+    if (!list.length) return toast('No books in your library yet');
+    if (!confirm(`Replace the covers of ${list.length} books with ${COVER_SOURCES[src].name} covers? Books it has no match for keep theirs, and you can undo it.`)) return;
+    setRun({ done: 0, total: list.length, found: 0 });
+    const r = await restyleCovers(list, src, (done, total, found) => setRun({ done, total, found })).catch(() => ({ found: 0, total: list.length }));
+    setRun(null);
+    setUndo(lastRestyle());
+    toast(r.found ? `${r.found} new cover${r.found === 1 ? '' : 's'}${r.total > r.found ? ` · ${r.total - r.found} kept as they were` : ''}` : 'No matching covers found there');
+  };
+  return (
+    <div class="set-card cover-sources">
+      <b>Covers for your whole library</b>
+      <small class="muted">Pick where covers come from and change every book at once. For one book: its ⋯ menu → Find cover & details.</small>
+      <div class="chips">
+        {Object.entries(COVER_SOURCES).map(([k, s]) => (
+          <button class={'pill small' + (src === k ? ' active' : '')} onClick={() => setSrc(k)} title={s.note}>
+            {s.name}
+          </button>
+        ))}
+      </div>
+      <small class="muted">{COVER_SOURCES[src].note}</small>
+      <div class="cover-sources-actions">
+        <button class="btn primary" disabled={!!run} onClick={go}>
+          {run ? `Covers ${run.done}/${run.total} · ${run.found} new` : 'Replace all covers'}
+        </button>
+        {undo && !run && (
+          <button
+            class="pill small"
+            onClick={() => {
+              const n = undoRestyle();
+              setUndo(null);
+              toast(`Put back ${n} cover${n === 1 ? '' : 's'}`);
+            }}
+          >
+            Undo last change
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -2113,8 +2166,9 @@ export function Settings() {
       <Section icon="headphones" title="Voices">
         <VoicesCard />
       </Section>
-      <Section icon="info" title="Metadata providers">
+      <Section icon="info" title="Metadata providers" keys="covers cover source apple audible google whole library replace">
         <MetadataCard />
+        <CoverSourcesCard />
       </Section>
       <Section icon="book" title="Hardcover">
         <HardcoverCard />
@@ -2263,7 +2317,8 @@ export function Settings() {
         {(platform === 'android' || platform === 'ios') && <QuoteWidgetRows st={st} />}
       </Section>
 
-      <Section icon="headphones" title="Playback" keys="skip speed sleep timer silence boost car pause rewind">
+      <Section icon="headphones" title="Playback" keys="skip speed sleep timer silence boost car pause rewind finish finished line">
+        <Stepper label="Counts as finished at" value={Number(st.finishAt) || 0} options={[0, 0.98, 0.95, 0.9]} fmt={(v) => (v ? Math.round(v * 100) + '%' : 'the end')} onChange={(v) => settings.patch({ finishAt: v })} />
         <Stepper label="Skip back" value={st.skipBack} options={[5, 10, 15, 30, 60]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipBack: v })} />
         <Stepper label="Skip forward" value={st.skipForward} options={[10, 15, 30, 45, 60]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipForward: v })} />
         <Toggle label="Scenes: find the exact spot" hint="After jumping to a scene you asked for, the app listens to a few seconds with live text and moves to the scene's own sentence (about 15 seconds more). Off: it stays at its first estimate." on={st.sceneCorrect !== false} onChange={(v) => settings.patch({ sceneCorrect: v })} />

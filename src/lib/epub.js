@@ -318,6 +318,10 @@ export async function epubToHtml(data, zip = null) {
         el.replaceWith(...el.childNodes); // keep the text, drop the old formatting tag
         return;
       }
+      // Footnotes (Ink & Echo's pop-ups): a link's own kind ("noteref") is read before the epub:
+      // attributes go; every id is kept as "file#id" so a link anywhere in the book finds it.
+      const kind = tag === 'a' ? `${el.getAttribute('epub:type') || ''} ${el.getAttribute('role') || ''}` : '';
+      if (el.id) el.setAttribute('data-iw-id', `${m.href}#${el.id}`);
       for (const a of [...el.attributes]) {
         const n = a.name.toLowerCase();
         if (DROP_ATTRS.test(n)) el.removeAttribute(a.name);
@@ -326,7 +330,15 @@ export async function epubToHtml(data, zip = null) {
       if (tag === 'a') {
         const href = el.getAttribute('href') || '';
         if (/^https?:/i.test(href)) el.setAttribute('target', '_blank');
-        else el.removeAttribute('href'); // internal links: the reader scrolls instead
+        else {
+          el.removeAttribute('href'); // internal links: the reader scrolls instead
+          const frag = href.includes('#') ? href.slice(href.indexOf('#') + 1) : '';
+          if (frag && !/^[a-z]+:/i.test(href)) {
+            el.setAttribute('data-iw-href', `${href.startsWith('#') ? m.href : join(m.href, href)}#${decodeURIComponent(frag)}`);
+            const short = el.textContent.trim().length <= 4 || !!el.closest('sup') || !!el.querySelector('sup');
+            if (/noteref|doc-noteref/i.test(kind) || short) el.setAttribute('data-iw-note', '1');
+          }
+        }
       }
     });
     // svg wrappers left empty after image replacement

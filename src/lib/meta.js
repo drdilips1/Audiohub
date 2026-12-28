@@ -608,3 +608,60 @@ export async function searchCovers(term) {
   for (let i = 0; i < 8; i++) for (const l of lists) if (l[i]?.cover && l[i]?.title) out.push(l[i]);
   return out.slice(0, 30);
 }
+
+// ---- Cover sources for the whole library (Ink & Echo): every book's cover from one place ----
+export const COVER_SOURCES = {
+  apple: { name: 'Apple Books audiobooks', note: 'Square audiobook covers', find: (t) => appleCovers(t, 'audiobook') },
+  audible: { name: 'Audible', note: 'Square audiobook covers', find: (t) => audibleCat.search(t).then((l) => l.slice(0, 8)) },
+  print: { name: 'Apple Books print editions', note: 'Tall book covers', find: (t) => appleCovers(t, 'ebook') },
+  google: { name: 'Google Books', note: 'Tall book covers, most books', find: (t) => googleBooks.search(t).then((l) => l.slice(0, 8)) },
+};
+const restyleUndo = persisted('coverRestyleUndo', null); // { at, src, was: { uid: the book's details before, or null } }
+export const lastRestyle = () => restyleUndo.get();
+
+/** One book's cover from one source ('' if that source has no good match). */
+export async function coverFrom(b, src) {
+  const title = searchTitle(b.title);
+  const find = COVER_SOURCES[src]?.find;
+  if (!title || !find) return '';
+  const author = String(b.author || '').split(',')[0].trim();
+  const want = { title, author };
+  for (const term of author ? [`${title} ${author}`, title] : [title]) {
+    const hit = (await find(term).catch(() => [])).find((h) => coverFits(want, h));
+    if (hit?.cover) return hiRes(hit.cover);
+  }
+  return '';
+}
+
+/** Gives every book a cover from `src` (books it has no match for keep theirs); Undo puts them back. */
+export async function restyleCovers(books, src, onProgress = () => {}) {
+  const was = {};
+  const queue = books.filter((b) => b?.uid && b.title && b.source !== 'pod' && b.kind !== 'pod');
+  let done = 0;
+  let found = 0;
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (queue.length) {
+        const b = queue.shift();
+        const cover = await coverFrom(b, src).catch(() => '');
+        if (cover) {
+          was[b.uid] = fixFor(b.uid) || null;
+          setFix(b.uid, { ...(fixFor(b.uid) || {}), cover });
+          found++;
+        }
+        onProgress(++done, books.length, found);
+      }
+    })
+  );
+  if (found) restyleUndo.set({ at: Date.now(), src, was });
+  return { found, total: books.length };
+}
+
+/** Puts back the covers from before the last whole-library change. */
+export function undoRestyle() {
+  const u = restyleUndo.get();
+  if (!u) return 0;
+  for (const [uid, before] of Object.entries(u.was)) setFix(uid, before);
+  restyleUndo.set(null);
+  return Object.keys(u.was).length;
+}
