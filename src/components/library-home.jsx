@@ -5,7 +5,7 @@ import { BookCard, BookCover, Empty } from './common.jsx';
 import { Icon } from './icons.jsx';
 import { nav } from '../lib/nav.js';
 import { useStore, progress, bookTags } from '../lib/store.js';
-import { folderNames, emptyFolders } from './lib-folders.jsx';
+import { folderNames, emptyFolders, smartFolders, smartMatch } from './lib-folders.jsx';
 import { aiOff } from '../lib/ai.js';
 import { fmtDuration } from '../lib/format.js';
 import * as player from '../lib/player.js';
@@ -67,28 +67,24 @@ function ContinueCard({ book }) {
 }
 
 /** Your folders as chips; tap one to open it. */
-function FolderRow({ onAll, onOpen }) {
-  const names = folderNames(useStore(bookTags), useStore(emptyFolders));
-  if (!names.length) return null;
-  return (
-    <section class="lh-row">
-      <header class="lh-head">
-        <h3>
-          Folders <small>{names.length}</small>
-        </h3>
-        <button class="lh-all" onClick={onAll}>
-          See all
-        </button>
-      </header>
-      <div class="row-scroll lf-chips">
-        {names.map((n) => (
-          <button class="pill" onClick={() => onOpen(n)}>
-            <Icon name="folder" size={14} /> {n}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
+/** Each folder as its own row of covers, like the other shelves (empty folders: Library → Folders). */
+function FolderRows({ everything, onOpen }) {
+  const tags = useStore(bookTags);
+  const prog = useStore(progress);
+  const smart = useStore(smartFolders);
+  const names = folderNames(tags, useStore(emptyFolders));
+  if (!names.length && !smart.length) return null;
+  const books = everything();
+  return [
+    ...smart.map((f) => {
+      const items = books.filter((b) => smartMatch(f, b, prog, tags));
+      return <Shelf key={'smart:' + f.id} title={'✦ ' + f.name} count={items.length} items={items} onAll={() => onOpen('smart:' + f.id)} />;
+    }),
+    ...names.map((n) => {
+      const items = books.filter((b) => (tags[b.uid] || []).includes(n));
+      return <Shelf key={n} title={n} count={items.length} items={items} onAll={() => onOpen('tag:' + n)} />;
+    }),
+  ];
 }
 
 export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone }) {
@@ -107,6 +103,7 @@ export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone })
         heading={false}
         more={[
           ...(openPhone ? [{ k: 'files', icon: 'headphones', name: 'Phone files', open: openPhone }] : []),
+          { k: 'folders', icon: 'folder', name: 'Folders', open: () => openTab('folders') },
           ...(!groups.podcasts.length ? [{ k: 'pods', icon: 'mic', name: 'Podcasts', open: () => openTab('podcasts') }] : []),
         ]}
       />
@@ -116,7 +113,7 @@ export function LibraryHome({ groups, shelves = [], stats, openTab, openPhone })
       <Shelf title="Found" count={found.length} items={found} onAll={() => openTab('found')} />
       <Shelf title="Audiobooks" count={groups.audio.all.length} items={groups.audio.all} onAll={() => openTab('audio')} />
       <Shelf title="Ebooks" count={groups.text.all.length} items={groups.text.all} onAll={() => openTab('text')} />
-      <FolderRow onAll={() => openTab('folders')} onOpen={(n) => openTab('folders', 'tag:' + n)} />
+      <FolderRows everything={() => groups.everything} onOpen={(w) => openTab('folders', w)} />
       <Shelf title="Comics" count={groups.comics?.all.length || 0} items={groups.comics?.all || []} onAll={() => openTab('comics')} />
       <Shelf title="Podcast episodes" count={groups.podcasts.length} items={groups.podcasts} onAll={() => openTab('podcasts')} />
       <Shelf title="Finished" count={groups.finished.length} items={groups.finished} onAll={() => openTab('finished')} />
