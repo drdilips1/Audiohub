@@ -28,7 +28,9 @@ export function PullToRefresh({ onRefresh, enabled = true }) {
       setPull((p) => {
         if (p >= THRESHOLD) {
           setBusy(true);
-          Promise.resolve(onRefresh())
+          // A refresh that throws at once must not leave the circle up for good.
+          Promise.resolve()
+            .then(() => onRefresh())
             .catch(() => {})
             .finally(() => setTimeout(() => setBusy(false), 500));
         }
