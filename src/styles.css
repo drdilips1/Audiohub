@@ -13186,3 +13186,24 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 .jg-row.n3 .jg-name { font-size: 13.5px; }
 .jg-sub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jg-row.n3 .jg-sub { font-size: 11.5px; }
+/* Discover: every choice in one row of dropdown pills (owner, 28 Dec — like Dipash). */
+.jd-pills { display: flex; align-items: center; gap: 8px; padding: 0 20px 4px; overflow-x: auto; scrollbar-width: none; }
+.jd-pills::-webkit-scrollbar { display: none; }
+.jd-pill { position: relative; flex: none; display: inline-flex; align-items: center; height: 42px; border-radius: 21px; background: color-mix(in srgb, var(--text) 8%, var(--bg)); }
+.jd-pill:first-child { background: var(--text); }
+.jd-pill:first-child select { color: var(--bg); }
+.jd-pill select { -webkit-appearance: none; appearance: none; height: 100%; padding: 0 34px 0 16px; border: 0; background: none; color: var(--text); font: 600 14px var(--font); outline: none; }
+.jd-pill::after { content: ''; position: absolute; right: 15px; top: 50%; margin-top: -2px; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: 0.55; pointer-events: none; color: var(--text); }
+.jd-pill:first-child::after { color: var(--bg); }
+.jd-pills .d-dice { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--text) 8%, var(--bg)); font-size: 18px; }
+.jd-sec { padding: 18px 20px 4px; }
+.jd-sec h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif); font-size: 25px; font-weight: 600; line-height: 1.15; color: var(--text); }
+.jd-sec p { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.jd-sec .link-btn { font-weight: 700; }
+.jd-sec .d-info { font-size: 15px; background: none; border: 0; color: var(--muted); }
+.disc2 .d-sec.d-compact { padding-top: 0; }
+/* No masthead on Discover (owner, 28 Dec): the search box at the top. */
+:root .discover .search-box.d-search { margin-top: calc(var(--safe-top) + 18px); }
+.jd-pill select { field-sizing: content; max-width: 62vw; text-overflow: ellipsis; }
+:root .disc2 .jd-sec h2 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+.jg-caps { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

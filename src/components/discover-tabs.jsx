@@ -258,7 +258,6 @@ const KINDS = [
 const moodPick = persisted('discMood', { mood: 'mind', hours: '', kind: '' });
 function Moods() {
   const pick = useStore(moodPick);
-  const set = (p) => moodPick.set((x) => ({ ...x, ...p }));
   const m = MOODS.find((x) => x[0] === pick.mood) || MOODS[0];
   const [items, setItems] = useState(null);
   useEffect(() => {
@@ -272,29 +271,7 @@ function Moods() {
   const shown = items && tagged(items.filter((b) => (pick.kind === 'fic' ? isFiction(b) : pick.kind === 'non' ? !isFiction(b) : true)));
   return (
     <section class="d-sec d-compact">
-      {/* One row of moods, one row of filters, and the books straight under them (before: six big
-          tiles, then "How long?", then Fiction / Non-fiction — the books started two screens down). */}
-      <div class="d-minichips d-scroll">
-        {MOODS.map(([k, icon, title]) => (
-          <button class={k === m[0] ? 'on' : ''} onClick={() => set({ mood: k })}>
-            {MOOD_EMOJI[k]} {title}
-          </button>
-        ))}
-      </div>
-      <div class="d-minichips d-scroll">
-        {LENGTHS.map(([k, l]) => (
-          <button class={pick.hours === k ? 'on' : ''} onClick={() => set({ hours: k })}>
-            {k ? l : 'Any length'}
-          </button>
-        ))}
-        <span class="d-chipsep" />
-        {KINDS.map(([k, l]) => (
-          <button class={pick.kind === k ? 'on' : ''} onClick={() => set({ kind: k })}>
-            {k ? l : 'All'}
-          </button>
-        ))}
-      </div>
-      <p class="d-hint">{m[3]} · best match first, not in your library</p>
+      <JdHead title={`${MOOD_EMOJI[m[0]]} ${m[2]}`} note={`${m[3]} · best match first, not in your library`} />
       {!shown ? (
         <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div>
       ) : shown.length ? (
@@ -338,27 +315,7 @@ function Genres() {
   }, [cur.g.name]);
   return (
     <section class="d-sec d-compact">
-      <div class="d-minichips d-scroll">
-        {all.map((x) => (
-          <button class={x === cur ? 'on' : ''} onClick={() => genrePick.set(x.g.name)}>
-            {x.icon ? `${x.icon} ` : ''}
-            {x.label}
-          </button>
-        ))}
-      </div>
-      <p class="d-hint">
-        <button class={'link-btn' + (order === 'rated' ? ' on' : '')} onClick={() => genreOrder.set('rated')}>
-          Top rated
-        </button>
-        {' · '}
-        <button class={'link-btn' + (order === 'match' ? ' on' : '')} onClick={() => genreOrder.set('match')}>
-          Best match
-        </button>
-        {' · '}
-        <button class="link-btn" onClick={() => nav.push('browse', { genre: cur.g })}>
-          everything in {cur.label} →
-        </button>
-      </p>
+      <JdHead title={cur.label} note={order === 'rated' ? 'Top rated first' : 'Best match for you first'} more={() => nav.push('browse', { genre: cur.g })} />
       {!items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <JournalGallery items={tagged(order === 'rated' ? [...items].sort(byRating) : items)} /> : <p class="muted">Nothing here right now — try another genre.</p>}
     </section>
   );
@@ -432,31 +389,10 @@ function FreeClassics() {
     });
     return () => (live = false);
   }, [key]);
-  const [LANGS, GENRES_FREE] = useFreeLists();
-  const set = (patch) => freeLook.set({ ...f, ...patch });
   return (
     <section class="d-sec d-compact free-classics">
-      <div class="d-freehead">
-        <select class="d-select" value={f.lang} onChange={(e) => set({ lang: e.currentTarget.value })} aria-label="Language">
-          {LANGS.map(([k, l]) => (
-            <option value={k}>{l}</option>
-          ))}
-        </select>
-        <button class="d-chip" onClick={() => set({ sort: f.sort === 'new' ? 'popular' : 'new' })}>
-          {f.sort === 'new' ? 'Newest' : 'Most listened'} ⇅
-        </button>
-        <button class="d-info" aria-label="What are these?" onClick={() => setWhy(!why)}>
-          ⓘ
-        </button>
-      </div>
+      <JdHead title="Free classics" note={f.sort === 'new' ? 'Newest first' : 'Most listened first'} info={() => setWhy(!why)} />
       {why && <p class="d-hint">Public-domain audiobooks read by volunteers (LibriVox, Project Gutenberg) — free to listen, nothing to sign up for. Public domain in the US; a few may still be in copyright where you live.</p>}
-      <div class="d-minichips d-scroll">
-        {GENRES_FREE.map(([k, l]) => (
-          <button class={f.genre === k ? 'on' : ''} onClick={() => set({ genre: k })}>
-            {l}
-          </button>
-        ))}
-      </div>
       {err && !items?.length ? <p class="muted pad-s">{err}</p> : !items ? <div class="grid">{Array.from({ length: 6 }, () => <Skeleton />)}</div> : items.length ? <JournalGallery items={items} /> : <p class="muted pad-s">Nothing here with these choices — try another genre or language.</p>}
     </section>
   );
@@ -470,6 +406,84 @@ function useFreeLists() {
   return l;
 }
 
+/** The journal heading over a tab's books: a serif title, a quiet note, See all → when there's more. */
+function JdHead({ title, note, more, info }) {
+  return (
+    <div class="jd-sec">
+      <h2>
+        {title}
+        {info && (
+          <button class="d-info" aria-label="What are these?" onClick={info}>
+            ⓘ
+          </button>
+        )}
+      </h2>
+      {(note || more) && (
+        <p>
+          {note}
+          {more && (
+            <button class="link-btn" onClick={more}>
+              See all →
+            </button>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One dropdown pill: a native list (light, works with every phone's own picker). */
+function Pick({ value, options, onChange, label }) {
+  return (
+    <label class={'jd-pill' + (value ? ' set' : '')}>
+      <select value={value} aria-label={label} onChange={(e) => onChange(e.currentTarget.value)}>
+        {options.map(([k, l]) => (
+          <option value={k}>{l}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Every choice for the tab you're on, collapsed into one row of pills (owner, 28 Dec — like Dipash). */
+function Pills({ tab, lang }) {
+  const mood = useStore(moodPick);
+  const genre = useStore(genrePick);
+  const order = useStore(genreOrder);
+  const f = useStore(freeLook);
+  const [FREE_LANGS, FREE_GENRES] = useFreeLists();
+  const setMood = (p) => moodPick.set((x) => ({ ...x, ...p }));
+  const setFree = (p) => freeLook.set({ ...f, ...p });
+  const genres = [...FAV_GENRES.map(([icon, label, name]) => [name, `${icon} ${label}`]), ...GENRES.filter((g) => !FAV_GENRES.some((x) => x[2] === g.name)).map((g) => [g.name, g.name.replace(/\u2011/g, '-')])];
+  return (
+    <>
+      <Pick label="Show" value={tab} options={TABS} onChange={(v) => discTab.set(v)} />
+      {tab === 'moods' && (
+        <>
+          <Pick label="Mood" value={mood.mood} options={MOODS.map(([k, , t]) => [k, `${MOOD_EMOJI[k]} ${t}`])} onChange={(v) => setMood({ mood: v })} />
+          <Pick label="Length" value={mood.hours} options={LENGTHS.map(([k, l]) => [k, k ? l : 'Any length'])} onChange={(v) => setMood({ hours: v })} />
+          <Pick label="Fiction or not" value={mood.kind} options={KINDS.map(([k, l]) => [k, k ? l : 'All kinds'])} onChange={(v) => setMood({ kind: v })} />
+        </>
+      )}
+      {tab === 'genres' && (
+        <>
+          <Pick label="Genre" value={genre} options={genres} onChange={(v) => genrePick.set(v)} />
+          <Pick label="Order" value={order} options={[['rated', 'Top rated'], ['match', 'Best match']]} onChange={(v) => genreOrder.set(v)} />
+        </>
+      )}
+      {tab === 'free' && (
+        <>
+          <Pick label="Language" value={f.lang} options={FREE_LANGS} onChange={(v) => setFree({ lang: v })} />
+          <Pick label="Genre" value={f.genre} options={FREE_GENRES.map(([k, l]) => [k, k ? l : 'All genres'])} onChange={(v) => setFree({ genre: v })} />
+          <Pick label="Order" value={f.sort === 'new' ? 'new' : 'popular'} options={[['popular', 'Most listened'], ['new', 'Newest']]} onChange={(v) => setFree({ sort: v })} />
+        </>
+      )}
+      {/* Books in another language: that language's Audible store (Free has its own choice). */}
+      {tab !== 'free' && <Pick label="Books in" value={lang} options={[['', 'English'], ...Object.entries(MARKETS).map(([k, [, , name]]) => [k, name])]} onChange={(v) => booksIn.set(v)} />}
+    </>
+  );
+}
+
 export function DiscoverBrowse() {
   const tab = useStore(discTab);
   const lang = useStore(booksIn);
@@ -477,28 +491,12 @@ export function DiscoverBrowse() {
   useStore(settings);
   return (
     <div class="disc2">
-      <div class="d-tabs">
-        {TABS.map(([k, l]) => (
-          <button class={tab === k ? 'on' : ''} onClick={() => discTab.set(k)}>
-            {l}
-          </button>
-        ))}
+      <div class="jd-pills">
+        <Pills tab={tab} lang={lang} />
         <button class="d-dice" aria-label="Surprise me: one strong pick for you" title="Surprise me" disabled={busy} onClick={() => (setBusy(true), surprise().finally(() => setBusy(false)))}>
           {busy ? <span class="spinner small" /> : '🎲'}
         </button>
       </div>
-      {/* Books in another language: that language's Audible store (Free has its own choice). */}
-      {tab !== 'free' && (
-        <label class="d-lang">
-          Books in
-          <select class="d-select" value={lang} onChange={(e) => booksIn.set(e.currentTarget.value)} aria-label="Books in">
-            <option value="">English</option>
-            {Object.entries(MARKETS).map(([k, [, , name]]) => (
-              <option value={k}>{name}</option>
-            ))}
-          </select>
-        </label>
-      )}
       <div key={lang}>{tab === 'moods' ? <Moods /> : tab === 'genres' ? <Genres /> : tab === 'lists' ? <Lists /> : tab === 'free' ? <FreeClassics /> : <ForYou />}</div>
     </div>
   );
