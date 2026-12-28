@@ -13326,3 +13326,30 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 .bk-link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
 .bk-who { white-space: nowrap; }
 .bk-who > .icon { vertical-align: -1px; margin-right: 1px; opacity: 0.6; }
+/* Library in the journal look (owner, 28 Dec — like Discover and Podcasts). */
+:root .library .library-head:not(.in-shelf) { padding: 6px 16px 0; gap: 8px; align-items: center; }
+.lib-top-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 10px 0 18px; border-radius: 27px; background: var(--surface); color: var(--muted); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.18); }
+.lib-top-search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 15px var(--font); color: var(--text); }
+.lib-top-search input::-webkit-search-cancel-button { display: none; }
+:root .library .lh-stats { display: block; margin: 14px 16px 4px; padding: 0; border: 0; background: none; font: 700 10.5px var(--font); letter-spacing: 0.16em; text-transform: uppercase; color: #9a7a45; text-align: left; }
+:root[data-mode='dark'] .library .lh-stats { color: #d9bf8c; }
+:root .library .lh-head { align-items: baseline; padding: 22px 16px 10px; }
+:root .library .lh-head h3 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-size: 25px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text) !important; }
+:root .library .lh-head h3 small { font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+:root .library .lh-all { font: 700 13px var(--font); color: var(--accent); background: none; border: 0; }
+/* Continue: the wide picture with its story. */
+:root .library .lh-continue.jl-cont { display: block; margin: 18px 16px 6px; padding: 0; background: none; border: 0; box-shadow: none; color: var(--text); }
+.jl-art { position: relative; }
+.jl-play { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(255, 253, 249, 0.92); color: #26211c; box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.5); }
+.jl-play .icon.tri { transform: translateX(1.5px); }
+.jl-cont .lh-bar { height: 3px; margin-top: 10px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.jl-cont .lh-bar i { display: block; height: 100%; background: #c9a76a; }
+/* Inside a shelf: the tabs as pills. */
+:root .library .lib-tabs { gap: 8px; padding: 4px 16px; background: none; border: 0; box-shadow: none; }
+:root .library .lib-tabs button { flex: none; height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: color-mix(in srgb, var(--text) 8%, var(--bg)); color: var(--text); font: 600 14px var(--font); box-shadow: none; }
+:root .library .lib-tabs button.on { background: var(--text); color: var(--bg); }
+.jl-art .jg-frame { aspect-ratio: 16 / 9; }
+/* Library shelves: bare covers with the text under them, like the gallery (no boxes). */
+:root .library .lh-row .book-card { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+:root .library .lh-row .book-card-cover .cover { border-radius: 12px; }
+:root .library .lh-row .row-scroll { gap: 14px; padding-left: 16px; padding-right: 16px; }

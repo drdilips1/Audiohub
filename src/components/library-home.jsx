@@ -1,16 +1,18 @@
 // Library's front page: the book you're on, then a row per shelf (in progress, read later,
 // found, audiobooks, ebooks, podcasts, finished) — "See all" opens that shelf with its filters.
 import { useState } from 'preact/hooks';
-import { BookCard, BookCover, Empty } from './common.jsx';
+import { BookCard, Empty } from './common.jsx';
 import { Icon } from './icons.jsx';
 import { nav } from '../lib/nav.js';
 import { useStore, progress, bookTags } from '../lib/store.js';
 import { folderNames, emptyFolders, smartFolders, smartMatch } from './lib-folders.jsx';
 import { aiOff } from '../lib/ai.js';
-import { fmtDuration } from '../lib/format.js';
+import { fmtDuration, hiResCover } from '../lib/format.js';
 import * as player from '../lib/player.js';
 import { getDetails } from '../sources/index.js';
 import { YourBooks } from './your-books.jsx';
+import { Frame } from './journal-gallery.jsx';
+import { useLocalCover } from '../sources/local.js';
 
 const shown = (b) => String(b?.title || '').replace(/^[\s\-–—_.,:;]+/, '');
 
@@ -23,7 +25,7 @@ function Shelf({ title, count, items, onAll }) {
           {title} {count > 0 && <small>{count}</small>}
         </h3>
         <button class="lh-all" onClick={onAll}>
-          See all
+          See all →
         </button>
       </header>
       <div class="row-scroll">
@@ -40,6 +42,7 @@ function ContinueCard({ book }) {
   const text = book.kind === 'text';
   const left = p?.total && !text ? `${fmtDuration(Math.max(0, p.total - p.global))} left` : p?.percent ? `${Math.round(p.percent * 100)}% read` : '';
   const pct = Math.round((p?.percent || 0) * 100);
+  const local = useLocalCover(book);
   const go = (e) => {
     e.stopPropagation();
     if (text) return nav.push('reader', { book });
@@ -47,21 +50,20 @@ function ContinueCard({ book }) {
     player.openAndPlay(book, getDetails);
   };
   return (
-    <div class="lh-continue" role="button" onClick={() => nav.push(text ? 'reader' : 'book', { book })}>
-      <div class="lh-cover">
-        <BookCover book={book} />
+    // The journal's wide picture (owner, 28 Dec): the cover whole, carried past its edges; the story under it.
+    <div class="lh-continue jl-cont" role="button" onClick={() => nav.push(text ? 'reader' : 'book', { book })}>
+      <div class="jl-art">
+        <Frame src={local || hiResCover(book.cover)} shape={16 / 9} />
+        <button class="jl-play" aria-label={text ? `Read ${shown(book)}` : `Play ${shown(book)}`} onClick={go}>
+          <Icon name={text ? 'book' : 'play'} size={22} class={text ? '' : 'tri'} />
+        </button>
       </div>
-      <div class="lh-info">
-        <small>{text ? 'CONTINUE READING' : 'CONTINUE'}</small>
-        <b>{shown(book)}</b>
-        <span>{[book.author, left].filter(Boolean).join(' · ')}</span>
-        <div class="lh-bar">
-          <i style={{ width: pct + '%' }} />
-        </div>
+      <span class="jg-caps">{[text ? 'Continue reading' : 'Continue', left].filter(Boolean).join(' · ')}</span>
+      <span class="jg-title">{shown(book)}</span>
+      <span class="jg-blurb">{book.author}</span>
+      <div class="lh-bar">
+        <i style={{ width: pct + '%' }} />
       </div>
-      <button class="lh-play" aria-label={text ? `Read ${shown(book)}` : `Play ${shown(book)}`} onClick={go}>
-        <Icon name={text ? 'book' : 'play'} size={20} />
-      </button>
     </div>
   );
 }

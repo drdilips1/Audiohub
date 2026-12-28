@@ -402,7 +402,16 @@ export function Library() {
             <h1 class="screen-title">{([...TABS, ['found', 'Found']].find(([k]) => k === tab) || [])[1] || 'Library'}</h1>
           </button>
         ) : (
-          <h1 class="screen-title">Library</h1>
+          /* Journal look (owner, 28 Dec — like Discover): no title, the search box at the top. */
+          <label class="lib-find-box lib-top-search">
+            <Icon name="search" size={19} />
+            <input type="search" placeholder="Search your library" value={libQ} onInput={(e) => setLibQ(e.currentTarget.value)} />
+            {libQ && (
+              <button class="icon-btn" aria-label="Clear" onClick={() => setLibQ('')}>
+                <Icon name="close" size={16} />
+              </button>
+            )}
+          </label>
         )}
         <div class="library-head-actions">
           {/* Your own files and folders on the phone: their books, Add folder, Rescan.
@@ -426,6 +435,7 @@ export function Library() {
               <Icon name="folder" size={19} />
             </button>
           )}
+          {detail && (
           <button
             class={'icon-btn glass' + (finding ? ' active' : '')}
             onClick={() => {
@@ -436,10 +446,11 @@ export function Library() {
           >
             <Icon name="search" size={19} />
           </button>
+          )}
           <LibMenu editing={editing} setEditing={setEditing} canEdit={detail && tab !== 'podcasts' && tab !== 'found'} />
         </div>
       </div>
-      {finding && (
+      {finding && detail && (
         <div class="pad lib-find">
           <label class="lib-find-box">
             <Icon name="search" size={18} />
