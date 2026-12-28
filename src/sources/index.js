@@ -223,7 +223,9 @@ export async function findEditions(book) {
   const t = mainTitle(hasDevanagari(book.title) ? translit(book.title) : book.title);
   const author = translit((book.author || '').split(',')[0].trim());
   const surname = author.split(' ').pop();
-  const safe = (p) => p.catch(() => []);
+  // Each service has 25 s to answer: one that never does (a server that's off) counts as nothing
+  // found, so the page's "Looking…" ends with what the others found (owner, 28 Dec).
+  const safe = (p) => Promise.race([p.catch(() => []), new Promise((r) => setTimeout(() => r([]), 25000))]);
   // A short title ("Civilization", "Dune") is in many other books' names too: then the
   // author has to match as well — or, for a copy with no author given, the title exactly.
   const tw = words(t);
@@ -319,7 +321,7 @@ export async function findOwned(book) {
   const t = mainTitle(hasDevanagari(book.title) ? translit(book.title) : book.title);
   const plain = t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (!plain) return { server: [], cloud: [] };
-  const safe = (p) => p.catch(() => []);
+  const safe = (p) => Promise.race([p.catch(() => []), new Promise((r) => setTimeout(() => r([]), 25000))]); // 25 s per service (see findEditions)
   // A short title ("Civilization", "Dune") is in many other books' names too: then the
   // author has to match as well — or, for a copy with no author given, the title exactly.
   const tw = words(t);
