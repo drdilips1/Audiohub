@@ -48,7 +48,7 @@ export function OpdsCard() {
   };
   return (
     <div class="opds-card">
-      <p class="muted small">Browse your own ebook server and read its books here: Calibre's content server or Calibre-Web (address ending /opds — the server's web address works too), Kavita (its OPDS link from your user settings), Komga (/opds/v1.2/catalog), COPS, or a library's catalog. Kept on this phone only.</p>
+      <p class="muted small">Browse your own ebook server and read its books here: Calibre's content server or Calibre-Web (address ending /opds — the server's web address works too), Kavita (its OPDS link from your user settings), Komga (/opds/v1.2/catalog), Grimmory or Booklore (turn on Settings → OPDS there and use its OPDS user; /api/v1/opds), BookOrbit (its personal OPDS feed link), COPS, or a library's catalog. The server's plain web address usually works: the usual catalog addresses are tried. Kept on this phone only.</p>
       {list.map((c) => (
         <div class="set-row">
           <div>
