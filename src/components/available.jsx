@@ -11,7 +11,10 @@ import { useFreeHits, freeSite } from './free-streams.jsx';
 import { getDetails, findOwned, localSrc, absSrc } from '../sources/index.js';
 import * as qb from '../sources/qbit.js';
 import { downloads } from '../lib/downloads.js';
-import { savedEbooks, cloudReaderBook, badEbooks, isBadEbook } from '../lib/epub.js';
+import { savedEbooks, cloudReaderBook, badEbooks, isBadEbook, isCloudEbook, loadCloudEbook } from '../lib/epub.js';
+import { preload } from '../lib/reader-preload.js';
+import { onDownloadProgress } from '../lib/http.js';
+import { gb } from '../sources/index.js';
 import { mainTitle, matches, otherBook } from '../lib/match.js';
 import { useQuickSources, quickPlay, readerBookFor } from './source-results.jsx';
 import { wait } from '../lib/waitlist.js';
@@ -165,7 +168,24 @@ export function Available({ book, editions }) {
 
   const run = async (c) => {
     const a = c.act;
-    if (a.kind === 'read') return nav.push('reader', { book: a.book });
+    if (a.kind === 'read') {
+      // Already on the phone (or a summary): open at once. Otherwise fetch it here, the ring showing how far.
+      if (/on this phone|saved on phone|in this folder/.test(c.sub || '') && !isCloudEbook(a.book)) return nav.push('reader', { book: a.book });
+      if (/^(sum|ss)$/.test(a.book.source || '')) return nav.push('reader', { book: a.book });
+      setBusy(c.key);
+      setDl({ got: 0, total: 0 });
+      const off = onDownloadProgress((x) => !x.done && setDl({ got: x.got, total: x.total }));
+      try {
+        await preload(a.book, (b) => (isCloudEbook(b) ? loadCloudEbook(b) : gb.loadText(b)));
+      } catch {
+        // The reader tries again, or finds another copy, and says what went wrong.
+      } finally {
+        off();
+        setBusy('');
+        setDl(null);
+      }
+      return nav.push('reader', { book: a.book });
+    }
     if (a.kind === 'open') return nav.push('book', { book: a.book });
     if (a.kind === 'free') {
       toast('Getting its parts…');
@@ -273,8 +293,10 @@ export function Available({ book, editions }) {
         if (e?.mismatch) ebookLinks.set((all) => Object.fromEntries(Object.entries(all).filter(([uid, x]) => !(uids.includes(uid) && x?.uid === eb.uid))));
         toast(`${e?.mismatch ? e.message : `The ebook didn't download (${failed(e, 'get both: ebook', eb.source, book)})`} — in the player, Text → Change picks another`);
       });
-    if (!lastPlace) return run(bundle.hear);
-    setBusy(bundle.hear.key);
+    // The copy the card offers (its place switch), else the first way to listen.
+    const hear = best && best.act.kind !== 'read' ? best : bundle.hear;
+    if (!lastPlace) return run(hear);
+    setBusy(hear.key);
     try {
       const d = await getDetails(lastPlace.book);
       nav.openOverlay('player');
@@ -289,6 +311,7 @@ export function Available({ book, editions }) {
   // Otherwise the best ready copy: on this phone, then your server / cloud / addon, then one a service
   // plays at once, then one it fetches first. A switch picks another place; Read beside Play.
   const [choose, setChoose] = useState(false);
+  const [dl, setDl] = useState(null); // the Read tile's download: { got, total }
   // Free copies (LibriVox, Parable…) the Free to stream list found play from here too (owner, 28 Dec:
   // a book with only a free copy and ebooks had no Play).
   const freeChips = book.kind === 'text' || book.source === 'pod' ? [] : (freeHits || []).slice(0, 2).map((h) => ({ key: 'free:' + (h.uid || h.link || h.title), icon: 'play', label: 'Play free', sub: freeSite(h), act: { kind: 'free', h } }));
@@ -300,7 +323,10 @@ export function Available({ book, editions }) {
   const places = [...new Set(hearable.filter((c) => rank(c) < 4).map(placeName))].slice(0, 3);
   const best = (place && hearable.find((c) => placeName(c) === place)) || hearable[0] || null;
   const resume = best && rank(best) === 0 && lastPlace;
-  const readTile = best ? shown.find((c) => c.act.kind === 'read') : null;
+  // The ebook checked to be this book (already downloaded by that check) is the one Read opens.
+  const readTile = best ? (bundle && !bundle.checking && bundle.text.key ? bundle.text : null) || shown.find((c) => c.act.kind === 'read') : null;
+  // Get both, merged into Play (owner, 28 Dec): once the ebook is checked, one tap plays and links it.
+  const both = !!(bundle && !bundle.checking && best && best.act.kind !== 'read');
   const others = best ? shown.filter((c) => c !== best && c !== readTile) : shown;
   const moreReady = others.filter((c) => rank(c) < 4);
   const restPills = others.filter((c) => rank(c) >= 4);
@@ -340,35 +366,35 @@ export function Available({ book, editions }) {
             )}
           </div>
           <div class="rfy-main">
-            <button class="rfy-play" disabled={!!busy} onClick={() => run(best)}>
+            <button class="rfy-play" disabled={!!busy} onClick={() => (both ? getBoth() : run(best))}>
               <span class="rfy-tri">{busy === best.key ? <span class="spinner small" /> : best.act.kind === 'fetch' ? '⤓' : '▶'}</span>
               <span class="rfy-text">
-                <b>{resume ? 'Resume' : best.act.kind === 'fetch' ? 'Get & play' : 'Play now'}</b>
+                <b>{resume ? (best.act.kind === 'read' ? 'Resume ebook' : both ? 'Resume · read along' : 'Resume audiobook') : both ? 'Get both & play' : best.act.kind === 'fetch' ? 'Get & play' : 'Play now'}</b>
                 <small>
                   <i class={'avail-dot' + (best.act.kind === 'fetch' ? ' wait' : '')} />
-                  {[resume ? 'where you left off' : '', best.sub, !resume && book.duration > 0 ? fmtDuration(book.duration) : ''].filter(Boolean).join(' · ')}
+                  {[resume ? 'where you left off' : '', best.sub, !resume && book.duration > 0 ? fmtDuration(book.duration) : '', both ? '+ ebook' : bundle?.checking ? 'ebook getting ready…' : ''].filter(Boolean).join(' · ')}
                 </small>
               </span>
             </button>
             {readTile && (
               <button class="rfy-read" disabled={!!busy} onClick={() => run(readTile)}>
-                <b>📖 Read</b>
-                <small>{readTile.label.replace(/^Read\s*/, '') || 'ebook'} · {readTile.sub.replace('saved on phone', 'on phone')}</small>
+                {busy === readTile.key && dl ? (
+                  <>
+                    <Ring got={dl.got} total={dl.total} />
+                    <small>{dl.total ? `${Math.round((dl.got / dl.total) * 100)}% · opens when it’s here` : `${(dl.got / 1048576).toFixed(1)} MB · opens when it’s here`}</small>
+                  </>
+                ) : (
+                  <>
+                    <b>📖 Read</b>
+                    <small>{readTile.label.replace(/^Read\s*/, '') || 'ebook'} · {readTile.sub.replace('saved on phone', 'on phone')}</small>
+                  </>
+                )}
               </button>
             )}
           </div>
           {moreReady.length > 0 && (
             <button class="rfy-alt" onClick={() => setChoose(!choose)}>
               +{moreReady.length} more ready · <b>Choose {choose ? '▴' : '▾'}</b>
-            </button>
-          )}
-          {bundle && (
-            <button class="rfy-both" disabled={!!busy || bundle.checking} onClick={getBoth}>
-              <span>🎧📖</span>
-              <span>
-                <b>Get both</b> — {bundle.checking ? 'checking the ebook is this book…' : lastPlace ? 'carry on and read along, same place' : 'listen and read along, same place'}
-              </span>
-              <span class="go">{busy === bundle.hear.key || bundle.checking ? <span class="spinner small" /> : '›'}</span>
             </button>
           )}
           {(restPills.length > 0 || (choose && moreReady.length > 0)) && (
@@ -401,5 +427,17 @@ export function Available({ book, editions }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** How far an ebook's download has got, as a ring (spinning when the size isn't known). */
+function Ring({ got, total }) {
+  const pct = total ? Math.min(1, got / total) : 0;
+  const c = 2 * Math.PI * 15;
+  return (
+    <svg class={'rfy-ring' + (total ? '' : ' spin')} viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+      <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="3" />
+      <circle cx="18" cy="18" r="15" fill="none" stroke="#c9a76a" stroke-width="3" stroke-linecap="round" stroke-dasharray={c} stroke-dashoffset={total ? c * (1 - pct) : c * 0.7} transform="rotate(-90 18 18)" />
+    </svg>
   );
 }

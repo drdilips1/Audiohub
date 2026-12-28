@@ -13423,3 +13423,7 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 :root .screen.home .look-list .jr-caps { display: block; margin-top: 4px; font: 600 10px var(--font) !important; letter-spacing: 0.16em !important; text-transform: uppercase; color: var(--muted) !important; }
 .jr-about { display: -webkit-box !important; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: 13px !important; line-height: 1.45; color: color-mix(in srgb, var(--text) 75%, transparent) !important; }
 :root .screen.home .look-list .jr-all { margin-left: 22px; }
+/* The Read tile while its ebook downloads: a ring, then it opens. */
+.rfy-read .rfy-ring { display: block; margin: 0 auto 4px; }
+.rfy-ring.spin { animation: rfy-spin 1s linear infinite; }
+@keyframes rfy-spin { to { transform: rotate(360deg); } }
