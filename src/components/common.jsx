@@ -314,7 +314,33 @@ export const cachedRow = (key) => rowCache.get()[key] || [];
 const ROW_KEEP = ['uid', 'source', 'kind', 'title', 'author', 'narrator', 'cover', 'year', 'duration', 'addedAt', 'hash', 'format', 'fetching', 'genres', 'why', 'match'];
 const slim = (b) => Object.fromEntries(ROW_KEEP.filter((k) => b?.[k] !== undefined).map((k) => [k, b[k]]));
 
-export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false }) {
+/** A Journal-look list line: cover, title, author in capitals, format and length (Home rows with look="list" / "numbered"). */
+function JrLine({ book: raw, n }) {
+  const meta = useMeta(raw);
+  const b = withMeta(raw, meta);
+  const who = String(b.author || '').split(',').slice(0, 2).join(',').trim();
+  const reader = String(b.narrator || '').split(',')[0].trim();
+  const info = [reader && `Read by ${reader}`, b.duration ? fmtDuration(b.duration) : ''].filter(Boolean).join(' · ');
+  return (
+    <div class="jr-line" role="button" onClick={() => nav.push('book', { book: b })} {...longPress(() => b)}>
+      {n ? <em class="jr-n">{String(n).padStart(2, '0')}</em> : null}
+      <Cover book={b} />
+      <div class="jr-line-text">
+        <b>{b.title}</b>
+        {who && <span class="jr-caps">{who}</span>}
+        {!n && (
+          <small>
+            <span class="jr-tag">{b.kind === 'text' ? 'Ebook' : 'Audio'}</span>
+            {info}
+          </small>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false, eyebrow = '', look = '' }) {
+  const [all, setAll] = useState(false);
   const hidden = useStore(notInterested);
   const read = useStore(alreadyRead);
   const scroller = useRef(null);
@@ -352,10 +378,13 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
     );
   }
   if (error || (items && !items.length)) return null;
+  const listed = look === 'list' || look === 'numbered';
+  const shown = items ? items.filter((b) => !rec || !isHiddenRec(b, hidden, read)) : null;
   return (
-    <section class="row">
+    <section class={'row' + (look ? ` jr-sec look-${look}` : eyebrow ? ' jr-sec' : '')}>
       <header class={'row-head' + (onMore ? ' tappable' : '')} onClick={onMore}>
         <div>
+          {eyebrow && <div class="jr-eye">{eyebrow}</div>}
           <h2>
             {icon && <Icon name={icon} size={18} />} {title}
             {/* How many books this source / shelf has (with "See all"). */}
@@ -387,9 +416,22 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
           </span>
         )}
       </header>
-      <div class="row-scroll" ref={scroller}>
-        {items ? items.filter((b) => !rec || !isHiddenRec(b, hidden, read)).map((b) => <SafeCard key={b.uid} book={b} rec={rec} />) : Array.from({ length: 6 }, (_, i) => <Skeleton key={i} />)}
-      </div>
+      {listed && shown ? (
+        <div class="jr-list">
+          {(all ? shown : shown.slice(0, 5)).map((b, i) => (
+            <JrLine key={b.uid} book={b} n={look === 'numbered' ? i + 1 : 0} />
+          ))}
+          {shown.length > 5 && (
+            <button class="jr-all" onClick={() => setAll(!all)}>
+              {all ? 'Show fewer' : `Show all ${shown.length}`}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div class="row-scroll" ref={scroller}>
+          {shown ? shown.map((b) => <SafeCard key={b.uid} book={b} rec={rec} />) : Array.from({ length: 6 }, (_, i) => <Skeleton key={i} />)}
+        </div>
+      )}
     </section>
   );
 }
