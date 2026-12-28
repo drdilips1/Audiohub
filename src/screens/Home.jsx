@@ -9,6 +9,7 @@ import { openExternal } from '../sources/summaries.js';
 import { useMeta } from '../lib/meta.js';
 import { useLocalCover } from '../sources/local.js';
 import { picksForYou } from '../lib/bookseller.js';
+import { recOld, noteRecShown } from '../lib/recseen.js';
 import { mainTitle } from '../lib/match.js';
 import { Icon } from '../components/icons.jsx';
 import { ia, gb, ol, absSrc, addonSrc, cloud, localSrc, hc, gr, enabled, sourceOrder, sourceRank } from '../sources/index.js';
@@ -150,10 +151,13 @@ export async function recommendedForYou() {
   const r = await picksForYou().catch(() => []);
   const noRank = ({ rank, ...b }) => b;
   const picks = nonFiction(r.length ? rankForYou(notOwned(r)) : []);
-  if (picks.length >= 6) return picks.slice(0, 24).map(noRank);
-  // Not enough yet: well-rated best sellers in your topics.
-  const extra = rankForYou(notOwned(await topicPool())).filter((b) => !picks.some((x) => x.uid === b.uid));
-  return [...picks, ...extra].slice(0, 24).map(noRank);
+  // Well-rated best sellers in your topics fill it out. Books recommended on an earlier day go to
+  // the back, so the front of the row is new each day (owner, 28 Dec: "never changes").
+  const extra = rankForYou(notOwned(await topicPool().catch(() => []))).filter((b) => !picks.some((x) => x.uid === b.uid));
+  const all = [...picks, ...extra];
+  const list = [...all.filter((b) => !recOld(b)), ...all.filter(recOld)].slice(0, 24).map(noRank);
+  noteRecShown(list.slice(0, 10));
+  return list;
 }
 async function newReleases() {
   const now = Date.now();

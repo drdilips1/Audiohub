@@ -8,6 +8,8 @@ import { library, progress, persisted } from './store.js';
 import { audible, googleBooks } from '../sources/catalogs.js';
 import { matches, mainTitle } from './match.js';
 import { myRatings } from './taste.js';
+import { recSeen, today0 } from './recseen.js';
+
 
 const recCache = persisted('booksellerCache', {}); // key -> { t, v }
 
@@ -174,7 +176,15 @@ export const askBookseller = (request) => ask(request, { count: 8, cacheFor: 6 *
 export async function picksForYou() {
   if (tasteProfile().length < 2) return [];
   if (aiReady()) {
-    const r = await ask('Surprise me: the most acclaimed, highly rated books I would love next, based on my taste.', { count: 10, cacheFor: 24 * 3600e3 }).catch(() => null);
+    // Titles recommended on earlier days are named so the AI picks others (the list only changes
+    // once a day, so the day's answer stays cached).
+    const before = Object.entries(recSeen.get())
+      .filter(([, t]) => t < today0())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 40)
+      .map(([k]) => k);
+    const not = before.length ? ` Not any of these, already suggested: ${before.join('; ')}.` : '';
+    const r = await ask(`Surprise me: the most acclaimed, highly rated books I would love next, based on my taste.${not}`, { count: 12, cacheFor: 24 * 3600e3 }).catch(() => null);
     if (r && !r.fallback && r.books.length) return r.books;
   }
   // No AI: "listeners also enjoyed" for the three most recent books, best rated first.
