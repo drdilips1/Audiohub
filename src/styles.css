@@ -13023,3 +13023,22 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 :root .tabbar button.on::after { display: none; }
 :root .home .jr-sec .row-head > div { flex-direction: column !important; }
 :root .screen.home .feature.jr-hero { box-shadow: none !important; }
+/* Journal banner, round 2 (owner, 28 Dec): masthead on its own band above the cover (never over the
+   cover's text); the colour stays solid down to the dots, a short fade at the very end; a shorter
+   cover so "Where you left off" shows on the first screen; the dice on a dark circle. */
+:root .screen.home .feature.jr-hero {
+  padding-top: calc(var(--safe-top) + 54px);
+  background: linear-gradient(180deg, var(--w) 0%, var(--w) calc(100% - 44px), var(--bg) 100%);
+}
+:root .jr-hero .jr-art { aspect-ratio: auto; height: min(100vw, 40vh); max-height: none; }
+:root .jr-hero .jr-art::after { background: linear-gradient(180deg, transparent 0%, transparent 62%, var(--w) 100%); }
+:root .jr-hero .jr-blurb { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 10px 0 16px; }
+:root .jr-hero .feature-dots { padding: 18px 22px 40px; }
+:root .jr-home.hero-first .home-bar { text-shadow: none; padding-top: calc(var(--safe-top) + 12px); }
+:root .jr-home.hero-first .home-top-actions .icon-btn { background: rgba(0, 0, 0, 0.28) !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
+:root .jr-home.hero-first .home-top-actions .icon-btn .icon, :root .jr-home.hero-first .home-top-actions .icon-btn svg { color: #fff; stroke: #fff; }
+:root .jr-hero .jr-art img { object-position: center 35%; }
+:root .jr-hero .jr-art { height: min(100vw, 34vh); }
+:root .jr-hero .feature-dots { padding: 16px 22px 30px; }
+:root .screen.home .feature.jr-hero { margin-bottom: 0; }
+:root .home .jr-hero + .jr-sec .row-head { padding-top: 10px; }
