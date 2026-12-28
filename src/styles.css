@@ -13360,3 +13360,13 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 /* Ready card in dark mode: the inside of Play is solid, so only the edge glints (a wedge showed through). */
 .rfy-play::after { background: linear-gradient(var(--surface), var(--surface)), var(--bg); }
 :root .rfy-play { background: linear-gradient(var(--surface), var(--surface)), var(--bg); }
+/* Every book thumbnail in the journal look (owner, 28 Dec: "make all in journal style"): no box, border
+   or glow — the cover, rounded, with the title and author under it, as in Discover's gallery. */
+:root .book-card, :root .book-card:not(.broken), :root[data-mode='dark'] .book-card, :root .screen.book .book-card, :root .show-card {
+  padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important;
+}
+:root .book-card .book-card-cover .cover, :root .book-card .book-card-cover img, :root .show-card > img, :root .show-card .show-ph { border-radius: 12px !important; }
+:root .book-card .progress-under { margin: 6px 2px 0; }
+:root .book-card .book-card-title, :root .show-card > b { margin-top: 9px; font: 600 14.5px/1.3 var(--font) !important; letter-spacing: 0 !important; color: var(--text) !important; }
+:root .book-card .book-card-author, :root .show-card > small { margin-top: 2px; font-size: 12.5px !important; color: var(--muted) !important; }
+:root .book-card .book-card-facts { font-size: 11.5px !important; }
