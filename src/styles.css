@@ -14494,3 +14494,9 @@ html[data-motion='off'] *::after {
 .cover-sources .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cover-sources .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 .cover-sources-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* Loading circles keep turning with Motion off (owner, 28 Dec: the "Looking…" circle turned once and
+   stood still, so the app looked frozen while it was still searching). They show work, not decoration. */
+html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
+  animation-iteration-count: infinite !important;
+}
