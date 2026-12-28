@@ -16,7 +16,7 @@ import { useTileRating } from '../lib/ratings.js';
 import { useLocalCover } from '../sources/local.js';
 import { markNotInterested, notInterested, alreadyRead, isHiddenRec } from '../lib/taste.js';
 import { aiOff } from '../lib/ai.js';
-import { Frame } from './journal-gallery.jsx';
+import { Frame, CuratorShelf } from './journal-gallery.jsx';
 import { isComicBook } from '../lib/comics.js';
 
 const FREE_SOURCES = new Set(['lv', 'ia', 'gba']);
@@ -266,20 +266,21 @@ function JrLine({ book: raw, n }) {
   const b = withMeta(raw, meta);
   const who = String(b.author || '').split(',').slice(0, 2).join(',').trim();
   const reader = String(b.narrator || '').split(',')[0].trim();
-  const info = [reader && `Read by ${reader}`, b.duration ? fmtDuration(b.duration) : ''].filter(Boolean).join(' · ');
+  const info = reader ? `Read by ${reader}` : '';
+  const about = n ? '' : String(b.description || meta?.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   return (
     <div class="jr-line" role="button" onClick={() => nav.push('book', { book: b })} {...longPress(() => b)}>
       {n ? <em class="jr-n">{String(n).padStart(2, '0')}</em> : null}
-      <Cover book={b} />
+      {n ? (
+        <Cover book={b} />
+      ) : (
+        // Dipash's "New this year" (owner, 28 Dec): a 2:3 cover, the name, one caps line, the story's first lines.
+        <div class="jr-fresh-cover">{b.cover ? <Frame src={cardCover(b.cover)} shape={2 / 3} /> : <Cover book={b} />}</div>
+      )}
       <div class="jr-line-text">
         <b>{b.title}</b>
-        {who && <span class="jr-caps">{who}</span>}
-        {!n && (
-          <small>
-            <span class="jr-tag">{b.kind === 'text' ? 'Ebook' : 'Audio'}</span>
-            {info}
-          </small>
-        )}
+        {n ? who && <span class="jr-caps">{who}</span> : <span class="jr-caps">{[who.split(',')[0], b.year, b.kind === 'text' ? 'Ebook' : b.duration ? fmtDuration(b.duration) : ''].filter(Boolean).join(' · ')}</span>}
+        {!n && (about ? <small class="jr-about">{about}</small> : info && <small>{info}</small>)}
       </div>
     </div>
   );
@@ -362,7 +363,9 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
           </span>
         )}
       </header>
-      {listed && shown ? (
+      {look === 'shelf' && shown ? (
+        <CuratorShelf items={shown} />
+      ) : listed && shown ? (
         <div class="jr-list">
           {(all ? shown : shown.slice(0, 5)).map((b, i) => (
             <JrLine key={b.uid} book={b} n={look === 'numbered' ? i + 1 : 0} />

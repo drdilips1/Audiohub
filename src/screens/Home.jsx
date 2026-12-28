@@ -672,7 +672,7 @@ export function Home() {
           case 'rec':
             return (
               <Fragment key={id}>
-                <Row eyebrow="The curator's shelf" title="Recommended for you" subtitle={settings.get().tasteFiction ? "New picks every day, from your listening and ratings" : "New non-fiction picks every day, from your listening and ratings"} icon="sparkle" cacheKey="homeRec" shuffle rec load={recommendedForYou} deps={[]} />
+                <Row eyebrow="The curator's shelf" look="shelf" title="Recommended for you" subtitle={settings.get().tasteFiction ? "New picks every day, from your listening and ratings" : "New non-fiction picks every day, from your listening and ratings"} icon="sparkle" cacheKey="homeRec" shuffle rec load={recommendedForYou} deps={[]} />
                 <TasteShelves />
               </Fragment>
             );

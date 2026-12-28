@@ -170,3 +170,62 @@ export function JGallery({ items, keyOf, tile, step = 24 }) {
     </div>
   );
 }
+
+// ---------- The curator's shelf (owner, 28 Dec — Dipash's home): one big cover with its story, two beside it
+// set one under the other and stepped in, then the rest as numbered lines. ----------
+
+const Poster = memo(function Poster({ book: raw, blurb = false }) {
+  const localCover = useLocalCover(raw);
+  const meta = useMeta(localCover ? { ...raw, cover: localCover } : raw);
+  const book = withMeta(localCover ? { ...raw, cover: localCover } : raw, meta);
+  const ref = useRef(book);
+  ref.current = book;
+  const hold = useMemo(() => longPress(() => ref.current), []);
+  const open = () => (isReaderEbook(book) ? nav.push('reader', { book }) : nav.push('book', { book }));
+  const about = blurb ? plain(book.description || meta?.description) : '';
+  return (
+    <button class="jsh-poster" {...hold} onClick={open}>
+      <Frame src={cardCover(book.cover)} shape={2 / 3} />
+      <span class="jsh-name">{str(book.title).replace(/^[\s\-–—_.,:;]+/, '')}</span>
+      {about ? <span class="jsh-blurb">{about}</span> : <span class="jsh-by">{str(book.author).split(',')[0]}</span>}
+    </button>
+  );
+});
+
+function NumLine({ book: raw, n }) {
+  const meta = useMeta(raw);
+  const book = withMeta(raw, meta);
+  const hold = useMemo(() => longPress(() => book), [book]);
+  const genre = str((book.genres || book.subjects || [])[0]);
+  return (
+    <button class="jsh-line" {...hold} onClick={() => nav.push('book', { book })}>
+      <em>{String(n).padStart(2, '0')}</em>
+      <span>
+        <b>{str(book.title).replace(/^[\s\-–—_.,:;]+/, '')}</b>
+        <small>{[str(book.author).split(',')[0], book.year, genre].filter(Boolean).join(' · ')}</small>
+      </span>
+    </button>
+  );
+}
+
+export function CuratorShelf({ items }) {
+  const [a, b, c, ...rest] = items;
+  return (
+    <div class="jsh">
+      <div class="jsh-posters">
+        <div class="jsh-l">{a && <Poster book={a} blurb />}</div>
+        <div class="jsh-r">
+          {b && <Poster book={b} />}
+          {c && (
+            <div class="jsh-step">
+              <Poster book={c} />
+            </div>
+          )}
+        </div>
+      </div>
+      {rest.slice(0, 3).map((x, i) => (
+        <NumLine key={x.uid} book={x} n={i + 4} />
+      ))}
+    </div>
+  );
+}

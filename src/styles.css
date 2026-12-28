@@ -13381,3 +13381,45 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 :root .jg-name { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
 :root .jcard .jg-frame { aspect-ratio: 2 / 3; }
 :root .row-scroll:has(> .jcard) { align-items: flex-start !important; }
+/* Dipash's home measures (owner, 28 Dec: "see the home style in dipash … margins, size"): 22 px edges,
+   44 px between sections, a hairline over each heading, gold kicker, serif 24 title; rows show three
+   covers across, 14 px apart, corners 6. */
+:root .screen.home .row { position: relative; margin-top: 44px !important; padding-top: 0 !important; }
+:root .screen.home .row::before { content: ''; position: absolute; top: 0; left: 22px; right: 22px; border-top: 0.5px solid color-mix(in srgb, var(--text) 16%, transparent); display: block !important; }
+:root .screen.home .row .row-head { padding: 14px 22px 14px !important; margin: 0 !important; }
+:root .screen.home .row .row-head .jr-eye { font: 600 11px var(--font) !important; letter-spacing: 0.14em !important; text-transform: uppercase; color: #9a7a45 !important; margin: 0 !important; }
+:root[data-mode='dark'] .screen.home .row .row-head .jr-eye { color: #d9bf8c !important; }
+:root .screen.home .row .row-head h2 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-size: 24px !important; font-weight: 600 !important; line-height: 1.15 !important; margin-top: 6px !important; letter-spacing: 0 !important; }
+:root .screen.home .row .row-head h2 > .icon { display: none !important; }
+:root .screen.home .row .row-head > div > p { font-size: 14px !important; color: var(--muted) !important; margin-top: 4px !important; }
+:root .row-scroll:has(> .jcard) { gap: 14px !important; padding-left: 22px !important; padding-right: 22px !important; scroll-padding-left: 22px; }
+:root .row-scroll > .book-card.jcard { flex: 0 0 calc((min(100vw, 640px) - 72px) / 3) !important; width: calc((min(100vw, 640px) - 72px) / 3) !important; min-width: 0 !important; max-width: none !important; }
+:root .book-card.jcard .jg-frame, :root .book-card.jcard .book-card-cover > .cover { border-radius: 6px !important; }
+:root .book-card.jcard .jg-name { font-size: 15px; font-weight: 500; margin-top: 8px; }
+/* The curator's shelf. */
+.jsh-posters { display: flex; align-items: flex-start; gap: 12px; padding: 0 22px; }
+.jsh-l { flex: 1.35; min-width: 0; }
+.jsh-r { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.jsh-r > .jsh-poster { width: calc(100% - 18px); }
+.jsh-step { padding-left: 18px; }
+.jsh-poster { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--text); font: inherit; }
+.jsh-poster .jg-frame { aspect-ratio: 2 / 3; border-radius: 6px; }
+.jsh-name { display: block; margin-top: 8px; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jsh-blurb { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.jsh-by { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jsh-line { display: flex; align-items: flex-start; width: 100%; padding: 12px 22px; border: 0; background: none; text-align: left; color: var(--text); font: inherit; }
+.jsh-line > em { flex: none; width: 40px; font: normal 600 22px/1.15 var(--jr-serif, 'Fraunces Variable', Georgia, serif); color: #9a7a45; }
+:root[data-mode='dark'] .jsh-line > em { color: #d9bf8c; }
+.jsh-line > span { min-width: 0; }
+.jsh-line b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 20px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif); }
+.jsh-line small { display: block; margin-top: 4px; font: 600 10px var(--font); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jsh-posters + .jsh-line { margin-top: 10px; }
+/* "New this season" as Dipash's "New this year". */
+:root .screen.home .look-list .jr-list { padding: 0 !important; }
+:root .screen.home .look-list .jr-line { align-items: flex-start !important; gap: 14px !important; padding: 10px 22px !important; border: 0 !important; margin: 0 !important; }
+.jr-fresh-cover { flex: none; width: 72px; }
+.jr-fresh-cover .jg-frame, .jr-fresh-cover .cover { aspect-ratio: 2 / 3; border-radius: 4px; }
+:root .screen.home .look-list .jr-line-text b { font: 600 20px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root .screen.home .look-list .jr-caps { display: block; margin-top: 4px; font: 600 10px var(--font) !important; letter-spacing: 0.16em !important; text-transform: uppercase; color: var(--muted) !important; }
+.jr-about { display: -webkit-box !important; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: 13px !important; line-height: 1.45; color: color-mix(in srgb, var(--text) 75%, transparent) !important; }
+:root .screen.home .look-list .jr-all { margin-left: 22px; }
