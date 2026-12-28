@@ -276,7 +276,6 @@ function Feature({ items, index, onDot }) {
 function Hero() {
   const [items, setItems] = useState(() => (heroCache.get().items.length ? heroCache.get().items : null));
   const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(0);
   // "Show music too" switched: pick again, so songs leave (or join) the banner at once.
   const music = !!useStore(debrid).showMusic;
   // Five at a time from the mix; after each full turn the next five (see lib/heroset.js).
@@ -339,24 +338,8 @@ function Hero() {
     });
     return () => (alive = false);
   }, [round, music]);
-  // One steady timer: books arriving from slower services don't restart it.
-  const count = useRef(0);
-  count.current = shown.length;
-  const more = useRef(false);
-  more.current = (items?.length || 0) > shown.length;
-  useEffect(() => {
-    // Only while Home is on screen (it stays alive in the background on other tabs).
-    const onScreen = () => seenNow() && nav.state().tab === 'home' && !nav.state().top && !nav.state().overlay;
-    const t = setInterval(() => {
-      if (!count.current || !onScreen()) return;
-      setI((x) => {
-        if (x + 1 < count.current) return x + 1;
-        if (more.current) setTurn((n) => n + 1); // a full turn: the next five books
-        return 0;
-      });
-    }, 7000);
-    return () => clearInterval(t);
-  }, [paused]);
+  // No automatic turning (owner, 28 Dec: battery): the banner changes when you swipe or tap a dot;
+  // swiping on past the last book brings the next five.
   if (!items) return <section class="feature shimmer" />;
   // Nothing to feature: keep room for the floating header.
   if (!items.length) return <div class="feature-spacer" />;
@@ -365,8 +348,9 @@ function Hero() {
       items={shown}
       index={i % shown.length}
       onDot={(k) => {
+        const at = i % shown.length;
+        if (k === 0 && at === shown.length - 1 && (items?.length || 0) > shown.length) setTurn((n) => n + 1);
         setI(k);
-        setPaused((p) => p + 1); // restart the auto-advance timer after a manual swipe
       }}
     />
   );
