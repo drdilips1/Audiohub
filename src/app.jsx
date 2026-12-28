@@ -42,6 +42,8 @@ import { TopList } from './screens/TopList.jsx';
 import { Opds } from './screens/Opds.jsx';
 import { Podcasts, Podcast } from './screens/Podcasts.jsx';
 import { PullToRefresh } from './components/pull-refresh.jsx';
+import { startScrollProbe } from './lib/scrollprobe.js';
+startScrollProbe();
 import { clearHttpCache } from './lib/http.js';
 import { cloud, hc, getDetails } from './sources/index.js';
 import { toast } from './components/common.jsx';
