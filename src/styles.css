@@ -13427,3 +13427,21 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 .rfy-read .rfy-ring { display: block; margin: 0 auto 4px; }
 .rfy-ring.spin { animation: rfy-spin 1s linear infinite; }
 @keyframes rfy-spin { to { transform: rotate(360deg); } }
+
+/* Ready card, simple (owner, 28 Dec): Listen + Read, nothing else. */
+.rfy { padding: 0; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.rfy .rfy-main { display: flex; gap: 10px; padding: 0; }
+.rfy-listen, .rfy-read2 { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; border-radius: 16px; text-align: left; font: inherit; }
+.rfy-listen > i, .rfy-read2 > i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; }
+.rfy-listen span, .rfy-read2 span { min-width: 0; }
+.rfy-listen b, .rfy-read2 b { display: block; font-size: 16px; font-weight: 700; }
+.rfy-listen small, .rfy-read2 small { display: block; margin-top: 2px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rfy-listen { flex-grow: 1.35; background: #1f1b16; color: #fff; }
+.rfy-listen > i { background: #c9a76a; color: #1f1b16; }
+.rfy-listen small { color: #cfc6b8; }
+.rfy-read2 { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent); }
+.rfy-read2 > i { background: color-mix(in srgb, #c9a76a 18%, var(--surface)); }
+.rfy-read2 small { color: var(--muted); }
+.rfy-read2 .rfy-ring { flex: none; }
+:root[data-mode='dark'] .rfy-listen { background: #efe6d6; color: #1f1b16; }
+:root[data-mode='dark'] .rfy-listen small { color: #6b6153; }
