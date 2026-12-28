@@ -12,6 +12,10 @@
     <string name="shortcut_scene_long">Voice: play a book, back 30 s, ask…</string>
     <string name="widget_scene">Voice command</string>
     <string name="widget_quote">Quote of the day</string>
+    <string name="widget_shelf">Continue</string>
+    <string name="widget_shelf_name">Library shelf</string>
+    <string name="widget_shelf_long">The books you're in the middle of — tap one to open it</string>
+    <string name="widget_shelf_empty">Start a book and it shows here</string>
     <string name="widget_quote_long">A passage from your highlights, a new one each day</string>
     <string name="widget_quote_share">Share this quote</string>
     <string name="widget_quote_next">Another quote</string>

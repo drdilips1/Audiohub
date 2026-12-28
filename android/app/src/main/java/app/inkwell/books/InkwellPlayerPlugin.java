@@ -1238,6 +1238,55 @@ public class InkwellPlayerPlugin extends Plugin {
         call.resolve(o);
     }
 
+    private static final String[] ICONS = { "classic", "light", "sunset" };
+
+    private static android.content.ComponentName iconAlias(android.content.Context c, String name) {
+        String cls = MainActivity.class.getPackage().getName() + ".Icon" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return new android.content.ComponentName(c.getPackageName(), cls);
+    }
+
+    /** The app icon in use (Settings → Appearance → App icon): { icon, icons }. */
+    @PluginMethod
+    public void getAppIcon(PluginCall call) {
+        android.content.pm.PackageManager pm = getContext().getPackageManager();
+        String on = ICONS[0];
+        for (String n : ICONS) {
+            int st = pm.getComponentEnabledSetting(iconAlias(getContext(), n));
+            boolean enabled = st == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (st == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && n.equals(ICONS[0]));
+            if (enabled) on = n;
+        }
+        JSObject r = new JSObject();
+        r.put("icon", on);
+        call.resolve(r);
+    }
+
+    /** Switch the launcher icon: ic_launcher_sunset. The new one is turned on before the old one goes, so there's always one. */
+    @PluginMethod
+    public void setAppIcon(PluginCall call) {
+        String want = call.getString("icon", ICONS[0]);
+        if (!java.util.Arrays.asList(ICONS).contains(want)) {
+            call.reject("Unknown icon");
+            return;
+        }
+        android.content.pm.PackageManager pm = getContext().getPackageManager();
+        try {
+            pm.setComponentEnabledSetting(iconAlias(getContext(), want), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            for (String n : ICONS)
+                if (!n.equals(want)) pm.setComponentEnabledSetting(iconAlias(getContext(), n), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** The library widget's books: { books: [{ uid, title, cover }] } (lib/shelfwidget.js). */
+    @PluginMethod
+    public void setShelf(PluginCall call) {
+        com.getcapacitor.JSArray a = call.getArray("books", new com.getcapacitor.JSArray());
+        ShelfWidget.save(getContext(), a.toString());
+        call.resolve();
+    }
+
     /** A short tap you can feel (Settings → Appearance): { ms, amplitude 1–255 }. */
     @PluginMethod
     public void haptic(PluginCall call) {
