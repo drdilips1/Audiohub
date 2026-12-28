@@ -279,6 +279,15 @@ export function Available({ book, editions }) {
       setBusy('');
     }
   };
+  // Ready for you (owner, 28 Dec — sample 1): one copy picked to play, the rest behind Choose.
+  // Started → the copy you played last (Resume). Otherwise the best ready copy: on this phone, then
+  // your server / cloud / addon, then one a service plays at once, then one it has to fetch first.
+  const [choose, setChoose] = useState(false);
+  const rank = (c) => (lastUid && c.act?.book?.uid === lastUid ? 0 : c.act.kind === 'listen' ? (/on this phone|downloaded/.test(c.sub) ? 1 : 2) : c.act.kind === 'quick' ? 3 : c.act.kind === 'fetch' ? 4 : 9);
+  const best = bundle ? null : shown.filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b))[0] || null;
+  const resume = best && rank(best) === 0 && lastPlace;
+  const others = best ? shown.filter((c) => c !== best) : shown;
+  const moreReady = others.filter((c) => rank(c) < 4).length;
   if (!shown.length && !searching) return null;
   return (
     <div class="available">
@@ -299,9 +308,29 @@ export function Available({ book, editions }) {
           <span class="ab-go">{busy === bundle.hear.key || bundle.checking ? <span class="spinner small" /> : 'Get both'}</span>
         </button>
       )}
-      <span class="available-label">Available</span>
-      <div class="available-row">
-        {shown.map((c) => (
+      {best && (
+        <div class="rfy">
+          <span class="rfy-label">{resume ? 'Carry on' : 'Ready for you'}</span>
+          <button class="rfy-play" disabled={!!busy} onClick={() => run(best)}>
+            <span class="rfy-ico">{busy === best.key ? <span class="spinner small" /> : <Icon name={best.act.kind === 'fetch' ? 'download' : 'play'} size={20} fill />}</span>
+            <span class="rfy-text">
+              <b>{resume ? 'Resume' : best.act.kind === 'fetch' ? 'Get & play' : 'Play'}</b>
+              <small>
+                <i class={'avail-dot' + (best.act.kind === 'fetch' ? ' wait' : '')} />
+                {resume ? `where you left off · ${best.sub}` : best.sub}
+              </small>
+            </span>
+          </button>
+          {others.length > 0 && (
+            <button class="rfy-more" onClick={() => setChoose(!choose)}>
+              {moreReady ? `+${moreReady} more ready` : `${others.length} more`} · Choose {choose ? '▴' : '▾'}
+            </button>
+          )}
+        </div>
+      )}
+      {(!best || choose || searching) && <span class="available-label">{best ? 'Other copies' : 'Available'}</span>}
+      <div class="available-row" hidden={!!best && !choose && !searching}>
+        {(best ? (choose ? others : []) : shown).map((c) => (
           <button class={'avail-chip ' + c.act.kind + (c.act.kind === 'listen' || c.act.kind === 'quick' ? ' ready' : '') + (lastUid && c.act?.book?.uid === lastUid ? ' last' : '')} disabled={!!busy} onClick={() => run(c)}>
             {lastUid && c.act?.book?.uid === lastUid && <span class="avail-last">Last played</span>}
             {busy === c.key ? <span class="spinner small" /> : <Icon name={c.icon} size={16} />}

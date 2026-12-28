@@ -13207,3 +13207,58 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 .jd-pill select { field-sizing: content; max-width: 62vw; text-overflow: ellipsis; }
 :root .disc2 .jd-sec h2 { font-family: var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; font-weight: 600 !important; letter-spacing: 0 !important; }
 .jg-caps { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Book page top (owner, 28 Dec): no hard edge — the cover's own colours glow down into the page.
+   A big blurred copy of the cover sits behind it and fades out slowly; the cover fades into it. */
+:root .screen.book { overflow-x: clip; }
+:root .screen.book .book-hero-content > .book-cover {
+  width: 100vw; margin: 0 0 6px calc(50% - 50vw); animation: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
+}
+:root .screen.book .book-hero-bg { inset: 0 0 auto; height: calc(100vw + 90vw); background: var(--bg); overflow: hidden; }
+:root .screen.book .book-hero-bg img {
+  display: block !important; opacity: 0.75; filter: blur(48px) saturate(1.5); transform: scale(1.4); animation: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 40%, rgba(0, 0, 0, 0.45) 70%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 40%, rgba(0, 0, 0, 0.45) 70%, transparent 100%);
+}
+:root[data-mode='light'] .screen.book .book-hero-bg img { opacity: 0.45; }
+/* Discover side margins like Dipash (owner: ours were far wider). */
+:root .disc2 .d-sec.d-compact { padding-left: 0; padding-right: 0; }
+.jg { padding: 6px 16px 0; }
+.jd-sec { padding: 16px 16px 4px; }
+.jd-pills { padding: 0 16px 4px; }
+:root .discover .search-box.d-search { margin-left: 16px; margin-right: 16px; }
+/* Ready for you (owner, 28 Dec — sample 1): one Play, its edge a hairline with a small soft-gold
+   glint going round — a few slow laps, then still; none with Motion off. */
+@property --rfy-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.rfy { margin: 18px 0 4px; text-align: left; }
+.rfy-label { display: block; margin: 0 0 8px 2px; font: 700 10.5px var(--font); letter-spacing: 0.16em; text-transform: uppercase; color: #9a7a45; text-shadow: none; }
+:root[data-mode='dark'] .rfy-label { color: #d9bf8c; }
+.rfy-play {
+  position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px 12px 12px; border-radius: 20px; text-align: left; color: var(--text);
+  border: 1px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(from var(--rfy-a), color-mix(in srgb, var(--text) 14%, transparent) 0deg 300deg, rgba(217, 191, 140, 0.95) 330deg, color-mix(in srgb, var(--text) 14%, transparent) 360deg) border-box;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 26px -16px rgba(0, 0, 0, 0.3);
+  animation: rfy-lap 6s linear 4;
+}
+@keyframes rfy-lap { to { --rfy-a: 360deg; } }
+html[data-motion='off'] .rfy-play { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rfy-play { animation: none; } }
+.rfy-ico { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--text); color: var(--bg); }
+.rfy-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rfy-text b { font-size: 17px; font-weight: 700; }
+.rfy-text small { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rfy-more { display: block; margin: 10px auto 0; padding: 4px 8px; background: none; border: 0; font: 600 13px var(--font); color: var(--muted); text-decoration: underline dotted; text-underline-offset: 4px; }
+/* The glow ends inside the top part, fading all the way out (no line where the page continues). */
+:root .screen.book .book-hero-bg { inset: 0; height: auto; }
+:root .screen.book .book-hero-bg img {
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 35%, rgba(0, 0, 0, 0.5) 62%, rgba(0, 0, 0, 0.15) 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 35%, rgba(0, 0, 0, 0.5) 62%, rgba(0, 0, 0, 0.15) 82%, transparent 100%);
+}
+:root .screen.book .book-hero-bg img { -webkit-mask-image: none; mask-image: none; }
+:root .screen.book .book-hero-bg {
+  background: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 35%, rgba(0, 0, 0, 0.5) 62%, rgba(0, 0, 0, 0.15) 84%, transparent 100%) !important;
+  mask-image: linear-gradient(180deg, #000 0, #000 35%, rgba(0, 0, 0, 0.5) 62%, rgba(0, 0, 0, 0.15) 84%, transparent 100%) !important;
+}
