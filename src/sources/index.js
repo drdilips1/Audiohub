@@ -282,7 +282,7 @@ export async function findEditions(book) {
 let absAll = null;
 let absAllAt = 0;
 async function serverCopies(t, plain) {
-  const safe = (p) => p.catch(() => []);
+  const safe = (p) => Promise.race([p.catch(() => []), new Promise((r) => setTimeout(() => r([]), 25000))]); // 25 s: one that never answered kept "Looking…" up for ever
   const head = t.split(/\s*[,;–—-]\s*/)[0].trim();
   const terms = [...new Set([t.trim(), plain, head.length >= 4 ? head : ''].filter(Boolean))];
   const seen = new Set();
