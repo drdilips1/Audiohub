@@ -122,6 +122,15 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         inFront = true;
+        // Back from another app: some phones showed a blank grey page until it was tapped (the
+        // WebView kept its old, emptied drawing). Ask it to draw again (owner, 29 Dec).
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                android.webkit.WebView wv = getBridge().getWebView();
+                wv.postInvalidate();
+                wv.postDelayed(wv::postInvalidate, 250);
+            }
+        } catch (Exception ignored) {}
     }
 
     @Override
