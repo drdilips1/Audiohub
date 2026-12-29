@@ -76,6 +76,7 @@ import { sameWork } from "../lib/works.js";
 import { usePlayerBasics, useCoverColor } from "../components/player-ui.jsx";
 import { RelatedRows } from "../components/related.jsx";
 import { openExternal } from "../sources/summaries.js";
+import { shareBook } from "../lib/sharebook.js";
 import { useStoryShots, chooseStoryShots } from "../sources/storyshots.js";
 import { absUploads } from "../lib/absupload.js";
 import { burst } from "../lib/motion.js";
@@ -363,7 +364,7 @@ export function Book({ book: initial, surprise: fromDice }) {
             </p>
           )}
           {/* One row of round buttons: love, like, not for me, read later, About, Details. */}
-          <HeroPills book={book} fold={fold} setFold={setFold} />
+          <HeroPills book={book} narrator={narrator} fold={fold} setFold={setFold} />
           <WhereBadges book={book} />
           {!loading &&
             !book.cover &&
@@ -1112,7 +1113,7 @@ function WhereBadges({ book }) {
 }
 
 /** Under the cover: ♥ (keep it in your library), your thumbs (the verdict further down) and Read later. */
-function HeroPills({ book, fold, setFold }) {
+function HeroPills({ book, narrator = "", fold, setFold }) {
   const later = useStore(readLater);
   const on = !!later[book.uid];
   const saved = !!useStore(library)[book.uid];
@@ -1167,6 +1168,7 @@ function HeroPills({ book, fold, setFold }) {
           }}
         />
       )}
+      <Act icon="⤴" label="Share" onClick={() => shareBook(narrator && !book.narrator ? { ...book, narrator } : book).then((r) => r === "copied" && toast("Copied — paste it anywhere"))} />
       <Act icon="≡" label="About" active={fold === "about"} onClick={() => setFold(fold === "about" ? "" : "about")} />
       {rated && <Act icon="ⓘ" label="Details" active={fold === "details"} onClick={() => setFold(fold === "details" ? "" : "details")} />}
     </div>

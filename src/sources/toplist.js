@@ -13,7 +13,7 @@ export async function details(book) {
     return {
       ...book,
       description: book.description || desc.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/-{5,}[\s\S]*$/, '').trim(),
-      subjects: (w.subjects || []).slice(0, 10),
+      subjects: (w.subjects || []).filter((x) => typeof x === 'string' && !/[:=]/.test(x) && x.length < 40).slice(0, 10),
       cover: book.cover || (doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : ''),
       link: `https://openlibrary.org${doc.key}`,
     };
