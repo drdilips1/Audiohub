@@ -5,6 +5,7 @@ import { mergeMeta } from '../lib/mergemeta.js';
 import * as ia from './archive.js';
 import * as lv from './librivox.js';
 import { fla, bab, gab, hab, aab } from './wpaudio.js';
+import { parable } from './parable.js';
 import * as gb from './gutenberg.js';
 import * as gba from './gutenbergaudio.js';
 import * as ol from './openlibrary.js';
@@ -39,6 +40,7 @@ export const SOURCES = {
         gab: { name: 'GoldenAudiobooks', short: 'Golden', hue: 45, kind: 'Listen', blurb: 'Free full-length audiobooks, played from the site', impl: gab, hidden: true, free: true },
         hab: { name: 'HotAudioBooks', short: 'HotAudioBooks', hue: 4, kind: 'Listen', blurb: 'Free full-length audiobooks, played from the site', impl: hab, hidden: true, free: true },
         aab: { name: 'AppAudioBooks', short: 'AppAudioBooks', hue: 200, kind: 'Listen', blurb: 'Free full-length audiobooks, played from the site', impl: aab, hidden: true, free: true },
+        par: { name: 'Parable', short: 'Parable', hue: 265, kind: 'Listen', blurb: 'Free full-length audiobooks with chapters, played from the site', impl: parable, hidden: true, free: true },
       }),
   se: { name: 'Standard Ebooks', short: 'Standard Ebooks', hue: 205, kind: 'Read', blurb: 'Beautifully made free classics — read in-app or send to Kindle', impl: se, hidden: true, free: true },
   gb: { name: 'Project Gutenberg', short: 'Gutenberg', hue: 150, kind: 'Read', blurb: '75,000+ free classic ebooks, read in-app', impl: gb, hidden: true, free: true },
