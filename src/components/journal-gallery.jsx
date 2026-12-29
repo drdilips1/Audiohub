@@ -88,14 +88,10 @@ const Tile = memo(function Tile({ book: raw, wide }) {
     <button class="jg-tall" {...hold} onClick={open}>
       <Frame src={cardCover(book.cover)} shape={2 / 3} />
       <span class="jg-name">{title}</span>
+      {/* The stars always show (owner: "ratings missing"): author · year shrink and cut off, not the stars. */}
       <span class="jg-sub">
-        {[str(book.author).split(',')[0], book.year].filter(Boolean).join(' · ')}
-        {star && (
-          <>
-            {' · '}
-            <StarsTap rt={rt} />
-          </>
-        )}
+        <span class="jg-sub-t">{[str(book.author).split(',')[0], book.year].filter(Boolean).join(' · ')}</span>
+        {star && <StarsTap rt={rt} />}
       </span>
     </button>
   );

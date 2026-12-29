@@ -13519,3 +13519,8 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 :root .toplist .jr-line-text b { font: 600 17px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; }
 .tl-card.nyt { background: linear-gradient(160deg, #2b2b2b, #0e0e0e); }
 .tl-card.nyt .tl-card-from { color: #e9d9b0; }
+
+/* Tile line: author · year cut off first, the stars always whole (owner, 29 Dec). */
+.jg-sub:has(> .jg-sub-t) { display: flex; align-items: baseline; gap: 5px; }
+.jg-sub-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jg-sub > .stars-tap { flex: none; }

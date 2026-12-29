@@ -246,14 +246,10 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, d
         </div>
       )}
       <span class="jg-name">{String(book.title || '').replace(/^[\s\-–—_.,:;]+/, '')}</span>
+      {/* The stars always show (owner: "ratings missing"): author · year shrink and cut off, not the stars. */}
       <span class="jg-sub">
-        {[str(book.author).split(',')[0], book.year].filter(Boolean).join(' · ')}
-        {rt && (
-          <>
-            {' · '}
-            <StarsTap rt={rt} />
-          </>
-        )}
+        <span class="jg-sub-t">{[str(book.author).split(',')[0], book.year].filter(Boolean).join(' · ')}</span>
+        {rt && <StarsTap rt={rt} />}
       </span>
     </button>
   );
