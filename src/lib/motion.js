@@ -35,7 +35,16 @@ if (typeof document !== 'undefined') {
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', apply);
   } catch {}
   // Nothing animates while you can't see it.
-  document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('app-hidden', document.visibilityState === 'hidden'));
+  document.addEventListener('visibilitychange', () => {
+    const hidden = document.visibilityState === 'hidden';
+    document.documentElement.classList.toggle('app-hidden', hidden);
+    // Back in view: nudge the page to draw again (a blank grey page until tapped, owner 29 Dec).
+    if (!hidden) requestAnimationFrame(() => {
+      const h = document.documentElement.style; // opacity, not transform: fixed bars stay put
+      h.opacity = '0.999';
+      requestAnimationFrame(() => (h.opacity = ''));
+    });
+  });
 }
 const on = () => motionLevel() !== 'off';
 
