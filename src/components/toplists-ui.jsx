@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { nav } from '../lib/nav.js';
 import { persisted, useStore, progress, library } from '../lib/store.js';
 import { alreadyRead, myRatings } from '../lib/taste.js';
+import { nytLists, nytList } from '../lib/nyt.js';
 import { loadLists, booksOf, tagsOf, TAGS, GENRES, YEARS, MIN_STARS, statusMap, titleKey, bestRated } from '../lib/toplists.js';
 
 const openList = (list) => nav.push('toplist', { list, books: booksOf(list) });
@@ -44,9 +45,44 @@ function ListCard({ list, status }) {
   );
 }
 
+function useNyt() {
+  const [lists, setLists] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    nytLists().then((l) => alive && setLists(l), () => alive && setLists([]));
+    return () => (alive = false);
+  }, []);
+  return lists;
+}
+const weekOf = (d) => {
+  const t = Date.parse(d || '');
+  return t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+};
+function NytCard({ list }) {
+  const open = () =>
+    nav.push('toplist', {
+      from: 'The New York Times',
+      title: list.title,
+      note: `Best sellers${list.date ? `, week of ${weekOf(list.date)}` : ''} · updated ${list.monthly ? 'monthly' : 'every week'}`,
+      ranked: true,
+      load: () => nytList(list.id).catch(() => list.books),
+    });
+  return (
+    <button class="tl-card nyt" onClick={open}>
+      <span class="tl-card-from">NYT Best Sellers</span>
+      <span class="tl-card-title">{list.title}</span>
+      <span class="tl-fan">
+        {list.books.slice(0, 4).map((b, i) => (b.cover ? <img key={i} src={b.cover} alt="" loading="lazy" /> : <i key={i} style={{ '--k': i }} />))}
+      </span>
+      <span class="tl-card-count">{list.monthly ? 'This month' : weekOf(list.date) ? `Week of ${weekOf(list.date)}` : 'This week'}</span>
+    </button>
+  );
+}
+
 export function TopLists() {
   const lists = useLists();
   const status = useStatus();
+  const nyt = useNyt();
   const tag = useStore(tagPick);
   const b = useStore(builder);
   if (!lists) return null;
@@ -70,6 +106,20 @@ export function TopLists() {
           </button>
         ))}
       </div>
+      {nyt?.length > 0 && (!tag || tag === 'fiction' || tag === 'nonfiction') && (
+        <>
+          <div class="jr-eye">This week</div>
+          <h2 class="tl-h">NYT Best Sellers</h2>
+          <p class="tl-sub">The New York Times lists, as they change</p>
+          <div class="tl-cards">
+            {nyt
+              .filter((l) => !tag || l.kind === tag)
+              .map((l) => (
+                <NytCard key={l.id} list={l} />
+              ))}
+          </div>
+        </>
+      )}
       {famous.length > 0 && (
         <>
           <div class="jr-eye">The canon</div>

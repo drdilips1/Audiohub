@@ -13517,3 +13517,5 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 .tl-badge.started, .tl-badge.have { color: var(--accent); }
 .tl-more { height: 1px; }
 :root .toplist .jr-line-text b { font: 600 17px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; }
+.tl-card.nyt { background: linear-gradient(160deg, #2b2b2b, #0e0e0e); }
+.tl-card.nyt .tl-card-from { color: #e9d9b0; }

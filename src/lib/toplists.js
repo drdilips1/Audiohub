@@ -8,8 +8,29 @@ import { words, mainTitle } from './match.js';
 import { audibleStars, tileRating } from './ratings.js';
 
 let data = null;
+// The lists also update without an app update (new prize winners, new lists): a list file kept in
+// the repo, looked at once a week. A list there replaces the app's own with the same id.
+export const LISTS_URL = 'https://raw.githubusercontent.com/drdilips1/Audiohub/lists/toplists.json';
+const remote = persisted('topListsRemote', { t: 0, lists: [] }, { delay: 500 });
+const WEEK = 7 * 864e5;
+const goodList = (l) => l && typeof l.id === 'string' && typeof l.title === 'string' && Array.isArray(l.items) && l.items.length > 0 && l.items.every((x) => typeof x === 'string' && x.includes('|'));
+/** The app's lists with the newer ones from the list file on top (same id: the file's wins). */
+export function mergeLists(own, extra = []) {
+  const fresh = (extra || []).filter(goodList);
+  const byId = new Map(fresh.map((l) => [l.id, l]));
+  return [...own.map((l) => byId.get(l.id) || l), ...fresh.filter((l) => !own.some((o) => o.id === l.id))];
+}
+function refreshRemote() {
+  if (Date.now() - (remote.get().t || 0) < WEEK) return;
+  getJson(LISTS_URL, { timeout: 20000 })
+    .then((d) => Array.isArray(d?.lists) && remote.set({ t: Date.now(), lists: d.lists.filter(goodList) }))
+    .catch(() => remote.set((r) => ({ ...r, t: Date.now() - WEEK + 864e5 }))); // try again tomorrow
+}
 /** The lists (loaded on first use: the app doesn't carry them until you open Lists). */
-export const loadLists = () => (data ||= import('./toplists-data.js').then((m) => m.LISTS));
+export const loadLists = () => {
+  refreshRemote();
+  return (data ||= import('./toplists-data.js').then((m) => m.LISTS)).then((own) => mergeLists(own, remote.get().lists));
+};
 
 export const TAGS = [
   ['', 'All'],

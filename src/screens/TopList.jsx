@@ -32,7 +32,7 @@ function TopLine({ book: raw, n, status }) {
       <div class="jr-line-text">
         <b>{b.title}</b>
         <span class="jr-caps">
-          {[String(b.author || '').split(',')[0], b.year, mins ? fmtDuration(mins * 60) : ''].filter(Boolean).join(' · ')}
+          {[String(b.author || '').split(',')[0], b.year, raw.weeks > 1 ? `${raw.weeks} weeks on list` : raw.weeks === 1 ? 'New this week' : '', mins ? fmtDuration(mins * 60) : ''].filter(Boolean).join(' · ')}
           {' '}
           <Stars book={raw} />
           <Marks f={f} />
