@@ -1,4 +1,5 @@
 import { metaNow, lookup, metaFixes } from "../lib/meta.js";
+import { shareBook } from "../lib/sharebook.js";
 import { catalogIdentity } from "../lib/identity.js";
 import { cantPlay } from "../lib/playable.js";
 import { preferredCopy, preferredFor, setPreferred, judge, workKey } from "../lib/editions.js";
@@ -318,6 +319,15 @@ export function Book({ book: initial, surprise: fromDice }) {
                 }}
               >
                 {rolling ? <span class="spinner small" /> : "🎲"}
+              </button>
+            )}
+            {book.source !== "pod" && book.source !== "sum" && (
+              <button
+                class="icon-btn glass"
+                aria-label="Share"
+                onClick={() => shareBook(book).then((r) => r === "copied" && toast("Copied — paste it anywhere"), () => {})}
+              >
+                <Icon name="share" size={18} />
               </button>
             )}
             {book.source !== "pod" && (

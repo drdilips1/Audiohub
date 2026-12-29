@@ -321,6 +321,18 @@ export const tileRating = (book) =>
     return null;
   });
 
+
+/** The tile rating already known (no lookup), or null. */
+export const tileRatingNow = (book) => (book?.title ? cache.get()[`${TILE}:${keyFor(book)}`]?.v || null : null);
+
+/** Home suggestions skip books rated under this (owner, 29 Dec: "don't recommend anything below 3.5"). */
+export const HOME_MIN_STARS = 3.5;
+/** Rated, and under `min`: from the looked-up stars if known, else the listing's own. Unrated books pass. */
+export const lowRated = (book, min, rt = tileRatingNow(book)) => {
+  const r = Number(rt?.rating) || (Number(book?.rating) > 0 && Number(book.rating) <= 5 ? Number(book.rating) : 0);
+  return min > 0 && r > 0 && r < min;
+};
+
 /** Hook for tiles: { rating, count, url, from } once known. */
 export function useTileRating(book) {
   const [r, setR] = useState(() => {

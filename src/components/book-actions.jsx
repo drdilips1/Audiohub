@@ -8,6 +8,7 @@ import { addToFolder } from './lib-folders.jsx';
 import { useStore, library, progress, toggleLibrary, hideFromContinue, summarize, forgetBook } from '../lib/store.js';
 import { nav, useBackClose } from '../lib/nav.js';
 import { FixDetails, EditDetails } from './fix-details.jsx';
+import { shareBook } from '../lib/sharebook.js';
 import { upNext, addUpNext, removeUpNext } from '../lib/upnext.js';
 import { markNotInterested, markAlreadyRead } from '../lib/taste.js';
 import { readLater, toggleReadLater } from '../lib/readlists.js';
@@ -311,6 +312,9 @@ export function BookActionsSheet() {
         {editing && <EditDetails book={book} onSaved={close} onClose={() => setEditing(false)} />}
         <button class="menu-item" onClick={act(() => nav.push('book', { book }))}>
           <Icon name="info" size={18} /> Details
+        </button>
+        <button class="menu-item" onClick={act(() => shareBook(book).then((r) => r === 'copied' && toast('Copied — paste it anywhere')))}>
+          <Icon name="share" size={18} /> Share
         </button>
         {!p && (
           <button class="menu-item" onClick={act(() => (markAlreadyRead(book), toast('Got it — it won’t be recommended (undo in Settings → AI)')))}>
