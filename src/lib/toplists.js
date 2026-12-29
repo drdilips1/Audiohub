@@ -39,6 +39,7 @@ export const TAGS = [
   ['prize', 'Prizes'],
   ['scifi', 'Sci-fi & fantasy'],
   ['mystery', 'Mystery & thriller'],
+  ['ya', 'Young adult'],
 ];
 export function tagsOf(list) {
   const t = new Set([list.kind]);

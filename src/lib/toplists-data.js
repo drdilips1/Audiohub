@@ -218,6 +218,126 @@ Survivor's Guilt|Robyn Gigl|2022
 `),
   },
   {
+    id: 'time-fantasy',
+    from: 'TIME',
+    title: '100 Best Fantasy Books',
+    note: 'TIME’s 100 best fantasy books of all time (2020) · oldest first · the first 49 of the 100 so far',
+    kind: 'genre',
+    genre: 'scifi',
+    hue: 265,
+    items: L(`
+The Arabian Nights|Anonymous|1706
+Le Morte d'Arthur|Thomas Malory|1485
+Alice's Adventures in Wonderland|Lewis Carroll|1865
+Through the Looking-Glass|Lewis Carroll|1871
+Five Children and It|E. Nesbit|1905
+Ozma of Oz|L. Frank Baum|1907
+Mary Poppins|P.L. Travers|1934
+The Lion, the Witch and the Wardrobe|C.S. Lewis|1950
+The Palm-Wine Drinkard|Amos Tutuola|1952
+The Voyage of the Dawn Treader|C.S. Lewis|1952
+The Fellowship of the Ring|J.R.R. Tolkien|1954
+My Life in the Bush of Ghosts|Amos Tutuola|1954
+The Two Towers|J.R.R. Tolkien|1954
+The Return of the King|J.R.R. Tolkien|1955
+A Hero Born|Jin Yong|1957
+The Once and Future King|T.H. White|1958
+James and the Giant Peach|Roald Dahl|1961
+The Phantom Tollbooth|Norton Juster|1961
+A Wrinkle in Time|Madeleine L'Engle|1962
+The Wandering Unicorn|Manuel Mujica Lainez|1965
+Dragonflight|Anne McCaffrey|1968
+The Last Unicorn|Peter S. Beagle|1968
+A Wizard of Earthsea|Ursula K. Le Guin|1968
+The Crystal Cave|Mary Stewart|1970
+The Tombs of Atuan|Ursula K. Le Guin|1971
+Watership Down|Richard Adams|1972
+The Dark Is Rising|Susan Cooper|1965
+The Princess Bride|William Goldman|1973
+Tuck Everlasting|Natalie Babbitt|1975
+A Swiftly Tilting Planet|Madeleine L'Engle|1978
+The Bloody Chamber|Angela Carter|1978
+The BFG|Roald Dahl|1980
+Alanna: The First Adventure|Tamora Pierce|1983
+Howl's Moving Castle|Diana Wynne Jones|1986
+Redwall|Brian Jacques|1986
+Swordspoint|Ellen Kushner|1986
+The Lives of Christopher Chant|Diana Wynne Jones|1988
+The Eye of the World|Robert Jordan|1990
+Good Omens|Terry Pratchett|1990
+Haroun and the Sea of Stories|Salman Rushdie|1990
+Outlander|Diana Gabaldon|1991
+Tigana|Guy Gavriel Kay|1990
+The Golden Compass|Philip Pullman|1995
+Neverwhere|Neil Gaiman|1996
+Ella Enchanted|Gail Carson Levine|1997
+The Subtle Knife|Philip Pullman|1997
+Brown Girl in the Ring|Nalo Hopkinson|1998
+Harry Potter and the Prisoner of Azkaban|J.K. Rowling|1999
+Spindle's End|Robin McKinley|2000
+`),
+  },
+  {
+    id: 'time-ya',
+    from: 'TIME',
+    title: '100 Best Young Adult Books',
+    note: 'TIME’s 100 best YA books of all time (2015) · oldest first · the first 49 of the 100 so far',
+    kind: 'genre',
+    genre: 'ya',
+    hue: 190,
+    items: L(`
+Little Women|Louisa May Alcott|1868
+Anne of Green Gables|L. M. Montgomery|1908
+A Tree Grows in Brooklyn|Betty Smith|1943
+The Diary of a Young Girl|Anne Frank|1947
+The Catcher in the Rye|J.D. Salinger|1951
+Lord of the Flies|William Golding|1954
+To Kill a Mockingbird|Harper Lee|1960
+From the Mixed-Up Files of Mrs. Basil E. Frankweiler|E.L. Konigsburg|1967
+A Wizard of Earthsea|Ursula K. Le Guin|1968
+I'll Get There. It Better Be Worth the Trip|John Donovan|1969
+Are You There God? It's Me, Margaret.|Judy Blume|1970
+A Hero Ain't Nothin' but a Sandwich|Alice Childress|1973
+Forever|Judy Blume|1975
+Tuck Everlasting|Natalie Babbitt|1975
+Roll of Thunder, Hear My Cry|Mildred D. Taylor|1976
+A Swiftly Tilting Planet|Madeleine L'Engle|1978
+The Westing Game|Ellen Raskin|1978
+Homecoming|Cynthia Voigt|1981
+The House on Mango Street|Sandra Cisneros|1983
+Weetzie Bat|Francesca Lia Block|1989
+The Giver|Lois Lowry|1993
+Ella Enchanted|Gail Carson Levine|1997
+Holes|Louis Sachar|1998
+If You Come Softly|Jacqueline Woodson|1998
+Angus, Thongs and Full-Frontal Snogging|Louise Rennison|1999
+Monster|Walter Dean Myers|1999
+Speak|Laurie Halse Anderson|1999
+Stargirl|Jerry Spinelli|2000
+The Princess Diaries|Meg Cabot|2000
+A Step from Heaven|An Na|2000
+Rainbow Boys|Alex Sanchez|2001
+The Sisterhood of the Traveling Pants|Ann Brashares|2001
+Before We Were Free|Julia Alvarez|2002
+Feed|M.T. Anderson|2002
+Persepolis|Marjane Satrapi|2000
+How I Live Now|Meg Rosoff|2004
+Code Talker|Joseph Bruchac|2005
+Elsewhere|Gabrielle Zevin|2005
+The Book Thief|Markus Zusak|2005
+The Lightning Thief|Rick Riordan|2005
+American Born Chinese|Gene Luen Yang|2006
+Copper Sun|Sharon Draper|2006
+Tyrell|Coe Booth|2006
+Graceling|Kristin Cashore|2008
+The Hunger Games|Suzanne Collins|2008
+Ship Breaker|Paolo Bacigalupi|2010
+Akata Witch|Nnedi Okorafor|2011
+Daughter of Smoke & Bone|Laini Taylor|2011
+Legend|Marie Lu|2011
+`),
+  },
+  {
     id: 'ml-novels',
     from: 'Modern Library',
     title: '100 Best Novels',
