@@ -128,6 +128,8 @@ function notePart0(d) {
 
 // Books made of files (phone folders, TorBox / Real-Debrid, a pasted link): their parts checked.
 const PART_SOURCES = new Set(['loc', 'tb', 'rd', 'url']);
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
 export async function getDetails(book, opts = {}) {
   let d = await getDetailsRaw(book, opts);
   try {
@@ -159,7 +161,9 @@ async function getDetailsRaw(book, { fast = false } = {}) {
   let d;
   let meta;
   try {
-    [d, meta] = await Promise.all([src.impl.details(book), !wantsMeta(book) ? null : fast ? metaNow(book) : lookup(book).catch(() => null)]);
+    // Details for opening / playing: asked first (urgent), and never waited for longer than 2.5 s —
+    // the book opens with what's known and the cover fills in later (owner, 29 Dec: 2-minute starts).
+    [d, meta] = await Promise.all([src.impl.details(book), !wantsMeta(book) ? null : fast ? metaNow(book) : Promise.race([lookup(book, { urgent: true }).catch(() => null), delay(2500).then(() => metaNow(book))])]);
   } catch (e) {
     // Offline but downloaded: play from the phone anyway.
     if (isDownloaded(book.uid)) return applyLocal({ ...book, tracks: [] });

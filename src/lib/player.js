@@ -41,7 +41,7 @@ function findArt(b) {
       if (await coverNowFor(b.uid)) return;
     }
     const { lookup } = await import('./meta.js');
-    await lookup(b);
+    await lookup(b, { urgent: true });
   })().catch(() => {});
   return Promise.race([find, new Promise((r) => setTimeout(r, 2500))]);
 }
