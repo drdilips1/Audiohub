@@ -2,6 +2,7 @@ import { seenNow } from '../lib/seen.js';
 import { rankForYou, profile, knownTitles, scoreBook } from '../lib/taste.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { canonForYou, homePicks } from '../lib/toplists.js';
+import { HOME_MIN_STARS } from '../lib/ratings.js';
 import { Row, BookCard } from '../components/common.jsx';
 import { heroWindow, HERO_POOL } from '../lib/heroset.js';
 import { picksForYou } from '../lib/bookseller.js';
@@ -191,7 +192,7 @@ async function topThisMonth() {
 function TasteShelves() {
   const ml = useStore(moreLike);
   const shelves = useMemo(() => tasteShelves(), [ml]);
-  return shelves.map((sh) => <Row key={sh.key} title={sh.title} subtitle={sh.subtitle} icon="sparkle" cacheKey={'shelf:' + sh.key} rec load={sh.load} deps={[sh.key]} />);
+  return shelves.map((sh) => <Row minStars={HOME_MIN_STARS} key={sh.key} title={sh.title} subtitle={sh.subtitle} icon="sparkle" cacheKey={'shelf:' + sh.key} rec load={sh.load} deps={[sh.key]} />);
 }
 
 function heroSources() {
@@ -589,23 +590,23 @@ export function Home() {
           <Row title="Want to read" subtitle="Goodreads" icon="heart" items={gr.shelf('to-read').slice(0, 40)} onMore={() => nav.push('shelf', { title: 'Want to read', subtitle: 'Goodreads', load: async () => gr.shelf('to-read') })} />
         </>
       ),
-    gb: enabled('gb') && <Row title="Classics to read" subtitle="Project Gutenberg · most downloaded" icon="book" load={() => gb.popular(st.language)} deps={[st.language]} />,
-    ol: enabled('ol') && <Row title="Trending this week" subtitle="Open Library readers" icon="flame" load={() => ol.trending('weekly')} deps={[]} />,
+    gb: enabled('gb') && <Row minStars={HOME_MIN_STARS} title="Classics to read" subtitle="Project Gutenberg · most downloaded" icon="book" load={() => gb.popular(st.language)} deps={[st.language]} />,
+    ol: enabled('ol') && <Row minStars={HOME_MIN_STARS} title="Trending this week" subtitle="Open Library readers" icon="flame" load={() => ol.trending('weekly')} deps={[]} />,
     addon: addonRows.map((r) => (
-        <Row key={r.key} title={r.title} subtitle={r.subtitle} icon="puzzle" load={r.load} deps={[r.key]} />
+        <Row minStars={HOME_MIN_STARS} key={r.key} title={r.title} subtitle={r.subtitle} icon="puzzle" load={r.load} deps={[r.key]} />
       )),
     // Store edition: free audiobooks always on Home (public domain, read by volunteers).
     free: STORE && (
         <>
-          <Row title="Free audiobooks" subtitle="Public-domain classics, read by volunteers" icon="headphones" cacheKey="freePopular" load={ia.popular} deps={[]} onMore={() => nav.push('shelf', { title: 'Free audiobooks', subtitle: 'LibriVox via Internet Archive', load: ia.popular })} />
-          <Row title="Fresh free recordings" subtitle="Newest LibriVox releases" icon="sparkle" cacheKey="freeNew" load={ia.newest} deps={[]} />
+          <Row minStars={HOME_MIN_STARS} title="Free audiobooks" subtitle="Public-domain classics, read by volunteers" icon="headphones" cacheKey="freePopular" load={ia.popular} deps={[]} onMore={() => nav.push('shelf', { title: 'Free audiobooks', subtitle: 'LibriVox via Internet Archive', load: ia.popular })} />
+          <Row minStars={HOME_MIN_STARS} title="Fresh free recordings" subtitle="Newest LibriVox releases" icon="sparkle" cacheKey="freeNew" load={ia.newest} deps={[]} />
         </>
       ),
     ia: enabled('ia') && (
         <>
-          <Row title="Most listened" subtitle="LibriVox via Internet Archive" icon="headphones" load={ia.popular} deps={[]} />
-          <Row title="Fresh recordings" subtitle="Newest LibriVox releases" icon="sparkle" load={ia.newest} deps={[]} />
-          <Row title="Old‑time radio" subtitle="Golden-age drama & mystery" icon="headphones" load={() => ia.query('collection:oldtimeradio', { rows: 24 })} deps={[]} />
+          <Row minStars={HOME_MIN_STARS} title="Most listened" subtitle="LibriVox via Internet Archive" icon="headphones" load={ia.popular} deps={[]} />
+          <Row minStars={HOME_MIN_STARS} title="Fresh recordings" subtitle="Newest LibriVox releases" icon="sparkle" load={ia.newest} deps={[]} />
+          <Row minStars={HOME_MIN_STARS} title="Old‑time radio" subtitle="Golden-age drama & mystery" icon="headphones" load={() => ia.query('collection:oldtimeradio', { rows: 24 })} deps={[]} />
         </>
       ),
   };
@@ -673,22 +674,22 @@ export function Home() {
           case 'rec':
             return (
               <Fragment key={id}>
-                <Row eyebrow="The curator's shelf" look="shelf" title="Recommended for you" subtitle={settings.get().tasteFiction ? "New picks every day, from your listening and ratings" : "New non-fiction picks every day, from your listening and ratings"} icon="sparkle" cacheKey="homeRec" shuffle rec load={recommendedForYou} deps={[]} />
+                <Row minStars={HOME_MIN_STARS} eyebrow="The curator's shelf" look="shelf" title="Recommended for you" subtitle={settings.get().tasteFiction ? "New picks every day, from your listening and ratings" : "New non-fiction picks every day, from your listening and ratings"} icon="sparkle" cacheKey="homeRec" shuffle rec load={recommendedForYou} deps={[]} />
                 <TasteShelves />
               </Fragment>
             );
           case 'new':
-            return <Row key={id} eyebrow="Recently released" look="list" title="New this season" subtitle={`In ${topicNames()}`} icon="flame" cacheKey="homeNew" rec load={newReleases} deps={[]} />;
+            return <Row minStars={HOME_MIN_STARS} key={id} eyebrow="Recently released" look="list" title="New this season" subtitle={`In ${topicNames()}`} icon="flame" cacheKey="homeNew" rec load={newReleases} deps={[]} />;
           case 'ebooks':
-            return <Row key={id} eyebrow="For your reading chair" look="tall" title="Ebooks to read" subtitle="Free classics from Project Gutenberg" icon="book" cacheKey="homeEbooks" load={() => gb.popular(st.language)} deps={[st.language]} />;
+            return <Row minStars={HOME_MIN_STARS} key={id} eyebrow="For your reading chair" look="tall" title="Ebooks to read" subtitle="Free classics from Project Gutenberg" icon="book" cacheKey="homeEbooks" load={() => gb.popular(st.language)} deps={[st.language]} />;
           case 'top':
-            return <Row key={id} eyebrow="The month's list" look="numbered" title="Top titles" subtitle="The best-rated non-fiction right now" icon="star" cacheKey="homeTopNF" load={topThisMonth} deps={[]} />;
+            return <Row minStars={HOME_MIN_STARS} key={id} eyebrow="The month's list" look="numbered" title="Top titles" subtitle="The best-rated non-fiction right now" icon="star" cacheKey="homeTopNF" load={topThisMonth} deps={[]} />;
           case 'awards':
-            return <Row key={id} eyebrow="Prize winners" title="Award winners" subtitle="The latest Booker, Pulitzer, Hugo, Nebula and Goodreads Choice winners" icon="star" cacheKey="homeAwards" rec load={awardsRow} deps={[]} onMore={() => nav.push('toplist', { from: 'Prize winners', title: 'Latest award winners', note: 'This year’s and last year’s winners you haven’t read', load: () => awardsRow(100) })} />;
+            return <Row minStars={HOME_MIN_STARS} key={id} eyebrow="Prize winners" title="Award winners" subtitle="The latest Booker, Pulitzer, Hugo, Nebula and Goodreads Choice winners" icon="star" cacheKey="homeAwards" rec load={awardsRow} deps={[]} onMore={() => nav.push('toplist', { from: 'Prize winners', title: 'Latest award winners', note: 'This year’s and last year’s winners you haven’t read', load: () => awardsRow(100) })} />;
           case 'thisyear':
-            return <Row key={id} eyebrow="New this year" title="Everyone’s reading" subtitle="Goodreads’ most popular new books and TIME’s must-reads" icon="star" cacheKey="homeThisYear" rec load={yearRow} deps={[]} onMore={() => nav.push('toplist', { from: 'New this year', title: 'The year’s big books', note: 'Goodreads’ most popular and TIME’s must-reads, this year first', load: () => yearRow(100) })} />;
+            return <Row minStars={HOME_MIN_STARS} key={id} eyebrow="New this year" title="Everyone’s reading" subtitle="Goodreads’ most popular new books and TIME’s must-reads" icon="star" cacheKey="homeThisYear" rec load={yearRow} deps={[]} onMore={() => nav.push('toplist', { from: 'New this year', title: 'The year’s big books', note: 'Goodreads’ most popular and TIME’s must-reads, this year first', load: () => yearRow(100) })} />;
           case 'canon':
-            return <Row key={id} eyebrow="From the canon" title="Classics to read next" subtitle="From TIME, Modern Library, BBC and prize lists · new each week" icon="star" cacheKey="homeCanon" rec load={canonRow} deps={[]} onMore={() => nav.push('toplist', { from: 'From the canon', title: 'Not read yet', note: 'Books from the famous lists and prize winners you haven’t read, authors you like first', load: () => canonRow(100) })} />;
+            return <Row minStars={HOME_MIN_STARS} key={id} eyebrow="From the canon" title="Classics to read next" subtitle="From TIME, Modern Library, BBC and prize lists · new each week" icon="star" cacheKey="homeCanon" rec load={canonRow} deps={[]} onMore={() => nav.push('toplist', { from: 'From the canon', title: 'Not read yet', note: 'Books from the famous lists and prize winners you haven’t read, authors you like first', load: () => canonRow(100) })} />;
           case 'sources':
             return (
               <Fragment key={id}>

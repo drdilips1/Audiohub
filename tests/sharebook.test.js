@@ -16,3 +16,14 @@ describe('sharing a book', () => {
     expect(t).toContain('https://www.goodreads.com/search?q=Dune%20Frank%20Herbert');
   });
 });
+
+import { lowRated } from '../src/lib/ratings.js';
+describe('home suggestions: nothing under 3.5 stars', () => {
+  it('hides rated books under the bar, keeps the rest and the unrated', () => {
+    expect(lowRated({ title: 'X' }, 3.5, { rating: 3.2 })).toBe(true);
+    expect(lowRated({ title: 'X' }, 3.5, { rating: 3.5 })).toBe(false);
+    expect(lowRated({ title: 'X', rating: 3.1 }, 3.5, null)).toBe(true);
+    expect(lowRated({ title: 'X' }, 3.5, null)).toBe(false);
+    expect(lowRated({ title: 'X' }, 0, { rating: 2 })).toBe(false);
+  });
+});

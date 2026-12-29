@@ -12,7 +12,7 @@ import { longPress } from './book-actions.jsx';
 import { useSquareCover, fixFor, coverFailed, coverLoaded, markTyped } from '../lib/meta.js';
 import { activePalette, isInk } from '../lib/theme.js';
 import { useMeta } from '../lib/meta.js';
-import { useTileRating } from '../lib/ratings.js';
+import { useTileRating, lowRated } from '../lib/ratings.js';
 import { useLocalCover } from '../sources/local.js';
 import { markNotInterested, notInterested, alreadyRead, isHiddenRec } from '../lib/taste.js';
 import { aiOff } from '../lib/ai.js';
@@ -161,7 +161,7 @@ export class Guard extends Component {
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : typeof v === 'object' ? String(v.name || v.title || '') : String(v));
 
 /** A book card that can't break its grid: bad data shows a plain placeholder. */
-function SafeCard({ book, wide, rec, direct }) {
+function SafeCard({ book, wide, rec, direct, minStars }) {
   return (
     <Guard
       fallback={() => (
@@ -173,7 +173,7 @@ function SafeCard({ book, wide, rec, direct }) {
         </div>
       )}
     >
-      <BookCard book={book} wide={wide} rec={rec} direct={direct} />
+      <BookCard book={book} wide={wide} rec={rec} direct={direct} minStars={minStars} />
     </Guard>
   );
 }
@@ -193,7 +193,7 @@ export function openDirect(book) {
     .catch((e) => toast(e.message));
 }
 
-export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, direct = false }) {
+export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, direct = false, minStars = 0 }) {
   const localCover = useLocalCover(raw);
   const meta = useMeta(localCover ? { ...raw, cover: localCover } : raw);
   const merged = withMeta(localCover ? { ...raw, cover: localCover } : raw, meta);
@@ -213,6 +213,7 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, d
   const hold = useMemo(() => longPress(() => bookRef.current), []);
   const bookRef = useRef(book);
   bookRef.current = rec ? { ...book, rec: true } : book;
+  if (lowRated(book, minStars, rt)) return null; // a suggestion whose stars came in under the bar
   return (
     // Discover's tall tile everywhere (owner, 28 Dec: "Want like discover"): a 2:3 frame with the cover
     // carried past its edges, the title, then author · year · stars. Nothing else under it.
@@ -270,13 +271,15 @@ const ROW_KEEP = ['uid', 'source', 'kind', 'title', 'author', 'narrator', 'cover
 const slim = (b) => Object.fromEntries(ROW_KEEP.filter((k) => b?.[k] !== undefined).map((k) => [k, b[k]]));
 
 /** A Journal-look list line: cover, title, author in capitals, format and length (Home rows with look="list" / "numbered"). */
-function JrLine({ book: raw, n }) {
+function JrLine({ book: raw, n, minStars = 0 }) {
   const meta = useMeta(raw);
   const b = withMeta(raw, meta);
+  const rt = useTileRating(minStars ? raw : null);
   const who = String(b.author || '').split(',').slice(0, 2).join(',').trim();
   const reader = String(b.narrator || '').split(',')[0].trim();
   const info = reader ? `Read by ${reader}` : '';
   const about = n ? '' : String(b.description || meta?.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (lowRated(b, minStars, rt)) return null;
   return (
     <div class="jr-line" role="button" onClick={() => nav.push('book', { book: b })} {...longPress(() => b)}>
       {n ? <em class="jr-n">{String(n).padStart(2, '0')}</em> : null}
@@ -305,7 +308,7 @@ function JrLine({ book: raw, n }) {
   );
 }
 
-export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false, eyebrow = '', look = '' }) {
+export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false, eyebrow = '', look = '', minStars = 0 }) {
   const [all, setAll] = useState(false);
   const hidden = useStore(notInterested);
   const read = useStore(alreadyRead);
@@ -345,7 +348,7 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
   }
   if (error || (items && !items.length)) return null;
   const listed = look === 'list' || look === 'numbered';
-  const shown = items ? items.filter((b) => !rec || !isHiddenRec(b, hidden, read)) : null;
+  const shown = items ? items.filter((b) => (!rec || !isHiddenRec(b, hidden, read)) && !lowRated(b, minStars)) : null;
   return (
     <section class={'row' + (look ? ` jr-sec look-${look}` : eyebrow ? ' jr-sec' : '')}>
       <header class={'row-head' + (onMore ? ' tappable' : '')} onClick={onMore}>
@@ -387,7 +390,7 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
       ) : listed && shown ? (
         <div class="jr-list">
           {(all ? shown : shown.slice(0, 5)).map((b, i) => (
-            <JrLine key={b.uid} book={b} n={look === 'numbered' ? i + 1 : 0} />
+            <JrLine key={b.uid} book={b} n={look === 'numbered' ? i + 1 : 0} minStars={minStars} />
           ))}
           {shown.length > 5 && (
             <button class="jr-all" onClick={() => setAll(!all)}>
@@ -397,7 +400,7 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
         </div>
       ) : (
         <div class="row-scroll" ref={scroller}>
-          {shown ? shown.map((b) => <SafeCard key={b.uid} book={b} rec={rec} />) : Array.from({ length: 6 }, (_, i) => <Skeleton key={i} />)}
+          {shown ? shown.map((b) => <SafeCard key={b.uid} book={b} rec={rec} minStars={minStars} />) : Array.from({ length: 6 }, (_, i) => <Skeleton key={i} />)}
         </div>
       )}
     </section>
