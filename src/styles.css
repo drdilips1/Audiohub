@@ -13454,3 +13454,18 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 :root .d-rows .d-short .row::before { display: none !important; }
 :root .d-rows .jr-sec .row-head > div { flex-direction: column !important; }
 :root .screen.discover .d-rows > .row.row:first-child { margin-top: 18px !important; }
+
+/* Top strip (owner, 29 Dec — sample B, thin): behind the phone's status bar on every screen, frosted
+   and fading out into the page — no edge. Below the top bar (back button) and every overlay. */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 9; height: calc(var(--safe-top) + 56px); pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, transparent) 0, color-mix(in srgb, var(--bg) 72%, transparent) var(--safe-top), color-mix(in srgb, var(--bg) 40%, transparent) calc(var(--safe-top) + 30px), transparent 100%);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 0, #000 calc(var(--safe-top) + 14px), transparent 100%); mask-image: linear-gradient(#000 0, #000 calc(var(--safe-top) + 14px), transparent 100%); }
+/* Home: AudioYam on one side, the date on the other, small, on the strip. */
+:root .jr-home.hero-first .home-logo, :root .jr-home.hero-first .home-hello, :root .jr-home.hero-first .jr-date { display: block !important; }
+:root .jr-home.hero-first .ay-mark, :root .jr-home.hero-first .home-tagline { display: none !important; }
+:root .jr-home.hero-first .home-bar { z-index: 11 !important; background: none !important; color: #fff !important; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3) !important; justify-content: space-between !important; align-items: center !important; gap: 10px; padding: calc(var(--safe-top) + 4px) 14px 0 22px !important; pointer-events: none; }
+:root .jr-home.hero-first .home-hello b { font: 600 20px/1 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; letter-spacing: -0.01em; }
+:root .jr-home.hero-first .jr-date { margin-left: auto; font: 600 10px var(--font) !important; letter-spacing: 0.15em !important; text-transform: uppercase; color: #e3cfa6 !important; }
+:root .jr-home.hero-first .home-top-actions .icon-btn { width: 28px !important; height: 28px !important; opacity: 0.7; background: none !important; }
+:root .jr-home.hero-first .home-top-actions .icon-btn svg { width: 15px; height: 15px; }
