@@ -451,7 +451,7 @@ Survivor's Guilt|Robyn Gigl|2022
     id: 'time-fantasy',
     from: 'TIME',
     title: '100 Best Fantasy Books',
-    note: 'TIME’s 100 best fantasy books of all time (2020) · oldest first · the first 49 of the 100 so far',
+    note: 'TIME’s 100 best fantasy books of all time (2020) · oldest first · the books after 2000 come from a Goodreads reader’s copy of the list',
     kind: 'genre',
     genre: 'scifi',
     hue: 265,
@@ -505,6 +505,58 @@ The Subtle Knife|Philip Pullman|1997
 Brown Girl in the Ring|Nalo Hopkinson|1998
 Harry Potter and the Prisoner of Azkaban|J.K. Rowling|1999
 Spindle's End|Robin McKinley|2000
+A Storm of Swords|George R.R. Martin|2000
+American Gods|Neil Gaiman|2001
+The Wee Free Men|Terry Pratchett|2003
+Harry Potter and the Half-Blood Prince|J.K. Rowling|2005
+Mistborn: The Final Empire|Brandon Sanderson|2006
+The Name of the Wind|Patrick Rothfuss|2007
+Where the Mountain Meets the Moon|Grace Lin|2009
+City of Glass|Cassandra Clare|2009
+The Hundred Thousand Kingdoms|N.K. Jemisin|2010
+Who Fears Death|Nnedi Okorafor|2010
+The Way of Kings|Brandon Sanderson|2010
+Akata Witch|Nnedi Okorafor|2011
+The Night Circus|Erin Morgenstern|2011
+Angelfall|Susan Ee|2011
+The Song of Achilles|Madeline Miller|2011
+A Stranger in Olondria|Sofia Samatar|2013
+The Bone Clocks|David Mitchell|2014
+The Buried Giant|Kazuo Ishiguro|2015
+An Ember in the Ashes|Sabaa Tahir|2015
+The Fifth Season|N.K. Jemisin|2015
+Get in Trouble|Kelly Link|2015
+The Grace of Kings|Ken Liu|2015
+Shadowshaper|Daniel José Older|2015
+Six of Crows|Leigh Bardugo|2015
+The Wrath and the Dawn|Renée Ahdieh|2015
+All the Birds in the Sky|Charlie Jane Anders|2016
+A Torch Against the Night|Sabaa Tahir|2016
+The Wall of Storms|Ken Liu|2016
+Beasts Made of Night|Tochi Onyebuchi|2017
+The Black Tides of Heaven|Neon Yang|2017
+The Changeling|Victor LaValle|2017
+The Stone Sky|N.K. Jemisin|2017
+Jade City|Fonda Lee|2017
+Aru Shah and the End of Time|Roshani Chokshi|2018
+Empire of Sand|Tasha Suri|2018
+The Poppy War|R.F. Kuang|2018
+Witchmark|C.L. Polk|2018
+Blanca & Roja|Anna-Marie McLemore|2018
+Children of Blood and Bone|Tomi Adeyemi|2018
+Circe|Madeline Miller|2018
+Trail of Lightning|Rebecca Roanhorse|2018
+Black Leopard, Red Wolf|Marlon James|2019
+Children of Virtue and Vengeance|Tomi Adeyemi|2019
+The Dragon Republic|R.F. Kuang|2019
+Gods of Jade and Shadow|Silvia Moreno-Garcia|2019
+Queen of the Conquered|Kacen Callender|2019
+The Rage of Dragons|Evan Winter|2019
+We Hunt the Flame|Hafsah Faizal|2019
+Pet|Akwaeke Emezi|2019
+Elatsoe|Darcie Little Badger|2020
+Woven in Moonlight|Isabel Ibañez|2020
+The Invisible Life of Addie LaRue|V.E. Schwab|2020
 `),
   },
   {
