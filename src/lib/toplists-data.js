@@ -225,6 +225,126 @@ Zen and the Art of Motorcycle Maintenance|Robert M. Pirsig|1974
 `),
   },
   {
+    id: 'time-must-2026',
+    from: 'TIME',
+    title: '100 Must-Read Books of 2026',
+    note: 'TIME’s 100 must-read books of 2026 · A–Z · the first 50 of the 100 so far',
+    kind: 'year',
+    hue: 40,
+    items: L(`
+America, A Love Story|Camille T. Dungy|2026
+American Hagwon|Min Jin Lee|2026
+American Han|Lisa Lee|2026
+American Scoundrel|Kai Bird|2026
+Backtalker|Kimberlé Williams Crenshaw|2026
+Brawler|Lauren Groff|2026
+The Calamity Club|Kathryn Stockett|2026
+The Castle|Jon Ronson|2026
+Catch the Devil|Pamela Colloff|2026
+Cool Machine|Colson Whitehead|2026
+Crossing the Wine-Dark Sea|Emily Wilson|2026
+Days of Love and Rage|Anand Gopal|2026
+Dèy|Edwidge Danticat|2026
+The Disappearers|Marlon James|2026
+Dispatches from Rural America|Wendell Berry|2026
+Eating Ashes|Brenda Navarro|2026
+Etna|Paul Yoon|2026
+Exit Party|Emily St. John Mandel|2026
+Fallow|Sarah Anderson|2026
+Famesick|Lena Dunham|2026
+Fear and Fury|Heather Ann Thompson|2026
+The Fine Art of Lying|Alexandra Andrews|2026
+Freely Frayed|Don Mee Choi|2026
+Fruit Fly|Josh Silver|2026
+Go Gentle|Maria Semple|2026
+Good People|Patmeena Sabit|2026
+Half His Age|Jennette McCurdy|2026
+Horses|Jake Skeets|2026
+How to Look Away|Daniel Peña|2026
+How to Rule the World|Theo Baker|2026
+Hunger and Thirst|Claire Fuller|2026
+A Hymn to Life|Gisèle Pelicot|2026
+I Choose My Beginning|Nadia Murad|2026
+In the Days of My Youth I Was Told What It Means to Be a Man|Tom Junod|2026
+It Will Come Back to You|Sigrid Nunez|2026
+John of John|Douglas Stuart|2026
+Keeper of My Kin|Ada Ferrer|2026
+Kin|Tayari Jones|2026
+Land|Maggie O'Farrell|2026
+Last Night in Brooklyn|Xochitl Gonzalez|2026
+Let the Poets Govern|Camonghne Felix|2026
+Life of M|Rachel Cusk|2026
+London Falling|Patrick Radden Keefe|2026
+Lost Lambs|Madeline Cash|2026
+Luna, Phoenix, Queen|Julie Orringer|2026
+May We Feed the King|Rebecca Perry|2026
+Mazywood|Tananarive Due|2026
+Men Like Ours|Bindu Bansinath|2026
+Mother Tongue|Sara Nović|2026
+Murder Bimbo|Rebecca Novack|2026
+`),
+  },
+  {
+    id: 'time-must-2025',
+    from: 'TIME',
+    title: '100 Must-Read Books of 2025',
+    note: 'TIME’s 100 must-read books of 2025 · A–Z · the first 50 of the 100 so far',
+    kind: 'year',
+    hue: 55,
+    items: L(`
+All That We See or Seem|Ken Liu|2025
+All the Way to the River|Elizabeth Gilbert|2025
+The Antidote|Karen Russell|2025
+Atmosphere|Taylor Jenkins Reid|2025
+Audition|Katie Kitamura|2025
+Bad Bad Girl|Gish Jen|2025
+Baldwin|Nicholas Boggs|2025
+Black in Blues|Imani Perry|2025
+Boleyn Traitor|Philippa Gregory|2025
+Book of Lives|Margaret Atwood|2025
+The Book of Records|Madeleine Thien|2025
+Bread of Angels|Patti Smith|2025
+The Buffalo Hunter Hunter|Stephen Graham Jones|2025
+Careless People|Sarah Wynn-Williams|2025
+The Catch|Yrsa Daley-Ward|2025
+Claire McCardell|Elizabeth Evitts Dickinson|2025
+The Colonel and the King|Peter Guralnick|2025
+Crush|Ada Calhoun|2025
+Cursed Daughters|Oyinkan Braithwaite|2025
+Dead and Alive|Zadie Smith|2025
+Dead Money|Jakob Kerr|2025
+Death of the Author|Nnedi Okorafor|2025
+The Dream Hotel|Laila Lalami|2025
+The Dry Season|Melissa Febos|2025
+The Edge of Water|Olufunke Grace Bankole|2025
+The Emperor of Gladness|Ocean Vuong|2025
+Flashlight|Susan Choi|2025
+A Flower Traveled in My Blood|Haley Cohen Gilliland|2025
+Forest Euphoria|Patricia Ononiwu Kaishian|2025
+Gemini|Jeffrey Kluger|2025
+Gingko Season|Naomi Xu Elegant|2025
+Girl on Girl|Sophie Gilbert|2025
+Good Dirt|Charmaine Wilkerson|2025
+Good Girl|Aria Aber|2025
+Great Black Hope|Rob Franklin|2025
+A Guardian and a Thief|Megha Majumdar|2025
+Gwyneth|Amy Odell|2025
+Heart the Lover|Lily King|2025
+Hostage|Eli Sharabi|2025
+The Hounding|Xenobe Purvis|2025
+The Idea of an Entire Life|Billy-Ray Belcourt|2025
+I'll Tell You When I'm Home|Hala Alyan|2025
+Is a River Alive?|Robert Macfarlane|2025
+Isola|Allegra Goodman|2025
+I Want to Burn This Place Down|Maris Kreizman|2025
+Joyride|Susan Orlean|2025
+Katabasis|R. F. Kuang|2025
+King of Ashes|S. A. Cosby|2025
+A Language of Limbs|Dylin Hardcastle|2025
+The Loneliness of Sonia and Sunny|Kiran Desai|2025
+`),
+  },
+  {
     id: 'time-mystery',
     from: 'TIME',
     title: '100 Best Mysteries & Thrillers',
@@ -445,6 +565,117 @@ Ship Breaker|Paolo Bacigalupi|2010
 Akata Witch|Nnedi Okorafor|2011
 Daughter of Smoke & Bone|Laini Taylor|2011
 Legend|Marie Lu|2011
+`),
+  },
+  {
+    id: 'time-children',
+    from: 'TIME',
+    title: '100 Best Children’s Books',
+    note: 'TIME’s 100 best children’s books of all time (2015), with the Library of Congress and booksellers · TIME’s order',
+    kind: 'genre',
+    genre: 'kids',
+    hue: 95,
+    items: L(`
+Where the Wild Things Are|Maurice Sendak|1963
+The Snowy Day|Ezra Jack Keats|1962
+Goodnight Moon|Margaret Wise Brown|1947
+Blueberries for Sal|Robert McCloskey|1948
+Little Bear|Else Holmelund Minarik|1957
+Owl Moon|Jane Yolen|1987
+The Giving Tree|Shel Silverstein|1964
+The True Story of the Three Little Pigs|Jon Scieszka|1989
+Tuesday|David Wiesner|1991
+Where the Sidewalk Ends|Shel Silverstein|1974
+Harold and the Purple Crayon|Crockett Johnson|1955
+Make Way for Ducklings|Robert McCloskey|1941
+Olivia|Ian Falconer|2000
+Madeline|Ludwig Bemelmans|1939
+Anno's Journey|Mitsumasa Anno|1977
+Frog and Toad Are Friends|Arnold Lobel|1970
+Click, Clack, Moo|Doreen Cronin|2000
+The Story of Ferdinand|Munro Leaf|1936
+Don't Let the Pigeon Drive the Bus!|Mo Willems|2003
+The Lorax|Dr. Seuss|1971
+Corduroy|Don Freeman|1968
+I Want My Hat Back|Jon Klassen|2011
+Miss Rumphius|Barbara Cooney|1982
+Brave Irene|William Steig|1986
+Alexander and the Terrible, Horrible, No Good, Very Bad Day|Judith Viorst|1972
+The Cat in the Hat|Dr. Seuss|1957
+Press Here|Hervé Tullet|2010
+The Day the Crayons Quit|Drew Daywalt|2013
+Whistle for Willie|Ezra Jack Keats|1964
+The Garden of Abdul Gasazi|Chris Van Allsburg|1979
+Yertle the Turtle|Dr. Seuss|1958
+Millions of Cats|Wanda Gág|1928
+Chicka Chicka Boom Boom|Bill Martin Jr.|1989
+A Bear Called Paddington|Michael Bond|1958
+Winnie-the-Pooh|A.A. Milne|1926
+The Tale of Peter Rabbit|Beatrix Potter|1902
+Mike Mulligan and His Steam Shovel|Virginia Lee Burton|1939
+Go, Dog. Go!|P.D. Eastman|1961
+Mama Don't Allow|Thacher Hurd|1984
+Eloise|Kay Thompson|1955
+Bread and Jam for Frances|Russell Hoban|1964
+Amelia Bedelia|Peggy Parish|1963
+Love You Forever|Robert Munsch|1986
+Animalia|Graeme Base|1986
+In the Night Kitchen|Maurice Sendak|1970
+Diary of a Wombat|Jackie French|2002
+Tikki Tikki Tembo|Arlene Mosel|1968
+Extra Yarn|Mac Barnett|2012
+Good Dog, Carl|Alexandra Day|1985
+My Father's Dragon|Ruth Stiles Gannett|1948
+Hello, Rock|Roger Bradfield|1964
+The Gruffalo|Julia Donaldson|1999
+Sylvester and the Magic Pebble|William Steig|1969
+The Important Book|Margaret Wise Brown|1949
+Jazz|Walter Dean Myers|2006
+The Stranger|Chris Van Allsburg|1986
+The Very Hungry Caterpillar|Eric Carle|1969
+Today I Will Fly!|Mo Willems|2008
+Jenny and the Cat Club|Esther Averill|1944
+The Runaway Bunny|Margaret Wise Brown|1942
+Pippi Longstocking|Astrid Lindgren|1945
+Journey|Aaron Becker|2013
+Green Eggs and Ham|Dr. Seuss|1960
+The Red Balloon|Albert Lamorisse|1956
+Little Owl's Night|Divya Srinivasan|2013
+Paddle-to-the-Sea|Holling Clancy Holling|1941
+Katy and the Big Snow|Virginia Lee Burton|1943
+A Sick Day for Amos McGee|Philip C. Stead|2010
+Slow Loris|Alexis Deacon|2007
+The Color Kittens|Margaret Wise Brown|1949
+The Fantastic Flying Books of Mr. Morris Lessmore|William Joyce|2012
+Oh, the Places You'll Go!|Dr. Seuss|1990
+The Little Engine That Could|Watty Piper|1930
+Cars and Trucks and Things That Go|Richard Scarry|1974
+The New Kid on the Block|Jack Prelutsky|1983
+How Rocket Learned to Read|Tad Hills|2010
+The Stinky Cheese Man and Other Fairly Stupid Tales|Jon Scieszka|1992
+The Story of Babar|Jean de Brunhoff|1931
+The Three Questions|Jon J. Muth|2002
+Grandfather's Journey|Allen Say|1993
+We Are the Ship|Kadir Nelson|2008
+We're Going on a Bear Hunt|Michael Rosen|1989
+Arthur's Nose|Marc Brown|1976
+If You Give a Mouse a Cookie|Laura Numeroff|1985
+Sayonara, Mrs. Kackleman|Maira Kalman|1989
+Miss Nelson Is Missing!|Harry Allard|1977
+Lilly's Purple Plastic Purse|Kevin Henkes|1996
+Alligator Pie|Dennis Lee|1974
+Everyone Poops|Taro Gomi|1977
+Rain Makes Applesauce|Julian Scheer|1963
+Lon Po Po|Ed Young|1989
+The Berenstain Bears and the Spooky Old Tree|Stan Berenstain|1978
+Mr. Popper's Penguins|Richard Atwater|1938
+Library Lion|Michelle Knudsen|2006
+The Real Mother Goose|Blanche Fisher Wright|1916
+Harry the Dirty Dog|Gene Zion|1956
+Out of My Mind|Sharon M. Draper|2010
+The Poky Little Puppy|Janette Sebring Lowrey|1938
+Pete the Cat: I Love My White Shoes|Eric Litwin|2010
+Stellaluna|Janell Cannon|1993
 `),
   },
   {

@@ -40,12 +40,15 @@ export const TAGS = [
   ['scifi', 'Sci-fi & fantasy'],
   ['mystery', 'Mystery & thriller'],
   ['ya', 'Young adult'],
+  ['kids', 'Children'],
+  ['new', 'New books'],
 ];
 export function tagsOf(list) {
   const t = new Set([list.kind]);
   if (list.kind === 'prize') t.add(list.nonfiction ? 'nonfiction' : 'fiction');
   if (list.kind === 'genre') t.add('fiction');
   if (list.genre) t.add(list.genre);
+  if (list.kind === 'year') t.add('new');
   return t;
 }
 

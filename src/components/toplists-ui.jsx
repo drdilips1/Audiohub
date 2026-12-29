@@ -86,7 +86,8 @@ export function TopLists() {
   const tag = useStore(tagPick);
   const b = useStore(builder);
   if (!lists) return null;
-  const famous = lists.filter((l) => l.kind !== 'prize' && (!tag || tagsOf(l).has(tag)));
+  const famous = lists.filter((l) => l.kind !== 'prize' && l.kind !== 'year' && (!tag || tagsOf(l).has(tag)));
+  const fresh = lists.filter((l) => l.kind === 'year' && (!tag || tagsOf(l).has(tag)));
   const prizes = lists.filter((l) => l.kind === 'prize' && (!tag || tagsOf(l).has(tag)));
   const genreName = GENRES.find((g) => g[0] === b.genre)?.[1] || b.genre;
   const yearsName = YEARS.find((y) => y[0] === b.years)?.[1] || 'All time';
@@ -106,17 +107,29 @@ export function TopLists() {
           </button>
         ))}
       </div>
-      {nyt?.length > 0 && (!tag || tag === 'fiction' || tag === 'nonfiction') && (
+      {nyt?.length > 0 && (!tag || tag === 'fiction' || tag === 'nonfiction' || tag === 'new') && (
         <>
           <div class="jr-eye">This week</div>
           <h2 class="tl-h">NYT Best Sellers</h2>
           <p class="tl-sub">The New York Times lists, as they change</p>
           <div class="tl-cards">
             {nyt
-              .filter((l) => !tag || l.kind === tag)
+              .filter((l) => !tag || tag === 'new' || l.kind === tag)
               .map((l) => (
                 <NytCard key={l.id} list={l} />
               ))}
+          </div>
+        </>
+      )}
+      {fresh.length > 0 && (
+        <>
+          <div class="jr-eye">New books</div>
+          <h2 class="tl-h">Must-reads of the year</h2>
+          <p class="tl-sub">Critics’ picks of the best new books</p>
+          <div class="tl-cards">
+            {fresh.map((l) => (
+              <ListCard key={l.id} list={l} status={status} />
+            ))}
           </div>
         </>
       )}
