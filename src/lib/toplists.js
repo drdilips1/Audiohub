@@ -38,10 +38,12 @@ export const TAGS = [
   ['nonfiction', 'Nonfiction'],
   ['prize', 'Prizes'],
   ['scifi', 'Sci-fi & fantasy'],
+  ['mystery', 'Mystery & thriller'],
 ];
 export function tagsOf(list) {
   const t = new Set([list.kind]);
   if (list.kind === 'prize') t.add(list.nonfiction ? 'nonfiction' : 'fiction');
+  if (list.kind === 'genre') t.add('fiction');
   if (list.genre) t.add(list.genre);
   return t;
 }

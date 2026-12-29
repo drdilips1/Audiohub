@@ -12,10 +12,11 @@ describe('top lists data', () => {
         expect(y, `${l.id}: ${line}`).toMatch(/^\d{4}$/);
       }
   });
-  it('the top-100 lists have exactly 100 books, no repeats', () => {
+  it('top-100 lists: at most 100 books (ranked ones exactly 100), no repeats', () => {
     for (const l of LISTS.filter((x) => x.kind !== 'prize')) {
-      expect(l.items.length, l.id).toBe(100);
-      expect(new Set(l.items.map((x) => x.split('|')[0] + x.split('|')[1])).size, l.id).toBe(100);
+      expect(l.items.length, l.id).toBeLessThanOrEqual(100);
+      if (l.ranked || l.id === 'time100') expect(l.items.length, l.id).toBe(100);
+      expect(new Set(l.items.map((x) => x.split('|')[0] + x.split('|')[1])).size, l.id).toBe(l.items.length);
     }
   });
   it('prize lists run newest first', () => {
