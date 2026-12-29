@@ -235,7 +235,8 @@ export async function canonForYou({ known = new Set(), likedAuthor = () => 0, co
   const lists = await loadLists();
   const seen = new Set();
   const pool = [];
-  for (const l of lists)
+  // Classics: the famous lists and juried prizes — not this year's popular books or readers' awards.
+  for (const l of lists.filter((x) => x.kind !== 'year' && !/^Goodreads Choice$/.test(x.from) && x.id !== 'gr-popular'))
     l.items.forEach((x, i) => {
       const b = bookOf(x, l, i);
       const k = titleKey(b);
@@ -246,6 +247,36 @@ export async function canonForYou({ known = new Set(), likedAuthor = () => 0, co
   const rnd = seeded(week());
   return pool
     .map((b) => ({ b, s: likedAuthor(b) * 10 + rnd() }))
+    .sort((x, y) => y.s - x.s)
+    .slice(0, count)
+    .map((x) => x.b);
+}
+
+// Home rows from the lists (owner, 29 Dec: "a few sections for top, award or of the year, not all").
+// 'awards': the last two years' winners of every prize list; 'year': this year's most popular on Goodreads
+// and TIME's must-reads. Unread and not yours, a fresh shuffle each week, liked authors first.
+export async function homePicks(which, { known = new Set(), likedAuthor = () => 0, count = 12 } = {}) {
+  const lists = await loadLists();
+  const now = new Date().getFullYear();
+  const pick =
+    which === 'awards'
+      ? (l, y) => l.kind === 'prize' && l.id !== 'gr-popular' && y >= now - 1
+      : (l, y) => (l.id === 'gr-popular' && y >= now - 1) || (l.kind === 'year' && y >= now - 1);
+  const seen = new Set();
+  const pool = [];
+  for (const l of lists)
+    l.items.forEach((x, i) => {
+      const b = bookOf(x, l, i);
+      if (!pick(l, Number(b.prizeYear || b.year) || 0)) return;
+      const k = titleKey(b);
+      if (!k || seen.has(k) || known.has(k)) return;
+      seen.add(k);
+      const fresh = Number(b.prizeYear || b.year) === now ? 1 : 0; // this year's before last year's
+      pool.push({ b: { ...b, rank: 0, why: l.kind === 'prize' ? `${l.title.replace(/^Every /, '')} · ${b.prizeYear || b.year}` : `${l.from} · ${l.title}` }, fresh });
+    });
+  const rnd = seeded(week() + which.length);
+  return pool
+    .map((x) => ({ b: x.b, s: x.fresh * 2 + likedAuthor(x.b) * 10 + rnd() }))
     .sort((x, y) => y.s - x.s)
     .slice(0, count)
     .map((x) => x.b);
