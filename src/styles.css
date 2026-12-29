@@ -12872,7 +12872,7 @@ html[data-motion='off'] *::after {
 
 /* Book page, tighter (owner, 28 Dec): smaller gaps between sections and rows; empty blocks take no
    space; a one-line title doesn't keep an empty second line in the cards here. */
-:root .screen.book .book-body > :empty { display: none !important; }
+:root .screen.book .book-body > :empty:not(.footer-space) { display: none !important; }
 :root .screen.book .book-body > * { margin-top: 8px; }
 :root .screen.book .row { margin-top: 6px !important; }
 :root .screen.book .row-head { margin-top: 14px !important; margin-bottom: 8px !important; }
