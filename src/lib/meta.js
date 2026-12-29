@@ -172,7 +172,10 @@ let active = 0;
 const queue = [];
 const later = [];
 const pending = new Map();
-function schedule(fn, low = false) {
+function schedule(fn, low = false, urgent = false) {
+  // The book you're opening or playing: straight away, never behind a page of tile covers
+  // (owner, 29 Dec: instant copies took 2 minutes to start — Play waited at the back of this queue).
+  if (urgent) return Promise.resolve().then(fn);
   return new Promise((resolve, reject) => {
     (low ? later : queue).push({ fn, resolve, reject });
     pump();
@@ -193,7 +196,7 @@ function pump() {
 }
 
 /** Best metadata for a book (merged across providers); null when nothing matched. */
-export function lookup(book, { fresh = false } = {}) {
+export function lookup(book, { fresh = false, urgent = false } = {}) {
   const q = queryFor(book);
   const key = keyFor(q);
   if (!key) return Promise.resolve(null);
@@ -201,7 +204,7 @@ export function lookup(book, { fresh = false } = {}) {
   // Entries saved before genres were collected are refreshed once.
   const stale = hit?.v && (!Array.isArray(hit.v.genres) || (hit.v.source === 'Audible' && !hit.v.asin));
   if (!fresh && !stale && hit && (hit.v || Date.now() - hit.t < MISS_TTL)) return Promise.resolve(hit.v);
-  if (pending.has(key)) return pending.get(key);
+  if (pending.has(key) && !urgent) return pending.get(key);
   const p = schedule(async () => {
     let merged = null;
     for (const name of enabledProviders()) {
@@ -219,7 +222,7 @@ export function lookup(book, { fresh = false } = {}) {
     const saved = merged?.description?.length > 900 ? { ...merged, description: merged.description.slice(0, 900) + '…' } : merged;
     cache.set((c) => ({ ...c, [key]: { t: Date.now(), v: saved } }));
     return merged;
-  }, !!book.cover).finally(() => pending.delete(key));
+  }, !!book.cover, urgent).finally(() => pending.get(key) === p && pending.delete(key));
   pending.set(key, p);
   return p;
 }
