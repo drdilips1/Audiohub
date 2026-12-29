@@ -35,6 +35,10 @@ function emit() {
   listeners.forEach((f) => f(s));
 }
 
+let popHook = null;
+/** lib/fly.js: Back from a book page animates (set once at start). */
+export const setPopHook = (f) => (popHook = f);
+
 export const nav = {
   state: () => ({ tab, stack: stacks[tab], top: stacks[tab][stacks[tab].length - 1] || null, overlay }),
   subscribe(f) {
@@ -81,9 +85,20 @@ export const nav = {
       return true;
     }
     if (stacks[tab].length) {
-      stacks[tab] = stacks[tab].slice(0, -1);
-      emit();
-      if (!stacks[tab].length) restore(scrolls[tab]);
+      // From a book page back to its tile: the cover shrinks back into place (lib/fly.js). Its scroll is
+      // put back at once, so the tile is where the animation lands.
+      const pop = (now) => {
+        stacks[tab] = stacks[tab].slice(0, -1);
+        emit();
+        if (!stacks[tab].length) {
+          const y = scrolls[tab] || 0;
+          // Animated: right after the screen has drawn (before the tile is looked for), not two frames later.
+          if (now) setTimeout(() => window.scrollTo(0, y), 0);
+          else restore(y);
+        }
+      };
+      if (popHook && popHook(stacks[tab][stacks[tab].length - 1], () => pop(true))) return true;
+      pop();
       return true;
     }
     if (tab !== 'home') {

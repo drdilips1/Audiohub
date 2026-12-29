@@ -20,7 +20,7 @@ import { memo } from 'preact/compat';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Capacitor } from '@capacitor/core';
-import { nav } from './lib/nav.js';
+import { nav, setPopHook } from './lib/nav.js';
 import { settings, useStore, progress } from './lib/store.js';
 import { applyTheme, onThemeApplied } from './lib/theme.js';
 import { Icon } from './components/icons.jsx';
@@ -35,6 +35,8 @@ import { Discover } from './screens/Discover.jsx';
 import { Library } from './screens/Library.jsx';
 import { Settings } from './screens/Settings.jsx';
 import { Book } from './screens/Book.jsx';
+import { flyBack } from './lib/fly.js';
+setPopHook(flyBack); // Back from a book page: its cover shrinks back to the tile
 import { Browse } from './screens/Browse.jsx';
 import { Reader } from './screens/Reader.jsx';
 import { Shelf } from './screens/Shelf.jsx';

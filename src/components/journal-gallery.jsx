@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
 import { nav } from '../lib/nav.js';
+import { flyOpen, coverIn } from '../lib/fly.js';
+import { LaurelTag } from './honours.jsx';
 import { longPress } from './book-actions.jsx';
 import { useMeta } from '../lib/meta.js';
 import { useLocalCover } from '../sources/local.js';
@@ -17,13 +19,13 @@ const str = (v) => (v == null ? '' : typeof v === 'string' ? v : Array.isArray(v
 const plain = (s) => str(s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** One picture in a frame of the given shape (width / height), the whole cover always shown. */
-export function Frame({ src, shape }) {
+export function Frame({ src, shape, children }) {
   // The cover's own width / height, once loaded — kept per picture. (Resetting it in an effect wiped
   // the size of a cover that was already cached, so it was filled and cut — owner, 28 Dec.)
   const [seen, setSeen] = useState({ src, r: 0 });
   const r = seen.src === src ? seen.r : 0;
   const setR = (v) => setSeen({ src, r: v });
-  if (!src) return <div class="jg-frame" />;
+  if (!src) return <div class="jg-frame">{children}</div>;
   const near = r && Math.abs(r - shape) / shape < 0.06; // the cover fits the frame: just fill it
   const horiz = r > 0 && shape > r; // the frame is wider than the cover: carry it on left and right
   const pct = horiz ? (r / shape) * 100 : r ? (shape / r) * 100 : 100; // the cover's share of the frame
@@ -58,6 +60,7 @@ export function Frame({ src, shape }) {
         onLoad={(e) => e.currentTarget.naturalWidth > 10 && setR(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
         onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
       />
+      {children}
     </div>
   );
 }
@@ -70,14 +73,14 @@ const Tile = memo(function Tile({ book: raw, wide }) {
   const ref = useRef(book);
   ref.current = book;
   const hold = useMemo(() => longPress(() => ref.current), []);
-  const open = () => nav.push('book', { book });
+  const open = (e) => flyOpen(coverIn(e.currentTarget), book, () => nav.push('book', { book }));
   const title = str(book.title).replace(/^[\s\-–—_.,:;]+/, '');
   const secs = book.kind === 'text' ? 0 : Number(book.duration) || Number(meta?.runtime) || 0;
   const genre = str((book.genres || book.subjects || [])[0]);
   const star = rt?.rating > 0 ? `★ ${Number(rt.rating).toFixed(1)}` : '';
   if (wide)
     return (
-      <button class="jg-wide" {...hold} onClick={open}>
+      <button class="jg-wide" data-fly={book.uid} {...hold} onClick={open}>
         <Frame src={hiResCover(book.cover)} shape={16 / 9} />
         <span class="jg-caps">{[book.year, genre, secs && fmtDuration(secs), star].filter(Boolean).join(' · ') || str(book.author)}</span>
         <span class="jg-title">{title}</span>
@@ -85,8 +88,10 @@ const Tile = memo(function Tile({ book: raw, wide }) {
       </button>
     );
   return (
-    <button class="jg-tall" {...hold} onClick={open}>
-      <Frame src={cardCover(book.cover)} shape={2 / 3} />
+    <button class="jg-tall" data-fly={book.uid} {...hold} onClick={open}>
+      <Frame src={cardCover(book.cover)} shape={2 / 3}>
+        <LaurelTag book={book} />
+      </Frame>
       <span class="jg-name">{title}</span>
       {/* The stars always show (owner: "ratings missing"): author · year shrink and cut off, not the stars. */}
       <span class="jg-sub">
@@ -176,11 +181,13 @@ const Poster = memo(function Poster({ book: raw, blurb = false }) {
   const ref = useRef(book);
   ref.current = book;
   const hold = useMemo(() => longPress(() => ref.current), []);
-  const open = () => nav.push('book', { book });
+  const open = (e) => flyOpen(coverIn(e.currentTarget), book, () => nav.push('book', { book }));
   const about = blurb ? plain(book.description || meta?.description) : '';
   return (
-    <button class="jsh-poster" {...hold} onClick={open}>
-      <Frame src={cardCover(book.cover)} shape={2 / 3} />
+    <button class="jsh-poster" data-fly={book.uid} {...hold} onClick={open}>
+      <Frame src={cardCover(book.cover)} shape={2 / 3}>
+        <LaurelTag book={book} />
+      </Frame>
       <span class="jsh-name">{str(book.title).replace(/^[\s\-–—_.,:;]+/, '')}</span>
       {about ? <span class="jsh-blurb">{about}</span> : <span class="jsh-by">{str(book.author).split(',')[0]}</span>}
       <span class="jsh-stars">

@@ -77,6 +77,7 @@ import { usePlayerBasics, useCoverColor } from "../components/player-ui.jsx";
 import { RelatedRows } from "../components/related.jsx";
 import { openExternal } from "../sources/summaries.js";
 import { shareBook } from "../lib/sharebook.js";
+import { HonourChips } from "../components/honours.jsx";
 import { useStoryShots, chooseStoryShots } from "../sources/storyshots.js";
 import { absUploads } from "../lib/absupload.js";
 import { burst } from "../lib/motion.js";
@@ -347,6 +348,7 @@ export function Book({ book: initial, surprise: fromDice }) {
           <h1>{splitTitle(book).main}</h1>
           {splitTitle(book).sub && <p class="book-sub">{splitTitle(book).sub}</p>}
           <HeroFacts book={book} rate={ident} tracks={tracks} />
+          <HonourChips book={book} />
           {/* One line for who wrote it, who reads it and the publisher (owner, 28 Dec: the hero was crowded). */}
           {(book.author || narrator) && (
             <p class="bk-people">

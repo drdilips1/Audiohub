@@ -13524,3 +13524,88 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 .jg-sub:has(> .jg-sub-t) { display: flex; align-items: baseline; gap: 5px; }
 .jg-sub-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jg-sub > .stars-tap { flex: none; }
+
+/* ---- Clothbound covers for books without one (owner, 29 Dec: sample 1b-B) ---- */
+:root[data-palette][data-mode] .cover > .cover-fallback {
+  padding: 12% 12%;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 5%;
+  color: #e8d39b;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 5%),
+    radial-gradient(120% 90% at 30% 18%, hsl(var(--h) 42% 32%), hsl(var(--h) 48% 12%));
+}
+:root[data-palette][data-mode] .cover > .cover-fallback::before,
+:root[data-palette][data-mode] .cover > .cover-fallback::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgba(232, 211, 155, 0.55);
+  border-radius: 2px;
+  inset: 5.5%;
+}
+:root[data-palette][data-mode] .cover > .cover-fallback::after {
+  inset: 8%;
+  border-color: rgba(232, 211, 155, 0.28);
+}
+:root[data-palette][data-mode] .cover > .cover-fallback .cover-orn {
+  font-size: 10cqw;
+  line-height: 1;
+  opacity: 0.9;
+}
+:root[data-palette][data-mode] .cover > .cover-fallback .cover-title {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 12cqw;
+  line-height: 1.08;
+  -webkit-line-clamp: 4;
+}
+:root[data-palette][data-mode] .cover > .cover-fallback .cover-author {
+  border-top: 0;
+  padding-top: 0;
+  font-size: 6cqw;
+  letter-spacing: 0.16em;
+  white-space: normal;
+  max-width: 100%;
+}
+:root[data-palette][data-mode='light'] .cover > .cover-fallback {
+  color: #f3e3b6;
+}
+.cover-orn { display: none; }
+:root[data-palette][data-mode] .cover-orn { display: block; }
+
+/* Real covers fanned in the card's corner (owner, 29 Dec, sample 1a). */
+.tl-card { position: relative; overflow: hidden; }
+.tl-card > .tl-card-count { position: relative; z-index: 3; }
+.tl-card .tl-fan { position: absolute; right: -6px; bottom: -14px; width: 112px; height: 118px; display: block; pointer-events: none; }
+.tl-card .tl-fan img, .tl-card .tl-fan i {
+  position: absolute; bottom: 0; width: 56px; height: 84px; margin: 0; border: 0; border-radius: 4px; object-fit: cover;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55); transform-origin: 50% 110%;
+  right: calc(4px + (2 - var(--k)) * 24px); transform: rotate(calc((var(--k) - 1.5) * 8deg + 2deg)); z-index: var(--k);
+}
+.tl-card .tl-fan i { background: linear-gradient(160deg, hsl(calc(var(--h) + var(--k) * 40) 35% 45%), hsl(calc(var(--h) + var(--k) * 40) 40% 22%)); }
+
+/* Laurel tag on covers and honour chips on the book page (owner, 29 Dec, sample 2-A). */
+.laurel-tag {
+  position: absolute; left: 6px; bottom: 6px; z-index: 2; max-width: calc(100% - 12px);
+  display: flex; align-items: center; gap: 4px; padding: 4px 7px 4px 5px; border-radius: 999px;
+  background: rgba(14, 12, 20, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  border: 1px solid rgba(227, 207, 166, 0.45); color: #f0dcae;
+  font: 700 8.5px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden;
+}
+.laurel-tag svg, .honour-chip svg { width: 12px; height: 12px; flex: none; }
+.honour-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px auto 2px; max-width: 360px; }
+.honour-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: transparent;
+  border: 1px solid color-mix(in srgb, #d9a93d 45%, transparent); color: #b8862a; font: 600 11px/1 var(--font);
+}
+[data-mode='dark'] .honour-chip, [data-mode='amoled'] .honour-chip { color: #f0dcae; border-color: rgba(227, 207, 166, 0.4); }
+
+/* Cover-to-page transition (owner, 29 Dec): the cover glides; the screens cross-fade under it. */
+::view-transition-group(bk-cover) { animation-duration: 0.38s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-image-pair(bk-cover) { isolation: auto; }
+::view-transition-old(bk-cover), ::view-transition-new(bk-cover) { animation-duration: 0.38s; height: 100%; object-fit: cover; border-radius: 6px; overflow: hidden; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }

@@ -19,6 +19,8 @@ import { aiOff } from '../lib/ai.js';
 import { Frame, CuratorShelf } from './journal-gallery.jsx';
 import { isComicBook } from '../lib/comics.js';
 import { Stars, StarsTap } from './stars.jsx';
+import { LaurelTag } from './honours.jsx';
+import { flyOpen, coverIn } from '../lib/fly.js';
 
 const FREE_SOURCES = new Set(['lv', 'ia', 'gba']);
 
@@ -71,6 +73,8 @@ export function Cover({ book, class: cls = '', eager, natural = false }) {
   return (
     <div class={'cover ' + cls + (own ? ' natural' : whole ? ' whole' : '')} style={{ '--h': hue, ...(own ? { '--ar': ratio.toFixed(3) } : {}), ...(whole && !own && src ? { '--cover-img': `url("${src}")` } : {}) }}>
       <div class="cover-fallback">
+        {/* Clothbound edition (owner, 29 Dec, sample 1b-B): a gold frame and an ornament; colour from the title. */}
+        <span class="cover-orn" aria-hidden="true">{'❦✦❧✧'[hue % 4]}</span>
         <span class="cover-title">{String(book?.title || '').replace(/^[\s\-–—_.,:;]+/, '')}</span>
         <span class="cover-author">{book?.author}</span>
       </div>
@@ -166,7 +170,7 @@ function SafeCard({ book, wide, rec, direct, minStars }) {
     <Guard
       fallback={() => (
         <div class="book-card broken">
-          <div class="book-card-cover">
+          <div class="book-card-cover" data-fly={book.uid}>
             <div class="cover" />
           </div>
           <div class="book-card-title">{str(book?.title) || 'Untitled'}</div>
@@ -219,10 +223,11 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, d
     // carried past its edges, the title, then author · year · stars. Nothing else under it.
     // A cover always opens its book page (owner, 28 Dec: an ebook opened the reader, an audiobook its page —
     // confusing); Read / Play are on that page and on Continue.
-    <button class={'book-card jcard' + (wide ? ' wide' : '')} {...hold} onClick={() => (direct ? openDirect(book) : nav.push('book', { book }))}>
+    <button class={'book-card jcard' + (wide ? ' wide' : '')} {...hold} onClick={(e) => (direct ? openDirect(book) : flyOpen(e.currentTarget.querySelector('.book-card-cover'), book, () => nav.push('book', { book })))}>
       <div class="book-card-cover">
         {book.cover ? <Frame src={cardCover(book.cover)} shape={2 / 3} /> : <Cover book={book} />}
         {book.rank > 0 && <span class="rank-badge">#{book.rank}</span>}
+        <LaurelTag book={book} />
         {book.copies > 1 && <span class="copies-badge">{book.copies} copies</span>}
         {book.fetching != null && <span class="fetch-badge">{Math.round((book.fetching || 0) * 100)}%</span>}
         {rec && (
@@ -281,7 +286,7 @@ function JrLine({ book: raw, n, minStars = 0 }) {
   const about = n ? '' : String(b.description || meta?.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   if (lowRated(b, minStars, rt)) return null;
   return (
-    <div class="jr-line" role="button" onClick={() => nav.push('book', { book: b })} {...longPress(() => b)}>
+    <div class="jr-line" role="button" data-fly={b.uid} onClick={(e) => flyOpen(coverIn(e.currentTarget), b, () => nav.push('book', { book: b }))} {...longPress(() => b)}>
       {n ? <em class="jr-n">{String(n).padStart(2, '0')}</em> : null}
       {n ? (
         <Cover book={b} />

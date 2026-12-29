@@ -281,3 +281,59 @@ export async function homePicks(which, { known = new Set(), likedAuthor = () => 
     .slice(0, count)
     .map((x) => x.b);
 }
+
+// ---- Honours (owner, 29 Dec: laurel tags): which prizes and lists a book is on ----
+// Tile tag: one short label — a juried prize first, then Goodreads Choice, then a TIME list.
+// Book page: every honour, each opening its list. Matched on title and the author's last name.
+const lastName = (a) => words(String(a || '').split(/,|&| and /)[0]).pop() || '';
+const SHORT = { 'Booker Prize': 'Booker', 'Pulitzer Prize': 'Pulitzer', 'Hugo Award': 'Hugo', 'Nebula Award': 'Nebula', 'Goodreads Choice': 'Goodreads' };
+let honIdx = null;
+let honWait = null;
+const honSubs = new Set();
+function honourOfList(l, b) {
+  if (l.kind === 'prize' && l.id !== 'gr-popular') {
+    const yr = b.prizeYear || b.year;
+    const short = SHORT[l.from] || l.from;
+    const cat = l.from === 'Goodreads Choice' ? ` · ${l.title.replace(/^Choice Awards: /, '')}` : '';
+    return { tag: `${short} ${yr}`, chip: `${l.from === 'Goodreads Choice' ? 'Goodreads Choice' : l.from} ${yr}${cat}`, rank: l.from === 'Goodreads Choice' ? 2 : 1 };
+  }
+  if (l.from === 'TIME' && l.kind !== 'year') return { tag: 'TIME 100', chip: `TIME ${l.title}`, rank: 3 };
+  if (l.from === 'TIME') return { tag: '', chip: `TIME ${l.title}`, rank: 9 };
+  if (l.kind === 'reader') return { tag: '', chip: `Goodreads ${l.title} #${b.listPos}`, rank: 9 };
+  return null;
+}
+function buildHonours(lists) {
+  const m = new Map();
+  for (const l of lists)
+    l.items.forEach((x, i) => {
+      const b = { ...bookOf(x, l, i), listPos: i + 1 };
+      const h = honourOfList(l, b);
+      const k = titleKey(b);
+      if (!h || !k) return;
+      const arr = m.get(k) || [];
+      arr.push({ ...h, last: lastName(b.author), list: l });
+      m.set(k, arr);
+    });
+  return m;
+}
+/** All honours for a book (synchronous; [] until the lists have loaded — call useHonours to wait). */
+export function honoursOf(book) {
+  if (!honIdx || !book?.title) return [];
+  const last = lastName(book.author);
+  return (honIdx.get(titleKey(book)) || []).filter((h) => !last || !h.last || h.last === last).sort((a, b) => a.rank - b.rank);
+}
+/** The one short tag for a tile ('Booker 2024', 'Goodreads 2018', 'TIME 100'), or ''. */
+export const honourTag = (book) => honoursOf(book).find((h) => h.tag)?.tag || '';
+/** Load the lists once (they're shared with the Home rows), then tell the tiles. */
+export function readyHonours() {
+  if (honIdx) return Promise.resolve();
+  honWait ||= loadLists().then((l) => {
+    honIdx = buildHonours(l);
+    honSubs.forEach((f) => f());
+  });
+  return honWait;
+}
+export function onHonours(f) {
+  honSubs.add(f);
+  return () => honSubs.delete(f);
+}
