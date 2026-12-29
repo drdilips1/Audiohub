@@ -12,7 +12,7 @@ import { longPress } from './book-actions.jsx';
 import { useSquareCover, fixFor, coverFailed, coverLoaded, markTyped } from '../lib/meta.js';
 import { activePalette, isInk } from '../lib/theme.js';
 import { useMeta } from '../lib/meta.js';
-import { useTileRating } from '../lib/ratings.js';
+import { useTileRating, lowRated } from '../lib/ratings.js';
 import { openExternal } from '../sources/summaries.js';
 import { useStoryShots, chooseStoryShots } from '../sources/storyshots.js';
 import { useLocalCover } from '../sources/local.js';
@@ -164,7 +164,7 @@ const isReaderEbook = (b) => b?.kind === 'text' && /#ebook$/.test(b?.uid || '');
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : typeof v === 'object' ? String(v.name || v.title || '') : String(v));
 
 /** A book card that can't break its grid: bad data shows a plain placeholder. */
-function SafeCard({ book, wide, rec }) {
+function SafeCard({ book, wide, rec, minStars }) {
   return (
     <Guard
       fallback={() => (
@@ -176,7 +176,7 @@ function SafeCard({ book, wide, rec }) {
         </div>
       )}
     >
-      <BookCard book={book} wide={wide} rec={rec} />
+      <BookCard book={book} wide={wide} rec={rec} minStars={minStars} />
     </Guard>
   );
 }
@@ -204,7 +204,7 @@ function CardFacts({ book, meta }) {
 
 // Memoized, and it listens to its own book's progress only: saving the position of
 // the book that's playing (every few seconds) no longer re-renders every card.
-export const BookCard = memo(function BookCard({ book: raw, wide, rec = false }) {
+export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, minStars = 0 }) {
   const localCover = useLocalCover(raw);
   const meta = useMeta(localCover ? { ...raw, cover: localCover } : raw);
   const merged = withMeta(localCover ? { ...raw, cover: localCover } : raw, meta);
@@ -226,6 +226,7 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false })
   const hold = useMemo(() => longPress(() => bookRef.current), []);
   const bookRef = useRef(book);
   bookRef.current = rec ? { ...book, rec: true } : book;
+  if (lowRated(book, minStars, rt)) return null; // a suggestion whose stars came in under the bar (owner, 29 Dec: nothing under 3.5)
   return (
     <button class={'book-card' + (wide ? ' wide' : '')} {...hold} onClick={() => (isReaderEbook(book) ? nav.push('reader', { book }) : nav.push('book', { book }))}>
       <div class="book-card-cover">
@@ -314,7 +315,7 @@ export const cachedRow = (key) => rowCache.get()[key] || [];
 const ROW_KEEP = ['uid', 'source', 'kind', 'title', 'author', 'narrator', 'cover', 'year', 'duration', 'addedAt', 'hash', 'format', 'fetching', 'genres', 'why', 'match'];
 const slim = (b) => Object.fromEntries(ROW_KEEP.filter((k) => b?.[k] !== undefined).map((k) => [k, b[k]]));
 
-export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false }) {
+export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false, minStars = 0 }) {
   const hidden = useStore(notInterested);
   const read = useStore(alreadyRead);
   const scroller = useRef(null);
@@ -388,7 +389,7 @@ export function Row({ title, subtitle, load, items: given, icon, onMore, deps = 
         )}
       </header>
       <div class="row-scroll" ref={scroller}>
-        {items ? items.filter((b) => !rec || !isHiddenRec(b, hidden, read)).map((b) => <SafeCard key={b.uid} book={b} rec={rec} />) : Array.from({ length: 6 }, (_, i) => <Skeleton key={i} />)}
+        {items ? items.filter((b) => (!rec || !isHiddenRec(b, hidden, read)) && !lowRated(b, minStars)).map((b) => <SafeCard key={b.uid} book={b} rec={rec} minStars={minStars} />) : Array.from({ length: 6 }, (_, i) => <Skeleton key={i} />)}
       </div>
     </section>
   );
