@@ -10,7 +10,7 @@ import { useLocalCover } from '../sources/local.js';
 import { withMeta } from './common.jsx';
 import { useTileRating } from '../lib/ratings.js';
 import { cardCover, hiResCover, fmtDuration } from '../lib/format.js';
-import { Icon } from './icons.jsx';
+import { Stars, StarsTap } from './stars.jsx';
 
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : String(v.name || v.title || v));
 // Tidy a listing's description to plain text.
@@ -93,7 +93,7 @@ const Tile = memo(function Tile({ book: raw, wide }) {
         {star && (
           <>
             {' · '}
-            <Icon name="star" size={10} fill /> {Number(rt.rating).toFixed(1)}
+            <StarsTap rt={rt} />
           </>
         )}
       </span>
@@ -187,6 +187,9 @@ const Poster = memo(function Poster({ book: raw, blurb = false }) {
       <Frame src={cardCover(book.cover)} shape={2 / 3} />
       <span class="jsh-name">{str(book.title).replace(/^[\s\-–—_.,:;]+/, '')}</span>
       {about ? <span class="jsh-blurb">{about}</span> : <span class="jsh-by">{str(book.author).split(',')[0]}</span>}
+      <span class="jsh-stars">
+        <Stars book={book} />
+      </span>
     </button>
   );
 });
@@ -201,7 +204,9 @@ function NumLine({ book: raw, n }) {
       <em>{String(n).padStart(2, '0')}</em>
       <span>
         <b>{str(book.title).replace(/^[\s\-–—_.,:;]+/, '')}</b>
-        <small>{[str(book.author).split(',')[0], book.year, genre].filter(Boolean).join(' · ')}</small>
+        <small>
+          {[str(book.author).split(',')[0], book.year, genre].filter(Boolean).join(' · ')} <Stars book={book} />
+        </small>
       </span>
     </button>
   );

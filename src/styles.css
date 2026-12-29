@@ -13469,3 +13469,51 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 :root .jr-home.hero-first .jr-date { margin-left: auto; font: 600 10px var(--font) !important; letter-spacing: 0.15em !important; text-transform: uppercase; color: #e3cfa6 !important; }
 :root .jr-home.hero-first .home-top-actions .icon-btn { width: 28px !important; height: 28px !important; opacity: 0.7; background: none !important; }
 :root .jr-home.hero-first .home-top-actions .icon-btn svg { width: 15px; height: 15px; }
+
+/* Tappable "★ 4.1" on journal lines and tiles (owner, 29 Dec), and 🎧 / 📖 format marks. */
+.stars-tap { display: inline-block; padding: 2px 3px; margin: -2px -1px; color: #d9a93d; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; text-transform: none; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, #d9a93d 45%, transparent); }
+[data-mode='dark'] .stars-tap, [data-mode='amoled'] .stars-tap { color: #e9c46a; }
+.jsh-stars { display: block; margin-top: 2px; font-size: 11px; }
+.jsh-stars:empty { display: none; }
+.fmt-marks { margin-left: 6px; white-space: nowrap; }
+.fmt-marks i { font-style: normal; font-size: 11px; margin-right: 3px; letter-spacing: 0; }
+
+/* Discover → Lists: the famous lists, prize winners, best rated by genre & years. */
+.tl-sec { padding: 4px 0 8px; }
+.tl-sec > .jr-eye, .tl-sec > .tl-h, .tl-sec > .tl-sub, .tl-sec > .tl-pick, .tl-sec > .tl-go, .tl-sec > .tl-chiprow { margin-left: var(--pad, 18px); margin-right: var(--pad, 18px); }
+.tl-sec > .jr-eye { margin-top: 22px; }
+.tl-h { font: 600 24px/1.15 var(--jr-serif, Georgia, serif); margin: 2px 0 4px; }
+.tl-sub { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.tl-chiprow, .tl-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.tl-sec .chip, .toplist .chip { border: 1px solid var(--border); background: none; color: var(--text); border-radius: 99px; padding: 7px 13px; font-size: 12.5px; font-weight: 500; }
+.tl-sec .chip.on, .toplist .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.tl-cards { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 4px var(--pad, 18px) 6px; scroll-snap-type: x proximity; }
+.tl-cards::-webkit-scrollbar { display: none; }
+.tl-card { flex: none; width: 150px; height: 204px; border: 0; border-radius: 12px; padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; text-align: left; color: #fff; scroll-snap-align: start; background: linear-gradient(160deg, hsl(var(--h) 55% 34%), hsl(var(--h) 60% 12%)); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.tl-card-from { font: 700 9px var(--font); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.tl-card-title { font: 600 20px/1.08 var(--jr-serif, Georgia, serif); }
+.tl-fan { display: flex; height: 46px; }
+.tl-fan img, .tl-fan i { width: 31px; height: 46px; border-radius: 3px; margin-right: -9px; object-fit: cover; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); border: 1px solid rgba(0, 0, 0, 0.25); }
+.tl-fan i { background: hsl(calc(var(--h) + var(--k) * 47) 35% calc(38% + var(--k) * 9%)); }
+.tl-card-count { font-size: 11px; opacity: 0.85; }
+.tl-pick { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.tl-pick label { background: var(--surface); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl-pick span { font-size: 11px; color: var(--muted); }
+.tl-pick select { appearance: none; -webkit-appearance: none; background: none; border: 0; color: var(--text); font: 600 14px var(--font); padding: 0; width: 100%; outline: none; }
+.tl-go { display: block; width: calc(100% - 2 * var(--pad, 18px)); margin-top: 10px; padding: 13px; border: 0; border-radius: 10px; background: var(--text); color: var(--bg); font: 700 12px var(--font); letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* A top list's own page. */
+.toplist .tl-head { padding-top: 4px; }
+.tl-title { font: 600 30px/1.1 var(--jr-serif, Georgia, serif); margin: 4px 0 6px; }
+.tl-note { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0; }
+.tl-count { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+.tl-prog { height: 4px; border-radius: 4px; background: var(--border); margin: 8px 0 2px; overflow: hidden; }
+.tl-prog i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.tl-step { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.tl-line .jr-n.tl-year { font-size: 15px; width: 42px; }
+.tl-line > .cover { width: 46px; flex: none; border-radius: 4px; }
+.tl-badge { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px; font-size: 9px; letter-spacing: 0.1em; vertical-align: 1px; border: 1px solid currentColor; }
+.tl-badge.read { color: #5fae78; }
+.tl-badge.started, .tl-badge.have { color: var(--accent); }
+.tl-more { height: 1px; }
+:root .toplist .jr-line-text b { font: 600 17px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; }

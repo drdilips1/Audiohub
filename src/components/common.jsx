@@ -18,6 +18,7 @@ import { markNotInterested, notInterested, alreadyRead, isHiddenRec } from '../l
 import { aiOff } from '../lib/ai.js';
 import { Frame, CuratorShelf } from './journal-gallery.jsx';
 import { isComicBook } from '../lib/comics.js';
+import { Stars, StarsTap } from './stars.jsx';
 
 const FREE_SOURCES = new Set(['lv', 'ia', 'gba']);
 
@@ -250,7 +251,7 @@ export const BookCard = memo(function BookCard({ book: raw, wide, rec = false, d
         {rt && (
           <>
             {' · '}
-            <Icon name="star" size={10} fill /> {rt.rating.toFixed(1)}
+            <StarsTap rt={rt} />
           </>
         )}
       </span>
@@ -291,7 +292,17 @@ function JrLine({ book: raw, n }) {
       )}
       <div class="jr-line-text">
         <b>{b.title}</b>
-        {n ? who && <span class="jr-caps">{who}</span> : <span class="jr-caps">{[who.split(',')[0], b.year, b.kind === 'text' ? 'Ebook' : b.duration ? fmtDuration(b.duration) : ''].filter(Boolean).join(' · ')}</span>}
+        {n ? (
+          who && (
+            <span class="jr-caps">
+              {who} <Stars book={b} />
+            </span>
+          )
+        ) : (
+          <span class="jr-caps">
+            {[who.split(',')[0], b.year, b.kind === 'text' ? 'Ebook' : b.duration ? fmtDuration(b.duration) : ''].filter(Boolean).join(' · ')} <Stars book={b} />
+          </span>
+        )}
         {!n && (about ? <small class="jr-about">{about}</small> : info && <small>{info}</small>)}
       </div>
     </div>

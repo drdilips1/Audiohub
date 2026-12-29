@@ -1,6 +1,7 @@
 import { seenNow } from '../lib/seen.js';
-import { rankForYou, profile } from '../lib/taste.js';
+import { rankForYou, profile, knownTitles, scoreBook } from '../lib/taste.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { canonForYou } from '../lib/toplists.js';
 import { Row, BookCard } from '../components/common.jsx';
 import { heroWindow, HERO_POOL } from '../lib/heroset.js';
 import { picksForYou } from '../lib/bookseller.js';
@@ -682,6 +683,8 @@ export function Home() {
             return <Row key={id} eyebrow="For your reading chair" look="tall" title="Ebooks to read" subtitle="Free classics from Project Gutenberg" icon="book" cacheKey="homeEbooks" load={() => gb.popular(st.language)} deps={[st.language]} />;
           case 'top':
             return <Row key={id} eyebrow="The month's list" look="numbered" title="Top titles" subtitle="The best-rated non-fiction right now" icon="star" cacheKey="homeTopNF" load={topThisMonth} deps={[]} />;
+          case 'canon':
+            return <Row key={id} eyebrow="From the canon" title="Classics to read next" subtitle="From TIME, Modern Library, BBC and prize lists · new each week" icon="star" cacheKey="homeCanon" rec load={canonRow} deps={[]} onMore={() => nav.push('toplist', { from: 'From the canon', title: 'Not read yet', note: 'Books from the famous lists and prize winners you haven’t read, authors you like first', load: () => canonRow(100) })} />;
           case 'sources':
             return (
               <Fragment key={id}>
@@ -727,6 +730,11 @@ function Greeting({ me }) {
 // across them all, instead of a long row per service.
 // Your server keeps its own rows (in progress, recently added); the tile just opens it.
 // ---- Customise Home: order and hide its sections (saved with your settings) ----
+// From the canon (owner, 29 Dec): unread books from the famous lists, authors you like first.
+const canonRow = (count = 12) => {
+  const p = profile();
+  return canonForYou({ known: knownTitles(), count, likedAuthor: (b) => Math.max(0, scoreBook(b, p).match - 44) / 50 });
+};
 const HOME_SECTIONS = [
   ['hero', 'Banner', 'Picked for you, top rated, your server & cloud'],
   ['continue', 'Continue', 'What you’re listening to and reading'],
@@ -737,12 +745,13 @@ const HOME_SECTIONS = [
   ['new', 'New releases', 'In your topics'],
   ['ebooks', 'Ebooks to read', 'Free classics from Project Gutenberg'],
   ['top', 'Top titles this month', 'Best sellers in your topics'],
+  ['canon', 'From the canon', 'Unread books from famous top-100 lists and prize winners, new each week'],
   ['sources', 'Your services', neutral('Audiobookshelf, phone, TorBox, Real-Debrid, Hardcover… (their order: Settings → Sources)')],
 ];
 // Offline (r/Audiohubapp, 1 Dec: "I'd rather see my local files on the home page"): your own
 // books only — Continue, your files, Up next — instead of suggestions that can't load.
 const OFFLINE_HOME = ['continue', 'mine', 'upnext', 'plan'];
-const STORE_HOME = ['continue', 'mine', 'sources', 'upnext', 'plan', 'hero', 'rec', 'new', 'top'];
+const STORE_HOME = ['continue', 'mine', 'sources', 'upnext', 'plan', 'hero', 'rec', 'new', 'top', 'canon'];
 const homeOrder = (st, offline = false) => {
   const saved = (st.homeOrder || []).filter((id) => HOME_SECTIONS.some(([k]) => k === id));
   // Store edition: an Audiobookshelf + phone app first — your books lead, suggestions follow.

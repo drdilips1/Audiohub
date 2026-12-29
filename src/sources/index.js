@@ -17,6 +17,7 @@ import * as localSrc from './local.js';
 import * as usenetSrc from './usenet.js';
 import * as hc from './hardcover.js';
 import * as gr from './goodreads.js';
+import * as topSrc from './toplist.js';
 import * as pods from './podcasts.js';
 import * as ttsb from './ttsbooks.js';
 import { audible, googleBooks } from './catalogs.js';
@@ -67,6 +68,7 @@ export const SOURCES = {
   pod: { name: 'Podcasts', short: 'Podcast', hue: 280, kind: 'Listen', blurb: 'Podcast episodes', impl: pods, hidden: true },
   tts: { name: 'Voice narration', short: 'Free voice', hue: 300, kind: 'Listen', blurb: 'Ebooks read aloud by a free voice', impl: ttsb, hidden: true },
   hi: { name: 'हिंदी (Hindi)', short: 'Hindi', hue: 25, kind: 'Listings', blurb: 'Hindi section: Audible India listings and free Hindi audio — few playable sources, so off by default', impl: audible },
+  top: { name: 'Top lists', short: 'Top lists', hue: 40, kind: 'Discover', blurb: 'Famous book lists and prize winners', impl: topSrc, hidden: true, free: true },
   gr: { name: 'Goodreads', short: 'Goodreads', hue: 35, kind: 'Shelves', blurb: 'Shelves imported from your Goodreads export', impl: gr },
 };
 
