@@ -15,7 +15,7 @@ describe('top lists data', () => {
   it('top-100 lists: at most 100 books (ranked ones exactly 100), no repeats', () => {
     for (const l of LISTS.filter((x) => x.kind !== 'prize')) {
       expect(l.items.length, l.id).toBeLessThanOrEqual(100);
-      if (l.ranked || l.id === 'time100') expect(l.items.length, l.id).toBe(100);
+      if (l.ranked || l.id === 'time100' || l.id === 'time-nonfiction') expect(l.items.length, l.id).toBe(100);
       expect(new Set(l.items.map((x) => x.split('|')[0] + x.split('|')[1])).size, l.id).toBe(l.items.length);
     }
   });
