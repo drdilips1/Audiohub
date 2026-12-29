@@ -47,6 +47,7 @@ export function tagsOf(list) {
   const t = new Set([list.kind]);
   if (list.kind === 'prize') t.add(list.nonfiction ? 'nonfiction' : 'fiction');
   if (list.kind === 'genre') t.add('fiction');
+  if (list.kind === 'reader') t.add(list.nonfiction ? 'nonfiction' : 'fiction');
   if (list.genre) t.add(list.genre);
   if (list.kind === 'year') t.add('new');
   return t;

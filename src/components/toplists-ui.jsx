@@ -86,9 +86,11 @@ export function TopLists() {
   const tag = useStore(tagPick);
   const b = useStore(builder);
   if (!lists) return null;
-  const famous = lists.filter((l) => l.kind !== 'prize' && l.kind !== 'year' && (!tag || tagsOf(l).has(tag)));
+  const famous = lists.filter((l) => l.kind !== 'prize' && l.kind !== 'year' && l.kind !== 'reader' && (!tag || tagsOf(l).has(tag)));
+  const readers = lists.filter((l) => l.kind === 'reader' && (!tag || tagsOf(l).has(tag)));
   const fresh = lists.filter((l) => l.kind === 'year' && (!tag || tagsOf(l).has(tag)));
-  const prizes = lists.filter((l) => l.kind === 'prize' && (!tag || tagsOf(l).has(tag)));
+  const gr = (l) => (/^Goodreads/.test(l.from) ? 1 : 0); // juried prizes first, then readers' votes
+  const prizes = lists.filter((l) => l.kind === 'prize' && (!tag || tagsOf(l).has(tag))).sort((a, b) => gr(a) - gr(b));
   const genreName = GENRES.find((g) => g[0] === b.genre)?.[1] || b.genre;
   const yearsName = YEARS.find((y) => y[0] === b.years)?.[1] || 'All time';
   const show = () =>
@@ -140,6 +142,18 @@ export function TopLists() {
           <p class="tl-sub">Famous top-100 lists · see what you’ve read</p>
           <div class="tl-cards">
             {famous.map((l) => (
+              <ListCard key={l.id} list={l} status={status} />
+            ))}
+          </div>
+        </>
+      )}
+      {readers.length > 0 && (
+        <>
+          <div class="jr-eye">Readers’ favourites</div>
+          <h2 class="tl-h">Voted by millions</h2>
+          <p class="tl-sub">Goodreads readers’ best-loved books</p>
+          <div class="tl-cards">
+            {readers.map((l) => (
               <ListCard key={l.id} list={l} status={status} />
             ))}
           </div>

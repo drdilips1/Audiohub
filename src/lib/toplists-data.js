@@ -782,6 +782,859 @@ Stellaluna|Janell Cannon|1993
 `),
   },
   {
+    id: 'gr-best-ever',
+    from: 'Goodreads',
+    title: 'Best Books Ever',
+    note: 'Goodreads readers’ votes, the top 99 · in vote order',
+    kind: 'reader',
+    hue: 10,
+    items: L(`
+The Hunger Games|Suzanne Collins|2008
+Harry Potter and the Order of the Phoenix|J.K. Rowling|2003
+Pride and Prejudice|Jane Austen|1813
+To Kill a Mockingbird|Harper Lee|1960
+The Book Thief|Markus Zusak|1998
+Twilight|Stephenie Meyer|2005
+Animal Farm|George Orwell|1945
+J.R.R. Tolkien 4-Book Boxed Set: The Hobbit and The Lord of the Rings|J.R.R. Tolkien|2021
+The Chronicles of Narnia|C.S. Lewis|1970
+The Fault in Our Stars|John Green|2010
+The Picture of Dorian Gray|Oscar Wilde|1890
+The Lightning Thief|Rick Riordan|2005
+Wuthering Heights|Emily Brontë|1846
+The Giving Tree|Shel Silverstein|1963
+The Perks of Being a Wallflower|Stephen Chbosky|1999
+The Little Prince|Antoine de Saint-Exupéry|2003
+Gone with the Wind|Margaret Mitchell|1936
+Jane Eyre|Charlotte Brontë|1847
+The Great Gatsby|F. Scott Fitzgerald|1920
+Crime and Punishment|Fyodor Dostoevsky|1917
+The Da Vinci Code|Dan Brown|2003
+Divergent|Veronica Roth|2010
+Alice’s Adventures in Wonderland / Through the Looking-Glass|Lewis Carroll|1881
+Anne of Green Gables|L.M. Montgomery|1908
+Les Misérables|Victor Hugo|1862
+The Alchemist|Paulo Coelho|2010
+Memoirs of a Geisha|Arthur Golden|1997
+Lord of the Flies|William Golding|1954
+Romeo and Juliet|William Shakespeare|1597
+Brave New World|Aldous Huxley|1932
+1984|George Orwell|1949
+The Hitchhiker's Guide to the Galaxy|Douglas Adams|1979
+Fahrenheit 451|Ray Bradbury|1953
+City of Bones|Cassandra Clare|2007
+Dracula|Bram Stoker|1897
+The Help|Kathryn Stockett|2009
+Charlotte’s Web|E.B. White|1952
+Of Mice and Men|John Steinbeck|1937
+Little Women|Louisa May Alcott|1848
+The Catcher in the Rye|J.D. Salinger|1951
+Ender’s Game|Orson Scott Card|1985
+The Outsiders|S.E. Hinton|1967
+A Thousand Splendid Suns|Khaled Hosseini|2007
+One Hundred Years of Solitude|Gabriel García Márquez|1971
+A Game of Thrones|George R.R. Martin|1996
+The Secret Garden|Frances Hodgson Burnett|1911
+The Princess Bride|William Goldman|1973
+Harry Potter and the Deathly Hallows|J.K. Rowling|2007
+Frankenstein|Mary Wollstonecraft Shelley|1818
+The Time Traveler's Wife|Audrey Niffenegger|2003
+The Odyssey|Homer|1946
+The Handmaid’s Tale|Margaret Atwood|1985
+The Girl With the Dragon Tattoo|Stieg Larsson|2011
+The Giver|Lois Lowry|1993
+Harry Potter and the Prisoner of Azkaban|J.K. Rowling|1999
+The Kite Runner|Khaled Hosseini|2003
+A Wrinkle in Time|Madeleine L'Engle|1962
+Dune|Frank Herbert|1965
+Green Eggs and Ham|Dr. Seuss|1960
+Where the Wild Things Are|Maurice Sendak|1985
+The Lovely Bones|Alice Sebold|2000
+The Adventures of Huckleberry Finn|Mark Twain|1960
+Life of Pi|Yann Martel|2000
+Lolita|Vladimir Nabokov|1777
+A Tale of Two Cities|Charles Dickens|1832
+Slaughterhouse-Five|Kurt Vonnegut Jr.|1956
+The Bell Jar|Sylvia Plath|1948
+Matilda|Roald Dahl|1988
+Harry Potter and the Philosopher's Stone|J.K. Rowling|1997
+Water for Elephants|Sara Gruen|2006
+The Stand|Stephen King|1978
+Catch-22|Joseph Heller|1961
+The Adventures of Sherlock Holmes|Arthur Conan Doyle|1892
+Rebecca|Daphne du Maurier|1938
+A Clockwork Orange|Anthony Burgess|1962
+The Pillars of the Earth|Ken Follett|1989
+Watership Down|Richard Adams|1972
+The Color Purple|Alice Walker|1976
+Great Expectations|Charles Dickens|1861
+The Fellowship of the Ring|J.R.R. Tolkien|1954
+Anna Karenina|Leo Tolstoy|1944
+Outlander|Diana Gabaldon|1991
+The Elephant Tree|R.D. Ronald|2010
+The Brothers Karamazov|Fyodor Dostoevsky|1948
+One Flew Over the Cuckoo’s Nest|Ken Kesey|1962
+My Sister's Keeper|Jodi Picoult|2004
+The Zombie Room|R.D. Ronald|2012
+A Tree Grows in Brooklyn|Betty Smith|1943
+The Road|Cormac McCarthy|2006
+Harry Potter and the Goblet of Fire|J.K. Rowling|2000
+Gone Girl|Gillian Flynn|2011
+And Then There Were None|Agatha Christie|1939
+The Golden Compass|Philip Pullman|2016
+Siddhartha|Hermann Hesse|1922
+Vampire Academy|Richelle Mead|2007
+Don Quixote|Miguel de Cervantes Saavedra|2020
+The Old Man and the Sea|Ernest Hemingway|1952
+Angela's Ashes|Frank McCourt|1996
+The Stranger|Albert Camus|1942
+`),
+  },
+  {
+    id: 'gr-crime',
+    from: 'Goodreads',
+    title: 'Best Crime & Mystery',
+    note: 'Goodreads readers’ votes, the top 98 · in vote order',
+    kind: 'reader',
+    genre: 'mystery',
+    hue: 51,
+    items: L(`
+The Girl With the Dragon Tattoo|Stieg Larsson|2011
+And Then There Were None|Agatha Christie|1939
+Angels & Demons|Dan Brown|2000
+Rebecca|Daphne du Maurier|1938
+In Cold Blood|Truman Capote|1965
+Gone Girl|Gillian Flynn|2011
+The Godfather|Mario Puzo|1969
+Shutter Island|Dennis Lehane|2003
+The Lovely Bones|Alice Sebold|2000
+Mystic River|Dennis Lehane|2001
+Red Dragon|Thomas Harris|1981
+The Name of the Rose|Umberto Eco|1984
+The Shadow of the Wind|Carlos Ruiz Zafón|2009
+The Big Sleep|Raymond Chandler|1939
+The Alienist|Caleb Carr|1994
+The Maltese Falcon|Dashiell Hammett|1929
+In the Woods|Tana French|2001
+One for the Money|Janet Evanovich|1994
+The Elephant Tree|R.D. Ronald|2010
+Presumed Innocent|Scott Turow|1987
+The Bone Collector|Jeffery Deaver|1996
+Perfume: The Story of a Murderer|Patrick Süskind|1999
+A Time to Kill|John Grisham|1989
+Midnight in the Garden of Good and Evil|John Berendt|1785
+Dr. Jekyll and Mr. Hyde|Robert Louis Stevenson|1875
+Dark Places|Gillian Flynn|2009
+The Mysterious Affair at Styles|Agatha Christie|1920
+The Thirteenth Tale|Diane Setterfield|2006
+The Complete Stories and Poems|Edgar Allan Poe|1938
+The Zombie Room|R.D. Ronald|2012
+A Study in Scarlet|Arthur Conan Doyle|1887
+Sharp Objects|Gillian Flynn|2006
+The Count of Monte Cristo|Alexandre Dumas|1920
+The Woman in White|Wilkie Collins|1800
+Postmortem|Patricia Daniels Cornwell|1990
+A Is for Alibi|Sue Grafton|1982
+The Lincoln Lawyer|Michael Connelly|1895
+Murder on the Orient Express|Agatha Christie|1933
+The Talented Mr. Ripley|Patricia Highsmith|1955
+1st to Die|James Patterson|2001
+The Curious Incident of the Dog in the Night-Time|Mark Haddon|2002
+The Pelican Brief|John Grisham|1992
+No Country for Old Men|Cormac McCarthy|1900
+Killing Floor|Lee Child|1997
+Crime and Punishment|Fyodor Dostoevsky|1917
+The Day of the Jackal|Frederick Forsyth|1971
+The Historian|Elizabeth Kostova|2005
+The Poet|Michael Connelly|1996
+Naked in Death|J.D. Robb|1995
+The Black Dahlia|James Ellroy|1987
+Hidden Pictures|Jason Rekulak|2022
+The Secret History|Donna Tartt|1992
+The Moonstone|Wilkie Collins|1800
+The No. 1 Ladies' Detective Agency|Alexander McCall Smith|1997
+Gorky Park|Martin Cruz Smith|1981
+Smilla's Sense of Snow|Peter Høeg|2010
+The Girl on the Train|Paula Hawkins|2014
+The Devil in the White City: Murder, Magic, and Madness at the Fair That Changed America|Erik Larson|2003
+Eye of the Needle|Ken Follett|1978
+Tinker, Tailor, Soldier, Spy|John le Carré|1974
+Local Woman Missing|Mary Kubica|2021
+A Great Deliverance|Elizabeth George|1988
+The Bourne Identity|Robert Ludlum|1980
+The Beekeeper's Apprentice|Laurie R. King|1997
+The Hound of the Baskervilles|Arthur Conan Doyle|1900
+Before I Go to Sleep|S.J. Watson|2011
+The Sweetness at the Bottom of the Pie|Alan Bradley|2009
+Those Empty Eyes|Charlie Donlea|2023
+Along Came a Spider|James Patterson|1993
+The Black Echo|Michael Connelly|1992
+An Unsuitable Job for a Woman|P.D. James|1972
+The Surgeon|Tess Gerritsen|2001
+The Thin Man|Dashiell Hammett|1934
+Different Seasons|Stephen King|1982
+Storm Front|Jim Butcher|2000
+None of This Is True|Lisa Jewell|2023
+Never Lie|Freida McFadden|2022
+What Lies in the Woods|Kate Alice Marshall|2023
+Case Histories|Kate Atkinson|2004
+Deception Point|Dan Brown|2001
+Crocodile on the Sandbank|Elizabeth Peters|1975
+Snow Falling on Cedars|David Guterson|1994
+American Psycho|Bret Easton Ellis|1991
+Big Little Lies|Liane Moriarty|2014
+The Paris Apartment|Lucy Foley|2020
+Tell No One|Harlan Coben|2000
+The Woman in the Window|A.J. Finn|2017
+The Woman in Cabin 10|Ruth Ware|2016
+The Girl Who Played with Fire|Stieg Larsson|2009
+Pretty Girls|Karin Slaughter|2001
+Rules of Prey|John Sandford|1989
+The Postman Always Rings Twice|James M. Cain|1934
+The Secret of the Old Clock|Carolyn Keene|1930
+The Only One Left|Riley Sager|2023
+The Housemaid's Secret|Freida McFadden|2023
+You|Caroline Kepnes|2014
+Lock Every Door|Riley Sager|2019
+Fight Club|Chuck Palahniuk|1996
+`),
+  },
+  {
+    id: 'gr-21st',
+    from: 'Goodreads',
+    title: 'Best Books of the 21st Century',
+    note: 'Goodreads readers’ votes, the top 98 · in vote order',
+    kind: 'reader',
+    hue: 92,
+    items: L(`
+Harry Potter and the Deathly Hallows|J.K. Rowling|2007
+The Hunger Games|Suzanne Collins|2008
+The Kite Runner|Khaled Hosseini|2003
+The Book Thief|Markus Zusak|1998
+Harry Potter and the Half-Blood Prince|J.K. Rowling|2005
+Harry Potter and the Order of the Phoenix|J.K. Rowling|2003
+The Help|Kathryn Stockett|2009
+A Thousand Splendid Suns|Khaled Hosseini|2007
+The Girl With the Dragon Tattoo|Stieg Larsson|2011
+Life of Pi|Yann Martel|2000
+Catching Fire|Suzanne Collins|2009
+The Time Traveler's Wife|Audrey Niffenegger|2003
+The Fault in Our Stars|John Green|2010
+The Road|Cormac McCarthy|2006
+The Da Vinci Code|Dan Brown|2003
+The Curious Incident of the Dog in the Night-Time|Mark Haddon|2002
+Water for Elephants|Sara Gruen|2006
+Mockingjay|Suzanne Collins|2010
+The Lovely Bones|Alice Sebold|2000
+Middlesex|Jeffrey Eugenides|2002
+The Lightning Thief|Rick Riordan|2005
+Divergent|Veronica Roth|2010
+Atonement|Ian McEwan|2001
+Twilight|Stephenie Meyer|2005
+The Shadow of the Wind|Carlos Ruiz Zafón|2009
+The Secret Life of Bees|Sue Monk Kidd|2000
+The Glass Castle|Jeannette Walls|2005
+City of Bones|Cassandra Clare|2007
+American Gods|Neil Gaiman|2001
+Extremely Loud & Incredibly Close|Jonathan Safran Foer|2005
+My Sister's Keeper|Jodi Picoult|2004
+Never Let Me Go|Kazuo Ishiguro|2005
+Angels & Demons|Dan Brown|2000
+The Girl Who Played with Fire|Stieg Larsson|2009
+Cloud Atlas|David Mitchell|2004
+The Guernsey Literary and Potato Peel Pie Society|Mary Ann Shaffer|2008
+The Host|Stephenie Meyer|2008
+The Girl Who Kicked the Hornet’s Nest|Stieg Larsson|2011
+Kafka on the Shore|Haruki Murakami|2002
+Eclipse|Stephenie Meyer|2006
+Eat, Pray, Love|Elizabeth Gilbert|2001
+The Name of the Wind|Patrick Rothfuss|2007
+New Moon|Stephenie Meyer|2006
+Room|Emma Donoghue|2010
+Gone Girl|Gillian Flynn|2011
+City of Glass|Cassandra Clare|2009
+The Graveyard Book|Neil Gaiman|2008
+The Night Circus|Erin Morgenstern|2011
+The Corrections|Jonathan Franzen|2001
+Freakonomics: A Rogue Economist Explores the Hidden Side of Everything|Steven D. Levitt|2005
+City of Ashes|Cassandra Clare|2007
+The Brief Wondrous Life of Oscar Wao|Junot Díaz|2007
+The Devil in the White City: Murder, Magic, and Madness at the Fair That Changed America|Erik Larson|2003
+All the Light We Cannot See|Anthony Doerr|2014
+No Country for Old Men|Cormac McCarthy|1900
+Bel Canto|Ann Patchett|2001
+The Thirteenth Tale|Diane Setterfield|2006
+The Complete Persepolis|Marjane Satrapi|2023
+The Art of Racing in the Rain|Garth Stein|2008
+A Short History of Nearly Everything|Bill Bryson|2003
+Marley and Me: Life and Love With the World’s Worst Dog|John Grogan|2007
+Vampire Academy|Richelle Mead|2007
+The Other Boleyn Girl|Philippa Gregory|2001
+The Historian|Elizabeth Kostova|2005
+Oryx and Crake|Margaret Atwood|2002
+The Namesake|Jhumpa Lahiri|2003
+Snow Flower and the Secret Fan|Lisa See|2005
+Everything is Illuminated|Jonathan Safran Foer|2002
+Jonathan Strange & Mr Norrell|Susanna Clarke|2001
+The Memory Keeper's Daughter|Kim Edwards|2005
+Unbroken: A World War II Story of Survival, Resilience and Redemption|Laura Hillenbrand|2010
+The God Delusion: A Study of Religious Belief and Skepticism|Richard Dawkins|2001
+The Shack: Where Tragedy Confronts Eternity|William Paul Young|2007
+Lamb: The Gospel According to Biff, Christ’s Childhood Pal|Christopher Moore|2002
+Sarah's Key|Tatiana de Rosnay|2006
+Three Cups of Tea: One Man's Mission to Promote Peace ... One School at a Time|Greg Mortenson|2006
+Nineteen Minutes|Jodi Picoult|2006
+The Boy in the Striped Pajamas|John Boyne|2007
+Looking for Alaska|John Green|2005
+11/22/63|Stephen King|2010
+Ready Player One|Ernest Cline|2008
+Blink: The Power of Thinking Without Thinking|Malcolm Gladwell|2004
+The History of Love|Nicole Krauss|2005
+The White Tiger|Aravind Adiga|2008
+What Is the What|Dave Eggers|2006
+The Omnivore's Dilemma: A Natural History of Four Meals|Michael Pollan|2006
+Gilead|Marilynne Robinson|2004
+The Martian|Andy Weir|2011
+The Year of Magical Thinking|Joan Didion|2005
+John Adams|David McCullough|2001
+Empire Falls|Richard Russo|2001
+Dress Your Family in Corduroy and Denim|David Sedaris|2004
+The Story of Edgar Sawtelle|David Wroblewski|2008
+A Million Little Pieces|James Frey|2003
+Insurgent|Veronica Roth|2011
+God Is Not Great: How Religion Poisons Everything|Christopher Hitchens|2007
+Anansi Boys|Neil Gaiman|2005
+Eats, Shoots & Leaves: The Zero Tolerance Approach to Punctuation|Lynne Truss|2002
+`),
+  },
+  {
+    id: 'gr-everyone',
+    from: 'Goodreads',
+    title: 'Books Everyone Should Read Once',
+    note: 'Goodreads readers’ votes, the top 97 · in vote order',
+    kind: 'reader',
+    hue: 133,
+    items: L(`
+To Kill a Mockingbird|Harper Lee|1960
+Pride and Prejudice|Jane Austen|1813
+The Diary of a Young Girl|Anne Frank|2001
+Harry Potter and the Sorcerer's Stone|J.K. Rowling|2000
+1984|George Orwell|1949
+Animal Farm|George Orwell|1945
+The Little Prince|Antoine de Saint-Exupéry|2003
+The Great Gatsby|F. Scott Fitzgerald|1920
+The Catcher in the Rye|J.D. Salinger|1951
+The Lord of the Rings|J.R.R. Tolkien|1954
+The Book Thief|Markus Zusak|1998
+Jane Eyre|Charlotte Brontë|1847
+The Chronicles of Narnia|C.S. Lewis|1970
+Lord of the Flies|William Golding|1954
+Romeo and Juliet|William Shakespeare|1597
+The Kite Runner|Khaled Hosseini|2003
+Harry Potter and the Deathly Hallows|J.K. Rowling|2007
+The Giver|Lois Lowry|1993
+The Giving Tree|Shel Silverstein|1963
+The Hunger Games|Suzanne Collins|2008
+Little Women|Louisa May Alcott|1848
+Charlotte’s Web|E.B. White|1952
+The Hobbit, or There and Back Again|J.R.R. Tolkien|1966
+Fahrenheit 451|Ray Bradbury|1953
+Of Mice and Men|John Steinbeck|1937
+Harry Potter and the Prisoner of Azkaban|J.K. Rowling|1999
+Green Eggs and Ham|Dr. Seuss|1960
+Wuthering Heights|Emily Brontë|1846
+The Picture of Dorian Gray|Oscar Wilde|1890
+Alice’s Adventures in Wonderland / Through the Looking-Glass|Lewis Carroll|1881
+Night|Elie Wiesel|1960
+The Holy Bible: King James Version|Anonymous|2017
+Gone with the Wind|Margaret Mitchell|1936
+Harry Potter and the Goblet of Fire|J.K. Rowling|2000
+The Hitchhiker’s Guide to the Galaxy|Douglas Adams|1979
+Harry Potter and the Philosopher's Stone|J.K. Rowling|1997
+Hamlet|William Shakespeare|1603
+Harry Potter and the Half-Blood Prince|J.K. Rowling|2005
+The Adventures of Huckleberry Finn|Mark Twain|1960
+Tolkien On Fairy-stories|J.R.R. Tolkien|2008
+Les Misérables|Victor Hugo|1862
+Brave New World and Brave New World Revisited|Aldous Huxley|1942
+The Elephant Tree|R.D. Ronald|2010
+The Help|Kathryn Stockett|2009
+The Secret Garden|Frances Hodgson Burnett|1911
+The Lion, the Witch and the Wardrobe|C.S. Lewis|1950
+Memoirs of a Geisha|Arthur Golden|1997
+The Zombie Room|R.D. Ronald|2012
+The Odyssey|Homer|1946
+A Christmas Carol|Charles Dickens|1843
+The Cat in the Hat|Dr. Seuss|1957
+The Outsiders|S.E. Hinton|1967
+The Girl With the Dragon Tattoo|Stieg Larsson|2011
+A Thousand Splendid Suns|Khaled Hosseini|2007
+One Hundred Years of Solitude|Gabriel García Márquez|1971
+Anne of Green Gables|L.M. Montgomery|1908
+The Grapes of Wrath|John Steinbeck|1939
+The Count of Monte Cristo|Alexandre Dumas|1920
+Where the Sidewalk Ends|Shel Silverstein|1974
+The Stranger|Albert Camus|1942
+The Handmaid’s Tale|Margaret Atwood|1985
+Ender’s Game|Orson Scott Card|1985
+Where the Wild Things Are|Maurice Sendak|1985
+The Color Purple|Alice Walker|1976
+The Adventures of Tom Sawyer|Mark Twain|1817
+A Tale of Two Cities|Charles Dickens|1832
+Frankenstein|Mary Wollstonecraft Shelley|1818
+Life of Pi|Yann Martel|2000
+One Flew Over the Cuckoo’s Nest|Ken Kesey|1962
+Anna Karenina|Leo Tolstoy|1944
+Oh, the Places You’ll Go!|Dr. Seuss|1990
+Brave New World|Aldous Huxley|1932
+The Fellowship of the Ring|J.R.R. Tolkien|1954
+Tuesdays with Morrie: An Old Man, a Young Man, and Life's Greatest Lesson|Mitch Albom|1994
+Gone Girl|Gillian Flynn|2011
+The Old Man and the Sea|Ernest Hemingway|1952
+Dark Places|Gillian Flynn|2009
+Slaughterhouse-Five|Kurt Vonnegut Jr.|1956
+A Clockwork Orange|Anthony Burgess|1962
+Winnie-the-Pooh|A.A. Milne|1925
+Catch-22|Joseph Heller|1961
+Shutter Island|Dennis Lehane|2003
+Macbeth|William Shakespeare|1508
+The Alchemist|Paulo Coelho|2010
+The Scarlet Letter|Nathaniel Hawthorne|1800
+The Metamorphosis|Franz Kafka|1996
+Twilight|Stephenie Meyer|2005
+Siddhartha|Hermann Hesse|1922
+The Time Traveler's Wife|Audrey Niffenegger|2003
+Lolita|Vladimir Nabokov|1777
+The Girl Who Played with Fire|Stieg Larsson|2009
+Goodnight Moon|Margaret Wise Brown|1947
+The Girl on the Train|Paula Hawkins|2014
+War and Peace|Leo Tolstoy|1845
+All Quiet on the Western Front|Erich Maria Remarque|1956
+A Tree Grows in Brooklyn|Betty Smith|1943
+Harry Potter and the Chamber of Secrets|J.K. Rowling|1998
+`),
+  },
+  {
+    id: 'gr-20th',
+    from: 'Goodreads',
+    title: 'Best Books of the 20th Century',
+    note: 'Goodreads readers’ votes, the top 100 · in vote order',
+    kind: 'reader',
+    hue: 174,
+    items: L(`
+To Kill a Mockingbird|Harper Lee|1960
+1984|George Orwell|1949
+Harry Potter and the Philosopher's Stone|J.K. Rowling|1997
+The Great Gatsby|F. Scott Fitzgerald|1920
+Animal Farm|George Orwell|1945
+The Hobbit, or There and Back Again|J.R.R. Tolkien|1966
+The Little Prince|Antoine de Saint-Exupéry|2003
+Fahrenheit 451|Ray Bradbury|1953
+The Catcher in the Rye|J.D. Salinger|1951
+The Lion, the Witch and the Wardrobe|C.S. Lewis|1950
+The Grapes of Wrath|John Steinbeck|1939
+One Hundred Years of Solitude|Gabriel García Márquez|1971
+Brave New World|Aldous Huxley|1932
+Gone with the Wind|Margaret Mitchell|1936
+Of Mice and Men|John Steinbeck|1937
+Harry Potter and the Prisoner of Azkaban|J.K. Rowling|1999
+The Giver|Lois Lowry|1993
+Lord of the Flies|William Golding|1954
+Slaughterhouse-Five|Kurt Vonnegut Jr.|1956
+Lolita|Vladimir Nabokov|1777
+East of Eden|John Steinbeck|1952
+The Handmaid's Tale|Margaret Atwood|1985
+The Fellowship of the Ring|J.R.R. Tolkien|1954
+One Flew Over the Cuckoo’s Nest|Ken Kesey|1962
+The Stranger|Albert Camus|1942
+Memoirs of a Geisha|Arthur Golden|1997
+The Ultimate Hitchhiker’s Guide to the Galaxy|Douglas Adams|2012
+Charlotte’s Web|E.B. White|1952
+Harry Potter and the Chamber of Secrets|J.K. Rowling|1998
+The Chronicles of Narnia|C.S. Lewis|1970
+The Old Man and the Sea|Ernest Hemingway|1952
+A Wrinkle in Time|Madeleine L'Engle|1962
+The Return of the King|J.R.R. Tolkien|1950
+Ender’s Game|Orson Scott Card|1985
+The Giving Tree|Shel Silverstein|1963
+The Two Towers|J.R.R. Tolkien|1954
+Night|Elie Wiesel|1960
+The Bell Jar|Sylvia Plath|1948
+A Tree Grows in Brooklyn|Betty Smith|1943
+The Alchemist|Paulo Coelho|2010
+Watership Down|Richard Adams|1972
+Anne of Green Gables|L.M. Montgomery|1908
+In Cold Blood|Truman Capote|1965
+The Color Purple|Alice Walker|1976
+Green Eggs and Ham|Dr. Seuss|1960
+The Metamorphosis|Franz Kafka|1996
+Atlas Shrugged|Ayn Rand|1936
+The Poisonwood Bible|Barbara Kingsolver|1998
+Love in the Time of Cholera|Gabriel García Márquez|1985
+The Secret Garden|Frances Hodgson Burnett|1911
+Rebecca|Daphne du Maurier|1938
+Siddhartha|Hermann Hesse|1922
+The Complete Sherlock Holmes|Arthur Conan Doyle|1900
+The Name of the Rose|Umberto Eco|1984
+Dune|Frank Herbert|1965
+The Unbearable Lightness of Being|Milan Kundera|1998
+The Stand|Stephen King|1978
+A Prayer for Owen Meany|John Irving|1989
+Where the Wild Things Are|Maurice Sendak|1985
+Charlie and the Chocolate Factory|Roald Dahl|1964
+The Lorax|Dr. Seuss|1911
+The Pillars of the Earth|Ken Follett|1989
+The Master and Margarita|Mikhail Bulgakov|1967
+The Outsiders|S.E. Hinton|1967
+The Hitchhiker's Guide to the Galaxy|Douglas Adams|1979
+On the Road|Jack Kerouac|1957
+Ulysses|James Joyce|1914
+The Sun Also Rises|Ernest Hemingway|1926
+All Quiet on the Western Front|Erich Maria Remarque|1956
+Beloved|Toni Morrison|1987
+The Good Earth|Pearl S. Buck|1931
+A Confederacy of Dunces|John Kennedy Toole|1980
+Angela's Ashes|Frank McCourt|1996
+The Joy Luck Club|Amy Tan|1989
+For Whom the Bell Tolls|Ernest Hemingway|1940
+The Fountainhead|Ayn Rand|1943
+The Sound and the Fury|William Faulkner|1929
+The World According to Garp|John Irving|1978
+A Clockwork Orange|Anthony Burgess|1962
+Little House on the Prairie|Laura Ingalls Wilder|1935
+Their Eyes Were Watching God|Zora Neale Hurston|1937
+A Farewell to Arms|Ernest Hemingway|1929
+Flowers for Algernon|Daniel Keyes|1966
+Invisible Man|Ralph Ellison|1952
+Where the Red Fern Grows|Wilson Rawls|1961
+Mere Christianity|C.S. Lewis|1943
+A Game of Thrones|George R.R. Martin|1996
+Waiting for Godot|Samuel Beckett|1956
+Lonesome Dove|Larry McMurtry|1985
+The Things They Carried|Tim O'Brien|1990
+The Red Tent|Anita Diamant|1997
+Sophie’s Choice|William Styron|1979
+To the Lighthouse|Virginia Woolf|1927
+Fear and Loathing in Las Vegas: A Savage Journey to the Heart of the American Dream|Hunter S. Thompson|1971
+Franny and Zooey|J.D. Salinger|1961
+Blindness|José Saramago|2000
+Cat’s Cradle|Kurt Vonnegut Jr.|1963
+A Portrait of the Artist as a Young Man|James Joyce|1818
+Winnie-the-Pooh|A.A. Milne|1925
+And Then There Were None|Agatha Christie|1939
+`),
+  },
+  {
+    id: 'gr-ya-best',
+    from: 'Goodreads',
+    title: 'Best Young Adult Books',
+    note: 'Goodreads readers’ votes, the top 99 · in vote order',
+    kind: 'reader',
+    genre: 'ya',
+    hue: 215,
+    items: L(`
+Harry Potter and the Philosopher's Stone|J.K. Rowling|1997
+The Lightning Thief|Rick Riordan|2005
+The Hunger Games|Suzanne Collins|2008
+Twilight|Stephenie Meyer|2005
+The Giver|Lois Lowry|1993
+The Fault in Our Stars|John Green|2010
+City of Bones|Cassandra Clare|2007
+Divergent|Veronica Roth|2010
+The Book Thief|Markus Zusak|1998
+To Kill a Mockingbird|Harper Lee|1960
+The Perks of Being a Wallflower|Stephen Chbosky|1999
+The Hobbit, or There and Back Again|J.R.R. Tolkien|1966
+Holes|Louis Sachar|1998
+The Outsiders|S.E. Hinton|1967
+The Golden Compass|Philip Pullman|2016
+The Host|Stephenie Meyer|2008
+Looking for Alaska|John Green|2005
+Vampire Academy|Richelle Mead|2007
+Eragon|Christopher Paolini|2000
+A Wrinkle in Time|Madeleine L'Engle|1962
+Uglies|Scott Westerfeld|2005
+Clockwork Angel|Cassandra Clare|2010
+Ella Enchanted|Gail Carson Levine|1997
+Bridge to Terabithia|Katherine Paterson|1972
+Little Women|Louisa May Alcott|1848
+The Maze Runner|James Dashner|2009
+Speak|Laurie Halse Anderson|1999
+The Lost Hero|Rick Riordan|2010
+Charlotte’s Web|E.B. White|1952
+The Little Prince|Antoine de Saint-Exupéry|2003
+The Bad Beginning|Lemony Snicket|1999
+Graceling|Kristin Cashore|2008
+Number the Stars|Lois Lowry|1901
+Ender’s Game|Orson Scott Card|1985
+Inkheart|Cornelia Funke|2024
+Anne of Green Gables|L.M. Montgomery|1908
+Charlie and the Chocolate Factory|Roald Dahl|1964
+Hush, Hush|Becca Fitzpatrick|2009
+Thirteen Reasons Why|Jay Asher|2007
+The Secret Garden|Frances Hodgson Burnett|1911
+Artemis Fowl|Eoin Colfer|1999
+Stargirl|Jerry Spinelli|2000
+Island of the Blue Dolphins|Scott O'Dell|1960
+Tuck Everlasting|Natalie Babbitt|1975
+Lord of the Flies|William Golding|1954
+The Sisterhood of the Traveling Pants|Ann Brashares|2001
+Coraline|Neil Gaiman|2001
+Paper Towns|John Green|2008
+Cinder|Marissa Meyer|2011
+The Catcher in the Rye|J.D. Salinger|1951
+The Angel Experiment|James Patterson|2001
+Marked|P.C. Cast|2007
+The Phantom Tollbooth|Norton Juster|1961
+Hatchet|Gary Paulsen|1986
+The Selection|Kiera Cass|2012
+Shiver|Maggie Stiefvater|2008
+The Princess Bride|William Goldman|1973
+The Westing Game|Ellen Raskin|1978
+A Little Princess|Frances Hodgson Burnett|1905
+Just Listen|Sarah Dessen|2006
+Are You There God? It’s Me, Margaret|Judy Blume|1970
+Howl's Moving Castle|Diana Wynne Jones|1986
+Where the Red Fern Grows|Wilson Rawls|1961
+Fallen|Lauren Kate|2009
+Matched|Ally Condie|2010
+I'd Tell You I Love You, But Then I'd Have to Kill You|Ally Carter|2006
+The Truth About Forever|Sarah Dessen|2004
+The Curious Incident of the Dog in the Night-Time|Mark Haddon|2002
+Princess Academy|Shannon Hale|2005
+A Great and Terrible Beauty|Libba Bray|2003
+Delirium|Lauren Oliver|2011
+Beautiful Creatures|Kami Garcia|2010
+Because of Winn-Dixie|Kate DiCamillo|2000
+Legend|Marie Lu|2011
+Black Beauty|Anna Sewell|1945
+Pippi Longstocking|Astrid Lindgren|1968
+Alanna: The First Adventure|Tamora Pierce|1954
+Watership Down|Richard Adams|1972
+The Goose Girl|Shannon Hale|2003
+Where the Sidewalk Ends|Shel Silverstein|1974
+Sabriel|Garth Nix|1995
+The Graveyard Book|Neil Gaiman|2008
+Walk Two Moons|Sharon Creech|1994
+From the Mixed-up Files of Mrs. Basil E. Frankweiler|E.L. Konigsburg|1967
+Go Ask Alice|Beatrice Sparks|1971
+Fablehaven|Brandon Mull|2006
+Flipped|Wendelin Van Draanen|2001
+The Summoning|Kelley Armstrong|2008
+The Absolutely True Diary of a Part-Time Indian|Sherman Alexie|2007
+The Lovely Bones|Alice Sebold|2000
+Among the Hidden|Margaret Peterson Haddix|1998
+Evermore|Alyson Noel|2009
+Mrs. Frisby and the Rats of NIMH|Robert C. O'Brien|1970
+The Princess Diaries|Meg Cabot|2000
+The Witch of Blackbird Pond|Elizabeth George Speare|1958
+This Lullaby|Sarah Dessen|2002
+The House of the Scorpion|Nancy Farmer|2002
+Animal Farm|George Orwell|1945
+Wicked Lovely|Melissa Marr|2007
+`),
+  },
+  {
+    id: 'gr-sff',
+    from: 'Goodreads',
+    title: 'Best Science Fiction & Fantasy',
+    note: 'Goodreads readers’ votes, the top 95 · in vote order',
+    kind: 'reader',
+    genre: 'scifi',
+    hue: 256,
+    items: L(`
+Ender’s Game|Orson Scott Card|1985
+Dune|Frank Herbert|1965
+1984|George Orwell|1949
+Fahrenheit 451|Ray Bradbury|1953
+Brave New World|Aldous Huxley|1932
+Foundation|Isaac Asimov|1951
+The Hunger Games|Suzanne Collins|2008
+A Wrinkle in Time|Madeleine L'Engle|1962
+The Ultimate Hitchhiker’s Guide to the Galaxy|Douglas Adams|2012
+Slaughterhouse-Five|Kurt Vonnegut Jr.|1956
+The Giver|Lois Lowry|1993
+Do Androids Dream of Electric Sheep?|Philip K. Dick|1968
+Stranger in a Strange Land|Robert A. Heinlein|1961
+Hyperion|Dan Simmons|1990
+I, Robot|Isaac Asimov|1950
+Animal Farm|George Orwell|1945
+Neuromancer|William Gibson|1984
+The Fellowship of the Ring|J.R.R. Tolkien|1954
+The Handmaid's Tale|Margaret Atwood|1985
+Speaker for the Dead|Orson Scott Card|1986
+The Martian Chronicles|Ray Bradbury|1950
+Snow Crash|Neal Stephenson|1992
+The Foundation Trilogy|Isaac Asimov|1950
+Jurassic Park|Michael Crichton|1990
+2001: A Space Odyssey|Arthur C. Clarke|1968
+The Lord of the Rings|J.R.R. Tolkien|1954
+The Time Machine|H.G. Wells|1895
+Starship Troopers|Robert A. Heinlein|1959
+The Left Hand of Darkness|Ursula K. Le Guin|1969
+Flowers for Algernon|Daniel Keyes|1966
+Harry Potter and the Philosopher's Stone|J.K. Rowling|1997
+The Name of the Wind|Patrick Rothfuss|2007
+The War of the Worlds|H.G. Wells|1946
+Ender's Shadow|Orson Scott Card|1999
+Ready Player One|Ernest Cline|2008
+Cat’s Cradle|Kurt Vonnegut Jr.|1963
+The Moon Is a Harsh Mistress|Robert A. Heinlein|1965
+Childhood’s End|Arthur C. Clarke|1952
+The Forever War|Joe Haldeman|1974
+Rendezvous with Rama|Arthur C. Clarke|1973
+A Canticle for Leibowitz|Walter M. Miller Jr.|1959
+Old Man's War|John Scalzi|2005
+The Time Traveler's Wife|Audrey Niffenegger|2003
+The Hitchhiker’s Guide to the Galaxy|Douglas Adams|1979
+The Host|Stephenie Meyer|2008
+Dragonflight|Anne McCaffrey|1968
+Ringworld|Larry Niven|1970
+Contact|Carl Sagan|1985
+Twenty Thousand Leagues Under the Sea|Jules Verne|1946
+The Hobbit, or There and Back Again|J.R.R. Tolkien|1966
+Frankenstein|Mary Wollstonecraft Shelley|1818
+The Sparrow|Mary Doria Russell|1996
+The Dispossessed: An Ambiguous Utopia|Ursula K. Le Guin|1974
+American Gods|Neil Gaiman|2001
+I Am Legend and Other Stories|Richard Matheson|2006
+The Diamond Age: Or, a Young Lady's Illustrated Primer|Neal Stephenson|1995
+World War Z: An Oral History of the Zombie War|Max Brooks|2006
+The Man in the High Castle|Philip K. Dick|1962
+Ubik|Philip K. Dick|1969
+Never Let Me Go|Kazuo Ishiguro|2005
+The Martian|Andy Weir|2011
+The Andromeda Strain|Michael Crichton|1969
+The Return of the King|J.R.R. Tolkien|1950
+The Mote in God's Eye|Larry Niven|1974
+Uglies|Scott Westerfeld|2005
+The Two Towers|J.R.R. Tolkien|1954
+Sheever's Journal, Diary of a Poison Master|K. Ritz|2019
+The Stars My Destination|Alfred Bester|1956
+Solaris|Stanisław Lem|1961
+The Fall of Hyperion|Dan Simmons|1990
+Second Foundation|Isaac Asimov|1953
+Journey to the Center of the Earth|Jules Verne|2008
+Oryx and Crake|Margaret Atwood|2002
+The Day of the Triffids|John Wyndham|1951
+A Fire Upon the Deep|Vernor Vinge|1992
+Doomsday Book|Connie Willis|1992
+Red Mars|Kim Stanley Robinson|1992
+Timeline|Michael Crichton|1999
+The Sirens of Titan|Kurt Vonnegut Jr.|1959
+A Game of Thrones|George R.R. Martin|1996
+The Illustrated Man|Ray Bradbury|1951
+The Caves of Steel|Isaac Asimov|1953
+Lord of Light|Roger Zelazny|1967
+Foundation and Empire|Isaac Asimov|1945
+The Invisible Man|H.G. Wells|1969
+Xenocide|Orson Scott Card|1991
+The Way of Kings|Brandon Sanderson|2010
+Good Omens: The Nice and Accurate Prophecies of Agnes Nutter, Witch|Terry Pratchett|1990
+The Lathe of Heaven|Ursula K. Le Guin|1971
+The Player of Games|Iain M. Banks|1988
+A Scanner Darkly|Philip K. Dick|1977
+Anathem|Neal Stephenson|2008
+Gateway|Frederik Pohl|1977
+Altered Carbon|Richard K. Morgan|2002
+To Say Nothing of the Dog|Connie Willis|1997
+`),
+  },
+  {
+    id: 'gr-memoirs',
+    from: 'Goodreads',
+    nonfiction: true,
+    title: 'Best Memoir & Biography',
+    note: 'Goodreads readers’ votes, the top 83 · in vote order',
+    kind: 'reader',
+    hue: 297,
+    items: L(`
+The Diary of a Young Girl|Anne Frank|2001
+The Glass Castle|Jeannette Walls|2005
+Night|Elie Wiesel|1960
+Angela's Ashes|Frank McCourt|1996
+Eat, Pray, Love|Elizabeth Gilbert|2001
+Tuesdays with Morrie: An Old Man, a Young Man, and Life's Greatest Lesson|Mitch Albom|1994
+Into Thin Air: A Personal Account of the Mt. Everest Disaster|Jon Krakauer|1996
+Into the Wild|Jon Krakauer|1996
+I Know Why the Caged Bird Sings|Maya Angelou|1969
+Running with Scissors|Augusten Burroughs|2002
+The Autobiography of Malcolm X|Malcolm X|1964
+Persepolis: The Story of a Childhood|Marjane Satrapi|2000
+Man's Search for Meaning|Viktor E. Frankl|2017
+A Child Called "It"|Dave Pelzer|1987
+All Creatures Great and Small|James Herriot|1972
+The Hiding Place: The Triumphant True Story of Corrie Ten Boom|Corrie ten Boom|1971
+Maus I: A Survivor's Tale: My Father Bleeds History|Art Spiegelman|1986
+Educated|Tara Westover|2018
+Chickens, Mules and Two Old Fools: Tuck into a Slice of Andalucían Life|Victoria Twead|2010
+Wild: From Lost to Found on the Pacific Crest Trail|Cheryl Strayed|1767
+Me Talk Pretty One Day|David Sedaris|2000
+Wild Swans: Three Daughters of China|Jung Chang|1989
+The Immortal Life of Henrietta Lacks|Rebecca Skloot|2009
+Marley and Me: Life and Love With the World’s Worst Dog|John Grogan|2007
+Bossypants|Tina Fey|2011
+A Long Way Gone: Memoirs of a Boy Soldier|Ishmael Beah|2007
+John Adams|David McCullough|2001
+On Writing: A Memoir of the Craft|Stephen King|1999
+The Last Lecture|Randy Pausch|2008
+The Story of My Life|Helen Keller|1903
+Unbroken: A World War II Story of Survival, Resilience and Redemption|Laura Hillenbrand|2010
+Infidel|Ayaan Hirsi Ali|2007
+Just Kids|Patti Smith|2006
+The Complete Maus|Art Spiegelman|1996
+Three Cups of Tea: One Man's Mission to Promote Peace ... One School at a Time|Greg Mortenson|2006
+Lucky|Alice Sebold|1999
+The Color of Water: A Black Man's Tribute to His White Mother|James McBride|1995
+The Complete Persepolis|Marjane Satrapi|2023
+Mary Edwards Walker: America's Only Female Medal of Honor Recipient|Ammar Habib|2020
+Steve Jobs|Walter Isaacson|2011
+Reading Lolita in Tehran: A Memoir in Books|Azar Nafisi|2003
+Free Country: A Penniless Adventure the Length of Britain|George Mahood|2014
+Black Like Me|John Howard Griffin|1960
+The Year of Magical Thinking|Joan Didion|2005
+Girl, Interrupted|Susanna Kaysen|1993
+Midnight in the Garden of Good and Evil|John Berendt|1785
+Two Old Fools on a Camel: From Spain to Bahrain and Back Again|Victoria Twead|2012
+Dreams from My Father: A Story of Race and Inheritance|Barack Obama|1995
+Just Mercy|Bryan Stevenson|1600
+Becoming|Michelle Obama|2018
+Kitchen Confidential: Adventures in the Culinary Underbelly|Anthony Bourdain|2000
+Out of Africa|Isak Dinesen|1937
+Cheaper by the Dozen|Frank B. Gilbreth Jr.|1948
+Lost in Yaba: Down and Out in Laos|Walt Gleeson|2020
+Narrative of the Life of Frederick Douglass|Frederick Douglass|1845
+Born a Crime: Stories from a South African Childhood|Trevor Noah|2016
+A Walk in the Woods: Rediscovering America on the Appalachian Trail|Bill Bryson|1997
+Playing Ball: Life Lessons from My Journey to the Super Bowl and Beyond|Vernon Davis|2024
+Born Free: A Lioness of Two Worlds|Joy Adamson|1960
+Doing Justice: A Prosecutor's Thoughts on Crime, Punishment, and the Rule of Law|Preet Bharara|2019
+I Am Malala: The Story of the Girl Who Stood Up for Education and Was Shot by the Taliban|Malala Yousafzai|2012
+West with the Night|Beryl Markham|1942
+Without a Doubt|Marcia Clark|1997
+Where Law Ends: Inside the Mueller Investigation|Andrew Weissmann|2020
+Escape|Carolyn Jessop|2007
+A Heartbreaking Work of Staggering Genius|Dave Eggers|2000
+One L: The Turbulent True Story of a First Year at Harvard Law School|Scott Turow|1977
+A Knock at Midnight: A Story of Hope, Justice, and Freedom|Brittany K. Barnett|2020
+"Surely You're Joking, Mr. Feynman!": Adventures of a Curious Character|Richard P. Feynman|1984
+The Liars' Club|Mary Karr|1995
+The Secret Barrister: Stories of the Law and How It's Broken|The Secret Barrister|2018
+The Diving Bell and the Butterfly: A Memoir of Life in Death|Jean-Dominique Bauby|1997
+When Truth Is All You Have: A Memoir of Faith, Justice, and Freedom for the Wrongly Convicted|Jim McCloskey|2020
+A Civil Action|Jonathan Harr|1995
+The Innocent Man: Murder and Injustice in a Small Town|John Grisham|2006
+Dry|Augusten Burroughs|2003
+The Audacity of Hope: Thoughts on Reclaiming the American Dream|Barack Obama|2006
+Fun Home: A Family Tragicomic|Alison Bechdel|2000
+'Tis|Frank McCourt|1999
+Don't Let's Go to the Dogs Tonight: An African Childhood|Alexandra Fuller|2001
+Courtroom 302: A Year Behind the Scenes in an American Criminal Courthouse|Steve Bogira|2005
+Sybil|Flora Rheta Schreiber|1973
+Seriously Mum, What's an Alpaca?|Alan Parks|2013
+`),
+  },
+  {
     id: 'ml-novels',
     from: 'Modern Library',
     title: '100 Best Novels',
@@ -1112,6 +1965,594 @@ Love in the Time of Cholera|Gabriel García Márquez|1985
 Girls in Love|Jacqueline Wilson|1997
 The Princess Diaries|Meg Cabot|2000
 Midnight's Children|Salman Rushdie|1981
+`),
+  },
+  {
+    id: 'gr-fiction',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Fiction',
+    note: 'Goodreads Choice Awards, readers’ vote for fiction · every winner since 2011 · newest first',
+    kind: 'prize',
+    hue: 200,
+    items: L(`
+My Friends|Fredrik Backman|2025
+The Wedding People|Alison Espach|2024
+Yellowface|R.F. Kuang|2023
+Tomorrow, and Tomorrow, and Tomorrow|Gabrielle Zevin|2022
+Beautiful World, Where Are You|Sally Rooney|2021
+The Midnight Library|Matt Haig|2020
+The Testaments|Margaret Atwood|2019
+Still Me|Jojo Moyes|2018
+Little Fires Everywhere|Celeste Ng|2017
+Truly Madly Guilty|Liane Moriarty|2016
+Go Set a Watchman|Harper Lee|2015
+Landline|Rainbow Rowell|2014
+And the Mountains Echoed|Khaled Hosseini|2013
+The Casual Vacancy|J. K. Rowling|2012
+1Q84|Haruki Murakami|2011
+`),
+  },
+  {
+    id: 'gr-mystery',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Mystery & Thriller',
+    note: 'Goodreads Choice Awards, readers’ vote for mystery & thriller · every winner since 2011 · newest first',
+    kind: 'prize',
+    genre: 'mystery',
+    hue: 213,
+    items: L(`
+Not Quite Dead Yet|Holly Jackson|2025
+The God of the Woods|Liz Moore|2024
+The Housemaid's Secret|Freida McFadden|2023
+The Maid|Nita Prose|2022
+The Last Thing He Told Me|Laura Dave|2021
+The Guest List|Lucy Foley|2020
+The Silent Patient|Alex Michaelides|2019
+The Outsider|Stephen King|2018
+Into the Water|Paula Hawkins|2017
+End of Watch|Stephen King|2016
+The Girl on the Train|Paula Hawkins|2015
+Mr. Mercedes|Stephen King|2014
+Inferno|Dan Brown|2013
+Gone Girl|Gillian Flynn|2012
+Smokin' Seventeen|Janet Evanovich|2011
+`),
+  },
+  {
+    id: 'gr-historical',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Historical Fiction',
+    note: 'Goodreads Choice Awards, readers’ vote for historical fiction · every winner since 2011 · newest first',
+    kind: 'prize',
+    hue: 226,
+    items: L(`
+Atmosphere|Taylor Jenkins Reid|2025
+The Women|Kristin Hannah|2024
+Weyward|Emilia Hart|2023
+Carrie Soto Is Back|Taylor Jenkins Reid|2022
+Malibu Rising|Taylor Jenkins Reid|2021
+The Vanishing Half|Brit Bennett|2020
+Daisy Jones & The Six|Taylor Jenkins Reid|2019
+The Great Alone|Kristin Hannah|2018
+Before We Were Yours|Lisa Wingate|2017
+The Underground Railroad|Colson Whitehead|2016
+The Nightingale|Kristin Hannah|2015
+All the Light We Cannot See|Anthony Doerr|2014
+Life After Life|Kate Atkinson|2013
+The Light Between Oceans|M. L. Stedman|2012
+The Paris Wife|Paula McLain|2011
+`),
+  },
+  {
+    id: 'gr-fantasy',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Fantasy',
+    note: 'Goodreads Choice Awards, readers’ vote for fantasy (and Romantasy since 2023) · every winner since 2011 · newest first',
+    kind: 'prize',
+    genre: 'scifi',
+    hue: 239,
+    items: L(`
+Onyx Storm|Rebecca Yarros|2025
+Bury Our Bones in the Midnight Soil|V. E. Schwab|2025
+House of Flame and Shadow|Sarah J. Maas|2024
+Somewhere Beyond the Sea|T. J. Klune|2024
+Fourth Wing|Rebecca Yarros|2023
+Hell Bent|Leigh Bardugo|2023
+House of Sky and Breath|Sarah J. Maas|2022
+A Court of Silver Flames|Sarah J. Maas|2021
+House of Earth and Blood|Sarah J. Maas|2020
+Ninth House|Leigh Bardugo|2019
+Circe|Madeline Miller|2018
+Fantastic Beasts and Where to Find Them: The Original Screenplay|J.K. Rowling|2017
+Harry Potter and the Cursed Child: Parts One and Two|J.K. Rowling|2016
+Trigger Warning: Short Fictions and Disturbances|Neil Gaiman|2015
+The Book of Life|Deborah Harkness|2014
+The Ocean at the End of the Lane|Neil Gaiman|2013
+The Wind Through the Keyhole|Stephen King|2012
+A Dance with Dragons|George R. R. Martin|2011
+`),
+  },
+  {
+    id: 'gr-scifi',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Science Fiction',
+    note: 'Goodreads Choice Awards, readers’ vote for science fiction · every winner since 2011 · newest first',
+    kind: 'prize',
+    genre: 'scifi',
+    hue: 252,
+    items: L(`
+The Compound|Aisling Rawle|2025
+The Ministry of Time|Kaliane Bradley|2024
+In the Lives of Puppets|T. J. Klune|2023
+Sea of Tranquility|Emily St. John Mandel|2022
+Project Hail Mary|Andy Weir|2021
+To Sleep in a Sea of Stars|Christopher Paolini|2020
+Recursion|Blake Crouch|2019
+Vengeful|V.E. Schwab|2018
+Artemis|Andy Weir|2017
+Morning Star|Pierce Brown|2016
+Golden Son|Pierce Brown|2015
+The Martian|Andy Weir|2014
+MaddAddam|Margaret Atwood|2013
+The Long Earth|Terry Pratchett|2012
+11/22/63|Stephen King|2011
+`),
+  },
+  {
+    id: 'gr-romance',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Romance',
+    note: 'Goodreads Choice Awards, readers’ vote for romance · every winner since 2011 · newest first',
+    kind: 'prize',
+    hue: 265,
+    items: L(`
+Great Big Beautiful Life|Emily Henry|2025
+Funny Story|Emily Henry|2024
+Happy Place|Emily Henry|2023
+Book Lovers|Emily Henry|2022
+People We Meet on Vacation|Emily Henry|2021
+From Blood and Ash|Jennifer L. Armentrout|2020
+Red, White & Royal Blue|Casey McQuiston|2019
+The Kiss Quotient|Helen Hoang|2018
+Without Merit|Colleen Hoover|2017
+It Ends with Us|Colleen Hoover|2016
+Confess|Colleen Hoover|2015
+Written in My Own Heart's Blood|Diana Gabaldon|2014
+Lover at Last|J. R. Ward|2013
+Fifty Shades Freed|E. L. James|2012
+Lover Unleashed|J. R. Ward|2011
+`),
+  },
+  {
+    id: 'gr-horror',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Horror',
+    note: 'Goodreads Choice Awards, readers’ vote for horror · every winner since 2011 · newest first',
+    kind: 'prize',
+    hue: 278,
+    items: L(`
+Witchcraft for Wayward Girls|Grady Hendrix|2025
+You Like It Darker|Stephen King|2024
+Holly|Stephen King|2023
+Hidden Pictures|Jason Rekulak|2022
+The Final Girl Support Group|Grady Hendrix|2021
+Mexican Gothic|Silvia Moreno-Garcia|2020
+The Institute|Stephen King|2019
+Elevation|Stephen King|2018
+Sleeping Beauties|Stephen King|2017
+The Fireman|Joe Hill|2016
+Saint Odd|Dean Koontz|2015
+Prince Lestat|Anne Rice|2014
+Doctor Sleep|Stephen King|2013
+The Twelve|Justin Cronin|2012
+Graveminder|Melissa Marr|2011
+`),
+  },
+  {
+    id: 'gr-debut',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Debut Novel',
+    note: 'Goodreads Choice Awards, readers’ vote for debut novel · every winner since 2011 · newest first',
+    kind: 'prize',
+    hue: 291,
+    items: L(`
+Alchemised|SenLinYu|2025
+How to End a Love Story|Yulin Kuang|2024
+Weyward|Emilia Hart|2023
+Lessons in Chemistry|Bonnie Garmus|2022
+The Spanish Love Deception|Elena Armas|2021
+Such a Fun Age|Kiley Reid|2020
+Red, White & Royal Blue|Casey McQuiston|2019
+Children of Blood and Bone|Tomi Adeyemi|2018
+The Hate U Give|Angie Thomas|2017
+Rebel of the Sands|Alwyn Hamilton|2016
+Red Queen|Victoria Aveyard|2015
+Red Rising|Pierce Brown|2014
+Tangled|Emma Chase|2013
+`),
+  },
+  {
+    id: 'gr-ya',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Young Adult',
+    note: 'Goodreads Choice Awards, readers’ vote for young adult (Young Adult Fiction and Fantasy) · every winner since 2011 · newest first',
+    kind: 'prize',
+    genre: 'ya',
+    hue: 304,
+    items: L(`
+Sunrise on the Reaping|Suzanne Collins|2025
+Fake Skating|Lynn Painter|2025
+Ruthless Vows|Rebecca Ross|2024
+Heartstopper: Volume Five|Alice Oseman|2024
+Divine Rivals|Rebecca Ross|2023
+Check & Mate|Ali Hazelwood|2023
+The Final Gambit|Jennifer Lynn Barnes|2022
+Gallant|V. E. Schwab|2022
+Firekeeper's Daughter|Angeline Boulley|2021
+Rule of Wolves|Leigh Bardugo|2021
+Clap When You Land|Elizabeth Acevedo|2020
+The Queen of Nothing|Holly Black|2020
+Five Feet Apart|Rachael Lippincott|2019
+The Wicked King|Holly Black|2019
+Leah on the Offbeat|Becky Albertalli|2018
+Kingdom of Ash|Sarah J. Maas|2018
+The Hate U Give|Angie Thomas|2017
+A Court of Wings and Ruin|Sarah J. Maas|2017
+Salt to the Sea|Ruta Sepetys|2016
+A Court of Mist and Fury|Sarah J. Maas|2016
+All the Bright Places|Jennifer Niven|2015
+Queen of Shadows|Sarah J. Maas|2015
+We Were Liars|E. Lockhart|2014
+City of Heavenly Fire|Cassandra Clare|2014
+Eleanor & Park|Rainbow Rowell|2013
+Allegiant|Veronica Roth|2013
+The Fault in Our Stars|John Green|2012
+Insurgent|Veronica Roth|2012
+Where She Went|Gayle Forman|2011
+Divergent|Veronica Roth|2011
+`),
+  },
+  {
+    id: 'gr-nonfiction',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Nonfiction',
+    note: 'Goodreads Choice Awards, readers’ vote for nonfiction · every winner since 2011 · newest first',
+    kind: 'prize',
+    nonfiction: true,
+    hue: 317,
+    items: L(`
+Everything Is Tuberculosis: The History and Persistence of Our Deadliest Infection|John Green|2025
+The Anxious Generation: How the Great Rewiring of Childhood Caused an Epidemic of Mental Illness|Jonathan Haidt|2024
+Poverty, by America|Matthew Desmond|2023
+Atlas of the Heart: Mapping Meaningful Connection and the Language of Human Experience|Brené Brown|2022
+The Anthropocene Reviewed: Essays on a Human-Centered Planet|John Green|2021
+Stamped: Racism, Antiracism, and You|Jason Reynolds|2020
+Girl, Stop Apologizing: A Shame-Free Plan for Embracing and Achieving Your Goals|Rachel Hollis|2019
+I'll Be Gone in the Dark|Michelle McNamara|2018
+How to Be a Bawse: A Guide to Conquering Life|Lilly Singh|2017
+Hamilton: The Revolution|Lin-Manuel Miranda|2016
+Modern Romance|Aziz Ansari|2015
+The Opposite of Loneliness: Essays and Stories|Marina Keegan|2014
+The Autistic Brain: Thinking Across the Spectrum|Temple Grandin|2013
+Quiet: The Power of Introverts in a World That Can't Stop Talking|Susan Cain|2012
+The Geeks Shall Inherit the Earth: Popularity, Quirk Theory and Why Outsiders Thrive After High School|Alexandra Robbins|2011
+`),
+  },
+  {
+    id: 'gr-memoir',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: Memoir',
+    note: 'Goodreads Choice Awards, readers’ vote for memoir · every winner since 2011 · newest first',
+    kind: 'prize',
+    nonfiction: true,
+    hue: 330,
+    items: L(`
+The House of My Mother: A Daughter's Quest for Freedom|Shari Franke|2025
+The Third Gilmore Girl: A Memoir|Kelly Bishop|2024
+The Woman in Me|Britney Spears|2023
+I'm Glad My Mom Died|Jennette McCurdy|2022
+Crying in H Mart|Michelle Zauner|2021
+A Promised Land|Barack Obama|2020
+Over the Top: A Raw Journey to Self-Love|Jonathan Van Ness|2019
+Educated|Tara Westover|2018
+What Happened|Hillary Rodham Clinton|2017
+When Breath Becomes Air|Paul Kalanithi|2016
+A Work in Progress|Connor Franta|2015
+This Star Won't Go Out: The Life and Words of Esther Grace Earl|Esther Earl|2014
+I Am Malala: The Story of the Girl Who Stood Up for Education and Was Shot by the Taliban|Malala Yousafzai|2013
+Wild: From Lost to Found on the Pacific Crest Trail|Cheryl Strayed|2012
+Two Kisses for Maddy: A Memoir of Loss and Love|Matthew Logelin|2011
+`),
+  },
+  {
+    id: 'gr-history',
+    from: 'Goodreads Choice',
+    title: 'Choice Awards: History & Biography',
+    note: 'Goodreads Choice Awards, readers’ vote for history & biography · every winner since 2011 · newest first',
+    kind: 'prize',
+    nonfiction: true,
+    hue: 343,
+    items: L(`
+How to Kill a Witch: The Patriarchy's Guide to Silencing Women|Zoe Venditozzi|2025
+The Bookshop: A History of the American Bookstore|Evan Friss|2024
+The Wager: A Tale of Shipwreck, Mutiny and Murder|David Grann|2023
+Bad Gays: A Homosexual History|Huw Lemmey|2022
+Empire of Pain: The Secret History of the Sackler Dynasty|Patrick Radden Keefe|2021
+Caste: The Origins of Our Discontents|Isabel Wilkerson|2020
+The Five: The Untold Lives of the Women Killed by Jack the Ripper|Hallie Rubenhold|2019
+The Good Neighbor: The Life and Work of Fred Rogers|Maxwell King|2018
+The Radium Girls: The Dark Story of America's Shining Women|Kate Moore|2017
+Leonard: My Fifty-Year Friendship with a Remarkable Man|William Shatner|2016
+Dead Wake: The Last Crossing of the Lusitania|Erik Larson|2015
+The Romanov Sisters: The Lost Lives of the Daughters of Nicholas and Alexandra|Helen Rappaport|2014
+Jim Henson: The Biography|Brian Jay Jones|2013
+Elizabeth the Queen: The Life of a Modern Monarch|Sally Bedell Smith|2012
+Steve Jobs|Walter Isaacson|2011
+`),
+  },
+  {
+    id: 'gr-popular',
+    from: 'Goodreads',
+    title: 'Most popular, year by year',
+    note: 'The 15 books published each year that Goodreads readers shelved most, 2010–2026 · newest first',
+    kind: 'prize',
+    hue: 170,
+    items: L(`
+Yesteryear|Caro Claire Burke|2026
+The Calamity Club|Kathryn Stockett|2026
+Dear Debbie|Freida McFadden|2026
+My Husband's Wife|Alice Feeney|2026
+A Court of Splintered Harmony|Sarah J. Maas|2026
+Threshing Day|Rebecca Yarros|2026
+Strangers: A Memoir of Marriage|Belle Burden|2026
+Whistler|Ann Patchett|2026
+The Night We Met|Abby Jimenez|2026
+The Witch|Freida McFadden|2026
+The Divorce|Freida McFadden|2026
+Our Perfect Storm|Carley Fortune|2026
+This Book Made Me Think of You|Libby Page|2026
+This Story Might Save Your Life|Tiffany Crum|2026
+It's Not Her|Mary Kubica|2026
+Onyx Storm|Rebecca Yarros|2025
+Sunrise on the Reaping|Suzanne Collins|2025
+Atmosphere|Taylor Jenkins Reid|2025
+The Correspondent|Virginia Evans|2025
+Great Big Beautiful Life|Emily Henry|2025
+My Friends|Fredrik Backman|2025
+Wild Dark Shore|Charlotte McConaghy|2025
+Broken Country|Clare Leslie Hall|2025
+Alchemised|SenLinYu|2025
+The Tenant|Freida McFadden|2025
+Say You'll Remember Me|Abby Jimenez|2025
+The Crash|Freida McFadden|2025
+One Golden Summer|Carley Fortune|2025
+Mad Mabel|Sally Hepworth|2025
+Heart the Lover|Lily King|2025
+The Women|Kristin Hannah|2024
+The Wedding People|Alison Espach|2024
+Funny Story|Emily Henry|2024
+The God of the Woods|Liz Moore|2024
+Just for the Summer|Abby Jimenez|2024
+The Housemaid is Watching|Freida McFadden|2024
+Quicksilver|Callie Hart|2024
+The Boyfriend|Freida McFadden|2024
+The Teacher|Freida McFadden|2024
+House of Flame and Shadow|Sarah J. Maas|2024
+First Lie Wins|Ashley Elston|2024
+Lights Out|Navessa Allen|2024
+Bride|Ali Hazelwood|2024
+James|Percival Everett|2024
+When the Moon Hatched|Sarah A. Parker|2024
+Fourth Wing|Rebecca Yarros|2023
+Iron Flame|Rebecca Yarros|2023
+The Housemaid's Secret|Freida McFadden|2023
+Happy Place|Emily Henry|2023
+Powerless|Lauren Roberts|2023
+Yellowface|R.F. Kuang|2023
+None of This Is True|Lisa Jewell|2023
+Divine Rivals|Rebecca Ross|2023
+Yours Truly|Abby Jimenez|2023
+Theo of Golden|Allen Levi|2023
+The Seven Year Slip|Ashley Poston|2023
+The Only One Left|Riley Sager|2023
+Love, Theoretically|Ali Hazelwood|2023
+The Frozen River|Ariel Lawhon|2023
+Butcher & Blackbird|Brynne Weaver|2023
+The Housemaid|Freida McFadden|2022
+It Starts with Us|Colleen Hoover|2022
+Lessons in Chemistry|Bonnie Garmus|2022
+Reminders of Him|Colleen Hoover|2022
+Book Lovers|Emily Henry|2022
+Tomorrow, and Tomorrow, and Tomorrow|Gabrielle Zevin|2022
+I'm Glad My Mom Died|Jennette McCurdy|2022
+Remarkably Bright Creatures|Shelby Van Pelt|2022
+Never Lie|Freida McFadden|2022
+Things We Never Got Over|Lucy Score|2022
+Icebreaker|Hannah Grace|2022
+Every Summer After|Carley Fortune|2022
+The Inmate|Freida McFadden|2022
+Demon Copperhead|Barbara Kingsolver|2022
+House of Sky and Breath|Sarah J. Maas|2022
+The Love Hypothesis|Ali Hazelwood|2021
+A Court of Silver Flames|Sarah J. Maas|2021
+People We Meet on Vacation|Emily Henry|2021
+Project Hail Mary|Andy Weir|2021
+Twisted Love|Ana Huang|2021
+Malibu Rising|Taylor Jenkins Reid|2021
+The Last Thing He Told Me|Laura Dave|2021
+The Four Winds|Kristin Hannah|2021
+Once Upon a Broken Heart|Stephanie Garber|2021
+Haunting Adeline|H.D. Carlton|2021
+Twisted Games|Ana Huang|2021
+Better than the Movies|Lynn Painter|2021
+Rock Paper Scissors|Alice Feeney|2021
+The Spanish Love Deception|Elena Armas|2021
+Local Woman Missing|Mary Kubica|2021
+The Midnight Library|Matt Haig|2020
+The Invisible Life of Addie LaRue|V.E. Schwab|2020
+Beach Read|Emily Henry|2020
+The Guest List|Lucy Foley|2020
+House of Earth and Blood|Sarah J. Maas|2020
+The House in the Cerulean Sea|T.J. Klune|2020
+The Ballad of Songbirds and Snakes|Suzanne Collins|2020
+The Inheritance Games|Jennifer Lynn Barnes|2020
+The Perfect Marriage|Jeneva Rose|2020
+From Blood and Ash|Jennifer L. Armentrout|2020
+The Vanishing Half|Brit Bennett|2020
+The Thursday Murder Club|Richard Osman|2020
+Dungeon Crawler Carl|Matt Dinniman|2020
+Piranesi|Susanna Clarke|2020
+Good Girl, Bad Blood|Holly Jackson|2020
+The Silent Patient|Alex Michaelides|2019
+A Good Girl's Guide to Murder|Holly Jackson|2019
+Daisy Jones & The Six|Taylor Jenkins Reid|2019
+Red, White & Royal Blue|Casey McQuiston|2019
+The Unhoneymooners|Christina Lauren|2019
+The Wicked King|Holly Black|2019
+Regretting You|Colleen Hoover|2019
+Anxious People|Fredrik Backman|2019
+The Queen of Nothing|Holly Black|2019
+The Last Letter|Rebecca Yarros|2019
+Ninth House|Leigh Bardugo|2019
+On Earth We're Briefly Gorgeous|Ocean Vuong|2019
+The Awakening|Caroline Peckham|2019
+Such a Fun Age|Kiley Reid|2019
+The Family Upstairs|Lisa Jewell|2019
+Verity|Colleen Hoover|2018
+Where the Crawdads Sing|Delia Owens|2018
+The Cruel Prince|Holly Black|2018
+A Court of Frost and Starlight|Sarah J. Maas|2018
+Educated|Tara Westover|2018
+Normal People|Sally Rooney|2018
+Atomic Habits: An Easy & Proven Way to Build Good Habits & Break Bad Ones|James Clear|2018
+Circe|Madeline Miller|2018
+The Great Alone|Kristin Hannah|2018
+Becoming|Michelle Obama|2018
+The Tattooist of Auschwitz|Heather Morris|2018
+Kingdom of Ash|Sarah J. Maas|2018
+The Woman in the Window|A.J. Finn|2018
+Love and Other Words|Christina Lauren|2018
+The Poppy War|R.F. Kuang|2018
+The Seven Husbands of Evelyn Hugo|Taylor Jenkins Reid|2017
+A Court of Wings and Ruin|Sarah J. Maas|2017
+Little Fires Everywhere|Celeste Ng|2017
+Eleanor Oliphant Is Completely Fine|Gail Honeyman|2017
+Tower of Dawn|Sarah J. Maas|2017
+The Hate U Give|Angie Thomas|2017
+One of Us Is Lying|Karen M. McManus|2017
+Then She Was Gone|Lisa Jewell|2017
+They Both Die at the End|Adam Silvera|2017
+Pachinko|Min Jin Lee|2017
+Before We Were Yours|Lisa Wingate|2017
+The Alice Network|Kate Quinn|2017
+If We Were Villains|M.L. Rio|2017
+Turtles All the Way Down|John Green|2017
+Conversations with Friends|Sally Rooney|2017
+It Ends with Us|Colleen Hoover|2016
+A Court of Mist and Fury|Sarah J. Maas|2016
+The Subtle Art of Not Giving a F*ck: A Counterintuitive Approach to Living a Good Life|Mark Manson|2016
+Empire of Storms|Sarah J. Maas|2016
+Caraval|Stephanie Garber|2016
+Harry Potter and the Cursed Child: Parts One and Two|John Tiffany|2016
+Dark Matter|Blake Crouch|2016
+The Hating Game|Sally Thorne|2016
+When Breath Becomes Air|Paul Kalanithi|2016
+A Gentleman in Moscow|Amor Towles|2016
+Behind Closed Doors|B.A. Paris|2016
+Born a Crime: Stories from a South African Childhood|Trevor Noah|2016
+The Woman in Cabin 10|Ruth Ware|2016
+Crooked Kingdom|Leigh Bardugo|2016
+One True Loves|Taylor Jenkins Reid|2016
+A Court of Thorns and Roses|Sarah J. Maas|2015
+The Girl on the Train|Paula Hawkins|2015
+The Nightingale|Kristin Hannah|2015
+A Little Life|Hanya Yanagihara|2015
+Six of Crows|Leigh Bardugo|2015
+Queen of Shadows|Sarah J. Maas|2015
+The Deal|Elle Kennedy|2015
+Red Queen|Victoria Aveyard|2015
+November 9|Colleen Hoover|2015
+Pretty Girls|Karin Slaughter|2015
+Before the Coffee Gets Cold|Toshikazu Kawaguchi|2015
+The Mistake|Elle Kennedy|2015
+All the Bright Places|Jennifer Niven|2015
+A Darker Shade of Magic|V.E. Schwab|2015
+Everything, Everything|Nicola Yoon|2015
+All the Light We Cannot See|Anthony Doerr|2014
+Ugly Love|Colleen Hoover|2014
+Heir of Fire|Sarah J. Maas|2014
+We Were Liars|E. Lockhart|2014
+Red Rising|Pierce Brown|2014
+The Assassin's Blade|Sarah J. Maas|2014
+Big Little Lies|Liane Moriarty|2014
+To All the Boys I've Loved Before|Jenny Han|2014
+Milk and honey|Rupi Kaur|2014
+Archer's Voice|Mia Sheridan|2014
+Station Eleven|Emily St. John Mandel|2014
+Maybe Someday|Colleen Hoover|2014
+Everything I Never Told You|Celeste Ng|2014
+The Body Keeps the Score: Brain, Mind, and Body in the Healing of Trauma|Bessel van der Kolk|2014
+The One|Kiera Cass|2014
+Crown of Midnight|Sarah J. Maas|2013
+The Goldfinch|Donna Tartt|2013
+Allegiant|Veronica Roth|2013
+Fangirl|Rainbow Rowell|2013
+Unravel Me|Tahereh Mafi|2013
+The Elite|Kiera Cass|2013
+If He Had Been With Me|Laura Nowlin|2013
+The Ocean at the End of the Lane|Neil Gaiman|2013
+The Husband's Secret|Liane Moriarty|2013
+Siege and Storm|Leigh Bardugo|2013
+The Cuckoo's Calling|Robert Galbraith|2013
+Inferno|Dan Brown|2013
+Vicious|V.E. Schwab|2013
+Crazy Rich Asians|Kevin Kwan|2013
+The Rosie Project|Graeme Simsion|2013
+The Fault in Our Stars|John Green|2012
+Gone Girl|Gillian Flynn|2012
+Throne of Glass|Sarah J. Maas|2012
+Me Before You|Jojo Moyes|2012
+The Selection|Kiera Cass|2012
+Insurgent|Veronica Roth|2012
+Shadow and Bone|Leigh Bardugo|2012
+Eleanor & Park|Rainbow Rowell|2012
+A Man Called Ove|Fredrik Backman|2012
+Night|Elie Wiesel|2012
+Cinder|Marissa Meyer|2012
+Wonder|R.J. Palacio|2012
+The Power of Habit: Why We Do What We Do in Life and Business|Charles Duhigg|2012
+I Am Malala: The Story of the Girl Who Stood Up for Education and Was Shot by the Taliban|Malala Yousafzai|2012
+Wild: From Lost to Found on the Pacific Crest Trail|Cheryl Strayed|2012
+Divergent|Veronica Roth|2011
+The Song of Achilles|Madeline Miller|2011
+Fifty Shades of Grey|E.L. James|2011
+Sapiens: A Brief History of Humankind|Yuval Noah Harari|2011
+Steve Jobs|Walter Isaacson|2011
+The Night Circus|Erin Morgenstern|2011
+Shatter Me|Tahereh Mafi|2011
+Miss Peregrine's Home for Peculiar Children|Ransom Riggs|2011
+The Martian|Andy Weir|2011
+Thinking, Fast and Slow|Daniel Kahneman|2011
+Ready Player One|Ernest Cline|2011
+Bossypants|Tina Fey|2011
+11/22/63|Stephen King|2011
+Fifty Shades Darker|E.L. James|2011
+Beautiful Disaster|Jamie McGuire|2011
+Mockingjay|Suzanne Collins|2010
+Unbroken: A World War II Story of Survival, Resilience and Redemption|Laura Hillenbrand|2010
+Clockwork Angel|Cassandra Clare|2010
+The Immortal Life of Henrietta Lacks|Rebecca Skloot|2010
+The Way of Kings|Brandon Sanderson|2010
+The Lost Hero|Rick Riordan|2010
+Room|Emma Donoghue|2010
+Matched|Ally Condie|2010
+It's Not Summer Without You|Jenny Han|2010
+The Scorch Trials|James Dashner|2010
+Winter Garden|Kristin Hannah|2010
+Just Kids|Patti Smith|2010
+Anna and the French Kiss|Stephanie Perkins|2010
+What Alice Forgot|Liane Moriarty|2010
+The Life-Changing Magic of Tidying Up: The Japanese Art of Decluttering and Organizing|Marie Kondō|2010
 `),
   },
   {
