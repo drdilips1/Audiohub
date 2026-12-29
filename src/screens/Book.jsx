@@ -727,7 +727,7 @@ export function Book({ book: initial }) {
           </section>
         )}
       {/* Free to stream without any addons installed (with addons it's inside Sources). */}
-      {!STORE && !srcHere && settled && sourceAddons().length === 0 && !book.comic && book.kind !== "text" && book.source !== "pod" && book.source !== "sum" && srcTitle && (
+      {!STORE && !loading && sourceAddons().length === 0 && !book.comic && book.kind !== "text" && book.source !== "pod" && book.source !== "sum" && srcTitle && (
         <section class="pad">
           <FreeStreams title={srcTitle} author={srcAuthor} />
         </section>

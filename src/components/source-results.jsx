@@ -581,7 +581,6 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
   if (!count)
     return freeOwn && !pending ? (
       <section class="source-results">
-        {onCounts && <Counts n="nothing found" on={onCounts} />}
         <FreeStreams title={title} author={author} />
       </section>
     ) : null;
