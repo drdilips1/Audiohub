@@ -6,7 +6,9 @@ import { toast } from './common.jsx';
 
 const Native = registerPlugin('InkwellPlayer');
 const ICONS = [["classic", "Classic"], ["light", "Light"], ["sunset", "Sunset"]];
-export const canPickIcon = () => Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('InkwellPlayer');
+// Off for now (30 Dec): switching icons needs the launcher on aliases, and moving it there made launchers
+// drop the home-screen icon on update. The icons and picker are kept for later.
+export const canPickIcon = () => false;
 
 export function AppIconPicker() {
   const [on, setOn] = useState(null);

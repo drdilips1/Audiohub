@@ -22,9 +22,11 @@ while True:
     add = {f for f, ds in deps.items() if f not in J and ds & J}
     if not add: break
     J |= add
+FROM_HERE = {'src/components/whats-new.jsx', 'src/components/app-icon.jsx'}
 out = 0
 for f in sorted(J):
-    s = git('show', f'{REF}:{f}')
+    # Shared with Classic (same text, same switches): taken from this branch, not from work.
+    s = open(f).read() if f in FROM_HERE else git('show', f'{REF}:{f}')
     def fix(m):
         t = resolve(f, m.group(3))
         if t is not None and t in J: return m.group(0)

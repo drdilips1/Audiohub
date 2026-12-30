@@ -8,21 +8,58 @@ import { useBackClose } from '../lib/nav.js';
 import { STORE } from '../lib/edition.js';
 
 // Change the id for the next update's notes: everyone sees them once.
-const EDITION = 'dec-2026-d';
+const EDITION = 'jan-2027-a';
 const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
   {
-    icon: 'grid',
-    title: 'A player on your home screen',
-    bold: 'Long-press your home screen → Widgets → AudioYam.',
-    text: 'The book’s cover with play / pause, skip back and forward, chapters, speed and the sleep timer — in three sizes. Play starts the book in the background without opening the app, and the widget shows paused once you swipe the app away.',
+    icon: 'star',
+    title: 'The famous book lists',
+    bold: 'Discover → Lists.',
+    text: 'TIME’s 100 best novels, nonfiction, mysteries, fantasy, young adult and children’s books, the year’s must-reads, Booker, Pulitzer, Hugo and Nebula winners, and Goodreads Choice. Open a list to see what you’ve read, then sort it by stars or shortest listen, or show only books with an audiobook. The lists update by themselves each week.',
   },
   {
-    icon: 'car',
-    title: 'Android Auto, with the app closed',
-    bold: 'In the car.',
-    text: 'The skip buttons now jump by your skip lengths (15 seconds back and forward, or whatever you set) instead of doing nothing. A podcast episode you finish in the car leaves Continue and counts as finished, so Play starts the next one rather than the same episode again.',
+    icon: 'sparkle',
+    title: 'Better picks on Home',
+    bold: 'New rows: Award winners, Classics to read next, Everyone’s reading.',
+    text: 'Books from the lists you haven’t read yet, authors you like first. Suggestions now skip anything rated under 3.5 stars, and Recommended for you changes every day. Tap the length or a genre on a book page to find more like it.',
+  },
+  {
+    icon: 'bolt',
+    title: 'Faster and steadier',
+    bold: 'Play starts in seconds again.',
+    text: 'The book you open is looked up first, never behind a page of covers. Copies show up as each service answers, a server that’s switched off no longer holds the book page, and coming back from another app no longer leaves a blank screen. Settings → Network → Secure DNS helps where sites are blocked.',
+  },
+  {
+    icon: 'library',
+    title: 'Your library, your way',
+    bold: 'Library → Folders.',
+    text: 'Make your own folders, plus smart folders that fill themselves. Tap a book to play it straight away, or press and hold for Details. In progress shows each book once, and there’s a new home-screen widget with your shelf.',
+  },
+  {
+    icon: 'book',
+    title: 'Reading, improved',
+    bold: 'In the reader.',
+    text: 'Define a word for free (no AI key needed), tap a footnote to read it in place, and let pages turn by themselves for hands-free reading. Your place syncs with KOReader, and your progress syncs to Hardcover as you read.',
+  },
+  {
+    icon: 'share',
+    title: 'Share a book',
+    bold: 'The share button on a book page, or press and hold a cover.',
+    text: 'Sends the title, author, narrator, length and stars, ready to paste into any chat.',
+  },
+  {
+    icon: 'headphones',
+    title: 'Free to stream',
+    full: true,
+    bold: 'On a book page, under Audio.',
+    text: 'When a free recording of the book exists, such as a LibriVox reading of a classic, it shows up there and plays in the app.',
+  },
+  {
+    icon: 'palette',
+    title: 'Try the new look',
+    bold: 'Settings → Appearance → Look → Journal (beta).',
+    text: 'Big covers, serif headings and a Ready card on book pages that plays your best copy in one tap. Switch back to Classic any time; the app restarts in the look you pick.',
   },
 ];
 // The store edition: no torrent card, and no book sites named.
