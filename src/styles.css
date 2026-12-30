@@ -14571,3 +14571,17 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 
 /* Book page: the length and genres take you there (owner, 28 Dec), quiet dotted underline. */
 .bk-link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
+
+/* Lighter glass (owner, 28 Dec: the blur froze long pages). With glass blur on: nothing inside the
+   scrolling page is blurred (badges, pills, cards repaint the blur on every scroll step) — only the
+   fixed bars and sheets, with a small radius. */
+html[data-fx-blur] .screen *,
+html[data-fx-blur] .screen *::before,
+html[data-fx-blur] .screen *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
