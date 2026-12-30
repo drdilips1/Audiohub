@@ -28,7 +28,7 @@ function Shelf({ title, count, items, onAll }) {
       </header>
       <div class="row-scroll">
         {items.slice(0, 15).map((b) => (
-          <BookCard key={b.uid} book={b} />
+          <BookCard key={b.uid} book={b} direct />
         ))}
       </div>
     </section>
