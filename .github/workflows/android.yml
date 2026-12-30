@@ -14,6 +14,10 @@ on:
         type: choice
         default: full
         options: [full, store]
+      alongside:
+        description: 'Full app that installs next to AudioYam as "AudioYam Preview" (its own download, never a release)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,6 +35,7 @@ jobs:
       VERSION_CODE: ${{ github.run_number }}
       VERSION_NAME: 1.0.${{ github.run_number }}
       EDITION: ${{ inputs.edition || 'full' }}
+      ALONGSIDE: ${{ inputs.alongside && 'yes' || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -117,6 +122,12 @@ jobs:
             # permission (Play allows it for alarms and calls only — Ask then shows as a notification).
             sed -i '/REQUEST_INSTALL_PACKAGES/d; /USE_FULL_SCREEN_INTENT/d' app/src/main/AndroidManifest.xml
           fi
+          if [ -n "$ALONGSIDE" ] && [ "$EDITION" != store ]; then
+            # Preview: its own app (app.audiohub.player.preview) next to AudioYam, same key, all features.
+            export APP_ID_SUFFIX=.preview
+            sed -i 's|>AudioYam<|>AudioYam Preview<|' app/src/main/res/values/strings.xml
+            sed -i 's|targetPackage="app.audiohub.player"|targetPackage="app.audiohub.player.preview"|' app/src/main/res/xml/shortcuts.xml
+          fi
           ./gradlew assembleRelease --no-daemon --stacktrace
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk "../out/AudioYam-v${VERSION_NAME}.apk"
@@ -134,7 +145,7 @@ jobs:
       # Test builds: one download link to try before releasing. Not "v…", so the in-app
       # update and the Pages mirror ignore it; it's replaced by each test build.
       - name: Test build download
-        if: github.ref == 'refs/heads/test' && env.EDITION != 'store'
+        if: github.ref == 'refs/heads/test' && env.EDITION != 'store' && env.ALONGSIDE == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -143,6 +154,18 @@ jobs:
             --target "$GITHUB_SHA" --prerelease --title "Test build (not an update)" \
             --notes "For testing only. Install the latest release instead: https://github.com/$GITHUB_REPOSITORY/releases/latest"
           gh release upload test-build -R "$GITHUB_REPOSITORY" out/AudioYam-test.apk --clobber
+
+      # Preview (installs next to AudioYam): its own download link, never a release or in-app update.
+      - name: Preview download
+        if: env.ALONGSIDE != '' && env.EDITION != 'store'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "out/AudioYam-v${VERSION_NAME}.apk" out/AudioYam-preview.apk
+          gh release view preview-build -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create preview-build -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "Preview (installs next to AudioYam)" \
+            --notes "For testing only, as a separate app named AudioYam Preview. Your AudioYam stays as it is."
+          gh release upload preview-build -R "$GITHUB_REPOSITORY" out/AudioYam-preview.apk --clobber
 
       # Store edition: its own download link, never a release or in-app update.
       - name: Store edition download
