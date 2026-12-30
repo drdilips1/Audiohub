@@ -13,6 +13,12 @@ const seen = persisted('whatsNewSeen', '');
 
 const ALL_STEPS = [
   {
+    icon: 'palette',
+    title: 'Try the new look',
+    bold: 'Settings → Appearance → Look → Journal (beta).',
+    text: 'Big covers, serif headings and a Ready card on book pages that plays your best copy in one tap. Switch back to Classic any time; the app restarts in the look you pick.',
+  },
+  {
     icon: 'star',
     title: 'The famous book lists',
     bold: 'Discover → Lists.',
@@ -23,12 +29,6 @@ const ALL_STEPS = [
     title: 'Better picks on Home',
     bold: 'New rows: Award winners, Classics to read next, Everyone’s reading.',
     text: 'Books from the lists you haven’t read yet, authors you like first. Suggestions now skip anything rated under 3.5 stars, and Recommended for you changes every day. Tap the length or a genre on a book page to find more like it.',
-  },
-  {
-    icon: 'bolt',
-    title: 'Faster and steadier',
-    bold: 'Play starts in seconds again.',
-    text: 'The book you open is looked up first, never behind a page of covers. Copies show up as each service answers, a server that’s switched off no longer holds the book page, and coming back from another app no longer leaves a blank screen. Settings → Network → Secure DNS helps where sites are blocked.',
   },
   {
     icon: 'library',
@@ -54,12 +54,6 @@ const ALL_STEPS = [
     full: true,
     bold: 'On a book page, under Audio.',
     text: 'When a free recording of the book exists, such as a LibriVox reading of a classic, it shows up there and plays in the app.',
-  },
-  {
-    icon: 'palette',
-    title: 'Try the new look',
-    bold: 'Settings → Appearance → Look → Journal (beta).',
-    text: 'Big covers, serif headings and a Ready card on book pages that plays your best copy in one tap. Switch back to Classic any time; the app restarts in the look you pick.',
   },
 ];
 // The store edition: no torrent card, and no book sites named.
