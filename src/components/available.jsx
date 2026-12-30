@@ -203,7 +203,7 @@ export function Available({ book, editions }) {
   const copiesOn = useStore(copiesShown) === book.uid;
   const ordered = lastUid ? [...chips.filter((c) => c.act?.book?.uid === lastUid), ...chips.filter((c) => c.act?.book?.uid !== lastUid)] : chips;
   const shown = copiesOn ? ordered.filter((c) => c.act.kind !== 'listen') : ordered;
-  const searching = book.kind === 'discover' && (!editions || quick?.pending);
+  const searching = book.kind === 'discover' && (!editions || editions.pending || quick?.pending); // copies found so far show beside it
   // Audiobook + ebook together: a way to listen and an ebook to read were both found — one tap
   // plays the audiobook and links the ebook to it, so Read along and Follow the audio just work.
   // The ebook is checked first (downloaded, then its title / author / details compared): the row
