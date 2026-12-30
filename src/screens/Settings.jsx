@@ -1,4 +1,5 @@
 import { Native as Files, available as files, saveTextFile } from '../sources/local.js';
+import { lookNow, setLook } from '../lib/look.js';
 import { webSearches } from '../lib/comics.js';
 import { openReaderScreen, openInApp } from '../sources/summaries.js';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
@@ -2187,6 +2188,23 @@ export function Settings() {
       </Section>
       <Section icon="palette" title="Appearance" keys="covers theme colours dark light motion finish premium plain widget quote lighter lite slow lag smooth battery blur shadow animation motion effects app icon launcher">
         {canPickIcon() && <AppIconPicker />}
+        {/* Look (owner, 30 Dec): the Journal look as a choice; Classic stays the default. */}
+        <div class="set-row column">
+          <div>
+            <b>Look</b>
+            <small>Classic, or the new Journal look (beta) — big covers, serif headings, a Ready card on book pages. The app restarts in it.</small>
+          </div>
+          <div class="chips">
+            {[
+              ['classic', 'Classic'],
+              ['journal', 'Journal (beta)'],
+            ].map(([k, label]) => (
+              <button class={'pill small' + (lookNow() === k ? ' active' : '')} onClick={() => setLook(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div class="set-row column">
           <div>
             <b>Mode</b>
