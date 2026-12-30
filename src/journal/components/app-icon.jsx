@@ -1,7 +1,7 @@
 // Settings → Appearance → App icon (Android; Ink & Echo parity, 28 Dec): the launcher icon in another
 // colour. Each is an activity-alias in AndroidManifest.xml; InkwellPlayer.setAppIcon turns one on.
 import { useEffect, useState } from 'preact/hooks';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
 import { toast } from './common.jsx';
 
 const Native = registerPlugin('InkwellPlayer');
