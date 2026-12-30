@@ -1,6 +1,9 @@
 // Discover → Lists: the famous lists as cards, prize winners, and "best rated by genre & years".
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { nav } from '../lib/nav.js';
+import { useMeta } from '../lib/meta.js';
+import { withMeta } from './common.jsx';
+import { cardCover } from '../lib/format.js';
 import { persisted, useStore, progress, library } from '../lib/store.js';
 import { alreadyRead, myRatings } from '../lib/taste.js';
 import { nytLists, nytList } from '../lib/nyt.js';
@@ -27,6 +30,12 @@ function useStatus() {
   return useMemo(() => statusMap({ progress: prog, library: lib, alreadyRead: read, myRatings: rated }), [prog, lib, read, rated]);
 }
 
+// Covers on the cards (owner, 30 Dec: most showed blocks): from the list, else the usual looked-up details.
+function FanCover({ book, k }) {
+  const b = withMeta(book, useMeta(book.cover ? null : book));
+  const [bad, setBad] = useState(false);
+  return b.cover && !bad ? <img src={cardCover(b.cover)} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} /> : <i style={{ '--k': k }} />;
+}
 function ListCard({ list, status }) {
   const books = useMemo(() => booksOf(list), [list]);
   const read = books.filter((b) => status.get(titleKey(b)) === 'read').length;
@@ -36,7 +45,7 @@ function ListCard({ list, status }) {
       <span class="tl-card-from">{list.from}</span>
       <span class="tl-card-title">{list.title}</span>
       <span class="tl-fan">
-        {fan.map((b, i) => (b.cover ? <img key={i} src={b.cover} alt="" loading="lazy" /> : <i key={i} style={{ '--k': i }} />))}
+        {fan.map((b, i) => <FanCover key={b.uid || i} book={b} k={i} />)}
       </span>
       <span class="tl-card-count">
         {books.length} books{read ? ` · read ${read}` : ''}
@@ -72,7 +81,7 @@ function NytCard({ list }) {
       <span class="tl-card-from">NYT Best Sellers</span>
       <span class="tl-card-title">{list.title}</span>
       <span class="tl-fan">
-        {list.books.slice(0, 4).map((b, i) => (b.cover ? <img key={i} src={b.cover} alt="" loading="lazy" /> : <i key={i} style={{ '--k': i }} />))}
+        {list.books.slice(0, 4).map((b, i) => <FanCover key={i} book={b} k={i} />)}
       </span>
       <span class="tl-card-count">{list.monthly ? 'This month' : weekOf(list.date) ? `Week of ${weekOf(list.date)}` : 'This week'}</span>
     </button>
