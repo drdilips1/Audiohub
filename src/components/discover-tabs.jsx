@@ -16,6 +16,7 @@ import { localCfg } from '../sources/local.js';
 import * as itunes from '../sources/itunes.js';
 import { recommendedForYou, topicPool, tasteTopics, notOwned } from '../screens/Home.jsx';
 import { GENRES } from '../screens/genres.js';
+import { TopLists } from './toplists-ui.jsx';
 
 export const discTab = persisted('discoverTab', 'you');
 const TABS = [
@@ -254,7 +255,7 @@ const KINDS = [
   ['fic', 'Fiction'],
   ['non', 'Non-fiction'],
 ];
-const moodPick = persisted('discMood', { mood: 'mind', hours: '', kind: '' });
+export const moodPick = persisted('discMood', { mood: 'mind', hours: '', kind: '' });
 function Moods() {
   const pick = useStore(moodPick);
   const set = (p) => moodPick.set((x) => ({ ...x, ...p }));
@@ -366,6 +367,7 @@ function Genres() {
 function Lists() {
   return (
     <section class="d-rows">
+      <TopLists />
       <Row title="Trending this week" subtitle="Best sellers in your topics" icon="flame" cacheKey="discTrend" load={trending} deps={[]} onMore={() => nav.push('shelf', { title: 'Trending this week', subtitle: 'Best sellers in your topics', load: trending })} />
       <Row title="Top audiobooks" subtitle="Apple Books charts" icon="chart" cacheKey="itTop" load={() => itunes.top()} deps={[]} onMore={() => nav.push('shelf', { title: 'Top audiobooks', subtitle: 'Apple Books charts', load: () => itunes.top() })} />
       <Row title="New audiobooks" subtitle="Released this year" icon="sparkle" cacheKey="itNew" load={() => itunes.newest()} deps={[]} onMore={() => nav.push('shelf', { title: 'New audiobooks', subtitle: 'Released this year', load: () => itunes.newest() })} />

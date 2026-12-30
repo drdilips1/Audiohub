@@ -4,6 +4,7 @@
 import { tileRatingNow } from './ratings.js';
 import { fmtDuration } from './format.js';
 import { metaNow } from './meta.js';
+import { formatsNow } from './toplists.js';
 
 const PUBLIC = /(^|\.)(goodreads\.com|audible\.[a-z.]+|openlibrary\.org|hardcover\.app|gutenberg\.org|standardebooks\.org|librivox\.org|archive\.org|books\.apple\.com|google\.com)$/i;
 const isPublic = (u) => {
@@ -27,7 +28,7 @@ const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.rou
 export function shareText(raw, rt = tileRatingNow(raw)) {
   // What the page already looked up (narrator, length, year, the story) fills the gaps.
   const m = metaNow(raw) || {};
-  const book = { ...raw, narrator: raw.narrator || m.narrator, duration: Number(raw.duration) || Number(m.runtime), year: raw.year || m.year, description: raw.description || m.description };
+  const book = { ...raw, narrator: raw.narrator || m.narrator, duration: Number(raw.duration) || Number(m.runtime) || (formatsNow(raw)?.min || 0) * 60, year: raw.year || m.year, description: raw.description || m.description };
   const title = plain(book.title);
   const author = plain(book.author).split(',').slice(0, 2).join(',').trim();
   const reader = plain(book.narrator).split(',')[0].trim();

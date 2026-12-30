@@ -23,6 +23,9 @@
 //    from many phones reaches the service once. Never anything with your accounts
 //    (TorBox, Real-Debrid) or anything that changes something.
 //  • One address may send at most 240 requests a minute.
+// Version 10 (29 Dec): The New York Times best sellers (?nyt=lists/overview.json). The NYT key lives
+// here only — a secret named NYT_KEY (Cloudflare: Worker → Settings → Variables and Secrets; Supabase:
+// Edge Functions → Secrets) — never in the app. Answers are kept 6 hours, so NYT is asked rarely.
 
 // Only these services can be reached through the relay.
 const ALLOWED = [
@@ -50,7 +53,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
   'Access-Control-Expose-Headers': 'X-Relay-Version, Content-Type, Content-Disposition, *',
   'Access-Control-Max-Age': '86400',
-  'X-Relay-Version': '9',
+  'X-Relay-Version': '10',
 };
 
 // Headers meant for Supabase or the browser, never forwarded. The service's own
@@ -106,13 +109,38 @@ function tooMany(req) {
   return ++s.n > 240;
 }
 
-async function handle(req, ctx) {
+// ---- The New York Times best sellers: the key is added here ----
+const NYT_PATH = /^lists\/(overview|names|current\/[a-z0-9-]+)\.json$/;
+async function nyt(path, env, ctx) {
+  if (!NYT_PATH.test(path)) return new Response('Not a best-seller list', { status: 400, headers: CORS });
+  const keyText = env?.NYT_KEY || (typeof Deno !== 'undefined' ? Deno.env.get('NYT_KEY') : '') || '';
+  if (!keyText) return new Response('No NYT key on this relay', { status: 501, headers: CORS });
+  const cache = shared();
+  const kept = new Request(`https://relay-kept.local/nyt/${path}`);
+  const hit = cache ? await cache.match(kept).catch(() => null) : null;
+  if (hit) return new Response(hit.body, { status: hit.status, headers: { ...CORS, 'Content-Type': 'application/json', 'X-Relay-Cache': 'hit' } });
+  try {
+    const res = await fetch(`https://api.nytimes.com/svc/books/v3/${path}?api-key=${encodeURIComponent(keyText)}`);
+    const text = await res.text();
+    if (cache && res.ok) {
+      const put = cache.put(kept, new Response(text, { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=21600' } })).catch(() => {});
+      if (ctx?.waitUntil) ctx.waitUntil(put);
+    }
+    return new Response(text, { status: res.status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  } catch (e) {
+    return new Response(`Relay could not reach NYT: ${e instanceof Error ? e.message : e}`, { status: 502, headers: CORS });
+  }
+}
+
+async function handle(req, ctx, env) {
   if (req.method === 'OPTIONS') {
     // Echo whatever headers the browser asks to send.
     const asked = req.headers.get('access-control-request-headers');
     return new Response('ok', { headers: asked ? { ...CORS, 'Access-Control-Allow-Headers': `${CORS['Access-Control-Allow-Headers']}, ${asked}` } : CORS });
   }
   if (tooMany(req)) return new Response('Too many requests from this address — wait a minute', { status: 429, headers: { ...CORS, 'Retry-After': '60' } });
+  const nytPath = new URL(req.url).searchParams.get('nyt');
+  if (nytPath !== null) return nyt(nytPath, env, ctx);
   const target = new URL(req.url).searchParams.get('url') || '';
   let url;
   try {
@@ -200,4 +228,4 @@ async function handle(req, ctx) {
 // Supabase Edge Function (Deno) …
 if (typeof Deno !== 'undefined' && Deno.serve) Deno.serve((req) => handle(req));
 // … or Cloudflare Worker (paste this same code into a Worker and deploy).
-export default { fetch: (req, env, ctx) => handle(req, ctx) };
+export default { fetch: (req, env, ctx) => handle(req, ctx, env) };

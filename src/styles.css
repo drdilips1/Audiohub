@@ -14507,3 +14507,67 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 .app-icon-opt img { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .app-icon-opt.active { border-color: var(--accent); }
 .lf-smart-edit .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ---- Top lists (Discover → Lists and a list's page), in the 1.0.97 look ---- */
+:is(.tl-sec, .toplist) { --jr-serif: 'Fraunces Variable', Georgia, serif; }
+:is(.tl-sec, .toplist) .jr-eye { display: block; margin: 0 0 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; color: var(--accent); }
+:is(.tl-sec, .toplist) .jr-caps { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.toplist .jr-list { padding: 0 20px 4px; }
+.toplist .jr-line { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.toplist .jr-line > .cover { flex: none; width: 64px; border-radius: 4px; }
+.toplist .look-numbered .jr-line > .cover { width: 46px; }
+.toplist .jr-n { flex: none; width: 34px; font-family: var(--jr-serif); font-size: 26px; font-style: normal; font-weight: 600; color: var(--accent); }
+.toplist .jr-line-text { flex: 1; min-width: 0; }
+.toplist .jr-line-text b { display: block; font-family: var(--jr-serif); font-size: 18px; font-weight: 600; line-height: 1.15; }
+.toplist .look-numbered .jr-line-text b { font-size: 16.5px; }
+.toplist .jr-line-text .jr-caps { margin: 5px 0 6px; font-size: 9.5px; }
+.toplist .jr-line-text small { font-size: 12px; color: var(--muted); }
+/* Tappable "★ 4.1" on journal lines and tiles (owner, 29 Dec), and 🎧 / 📖 format marks. */
+.stars-tap { display: inline-block; padding: 2px 3px; margin: -2px -1px; color: #d9a93d; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; text-transform: none; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, #d9a93d 45%, transparent); }
+[data-mode='dark'] .stars-tap, [data-mode='amoled'] .stars-tap { color: #e9c46a; }
+.fmt-marks { margin-left: 6px; white-space: nowrap; }
+.fmt-marks i { font-style: normal; font-size: 11px; margin-right: 3px; letter-spacing: 0; }
+/* Discover → Lists: the famous lists, prize winners, best rated by genre & years. */
+.tl-sec { padding: 4px 0 8px; }
+.tl-sec > .jr-eye, .tl-sec > .tl-h, .tl-sec > .tl-sub, .tl-sec > .tl-pick, .tl-sec > .tl-go, .tl-sec > .tl-chiprow { margin-left: var(--pad, 18px); margin-right: var(--pad, 18px); }
+.tl-sec > .jr-eye { margin-top: 22px; }
+.tl-h { font: 600 24px/1.15 var(--jr-serif, Georgia, serif); margin: 2px 0 4px; }
+.tl-sub { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.tl-chiprow, .tl-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.tl-sec .chip, .toplist .chip { border: 1px solid var(--border); background: none; color: var(--text); border-radius: 99px; padding: 7px 13px; font-size: 12.5px; font-weight: 500; }
+.tl-sec .chip.on, .toplist .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.tl-cards { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 4px var(--pad, 18px) 6px; scroll-snap-type: x proximity; }
+.tl-cards::-webkit-scrollbar { display: none; }
+.tl-card { flex: none; width: 150px; height: 204px; border: 0; border-radius: 12px; padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; text-align: left; color: #fff; scroll-snap-align: start; background: linear-gradient(160deg, hsl(var(--h) 55% 34%), hsl(var(--h) 60% 12%)); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.tl-card-from { font: 700 9px var(--font); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.tl-card-title { font: 600 20px/1.08 var(--jr-serif, Georgia, serif); }
+.tl-fan { display: flex; height: 46px; }
+.tl-fan img, .tl-fan i { width: 31px; height: 46px; border-radius: 3px; margin-right: -9px; object-fit: cover; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); border: 1px solid rgba(0, 0, 0, 0.25); }
+.tl-fan i { background: hsl(calc(var(--h) + var(--k) * 47) 35% calc(38% + var(--k) * 9%)); }
+.tl-card-count { font-size: 11px; opacity: 0.85; }
+.tl-pick { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.tl-pick label { background: var(--surface); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl-pick span { font-size: 11px; color: var(--muted); }
+.tl-pick select { appearance: none; -webkit-appearance: none; background: none; border: 0; color: var(--text); font: 600 14px var(--font); padding: 0; width: 100%; outline: none; }
+.tl-go { display: block; width: calc(100% - 2 * var(--pad, 18px)); margin-top: 10px; padding: 13px; border: 0; border-radius: 10px; background: var(--text); color: var(--bg); font: 700 12px var(--font); letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* A top list's own page. */
+.toplist .tl-head { padding-top: 4px; }
+.tl-title { font: 600 30px/1.1 var(--jr-serif, Georgia, serif); margin: 4px 0 6px; }
+.tl-note { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0; }
+.tl-count { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+.tl-prog { height: 4px; border-radius: 4px; background: var(--border); margin: 8px 0 2px; overflow: hidden; }
+.tl-prog i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.tl-step { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.tl-line .jr-n.tl-year { font-size: 15px; width: 42px; }
+.tl-line > .cover { width: 46px; flex: none; border-radius: 4px; }
+.tl-badge { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px; font-size: 9px; letter-spacing: 0.1em; vertical-align: 1px; border: 1px solid currentColor; }
+.tl-badge.read { color: #5fae78; }
+.tl-badge.started, .tl-badge.have { color: var(--accent); }
+.tl-more { height: 1px; }
+:root .toplist .jr-line-text b { font: 600 17px/1.2 var(--jr-serif, 'Fraunces Variable', Georgia, serif) !important; }
+.tl-card.nyt { background: linear-gradient(160deg, #2b2b2b, #0e0e0e); }
+.tl-card.nyt .tl-card-from { color: #e9d9b0; }
+
+/* Book page: the length and genres take you there (owner, 28 Dec), quiet dotted underline. */
+.bk-link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; cursor: pointer; }

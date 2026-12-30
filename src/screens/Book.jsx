@@ -36,6 +36,8 @@ import { finishLine } from "../lib/stats.js";
 import { ownDescription, tidyDescription, sourceLink } from "../lib/describe.js";
 import { lastOfWork, copyFor } from "../lib/lastplayed.js";
 import { nav, useBackClose } from "../lib/nav.js";
+import { GENRES } from "./genres.js";
+import { moodPick, discTab } from "../components/discover-tabs.jsx";
 import * as qb from "../sources/qbit.js";
 import { canSendToKindle, sendToKindle, shareEbook } from "../lib/kindle.js";
 import { cloudReaderBook, savedEbooks } from "../lib/epub.js";
@@ -1180,6 +1182,28 @@ function HeroPills({ book }) {
   );
 }
 
+// Things on the hero line that take you somewhere (owner, 28 Dec): the length → Discover's books of
+// about that length; a genre → that category's page.
+const discoverTab = (setup) => {
+  setup();
+  openSearch(""); // to Discover with its search box empty, so the books show (not old results)
+  if (nav.state().stack.length) nav.tab("discover");
+};
+function heroLink(f, book) {
+  if (!(book.duration > 0) || f !== fmtDuration(book.duration)) return null;
+  const h = book.duration / 3600;
+  const hours = h < 5 ? "0-5" : h < 12 ? "5-12" : "12-";
+  return () =>
+    discoverTab(() => {
+      moodPick.set((x) => ({ ...x, hours }));
+      discTab.set("moods");
+    });
+}
+function openGenre(name) {
+  const g = GENRES.find((x) => x.match.test(name)) || { name, au: name, match: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") };
+  nav.push("browse", { genre: g });
+}
+
 function HeroFacts({ book, rate = book, tracks }) {
   const { goodreads, audible } = useRatings(book.comic ? null : rate);
   // When the lookups don't answer (busy, offline): the book's own catalogue stars (Audible results carry them).
@@ -1200,8 +1224,33 @@ function HeroFacts({ book, rate = book, tracks }) {
   const big = main || second;
   return (
     <>
-      <p class="book-facts">{facts.join(" · ")}</p>
-      {genres.length > 0 && <p class="book-genres">{genres.join(" · ")}</p>}
+      {/* The length and genres take you there (owner, 28 Dec): books of about that length, that category. */}
+      <p class="book-facts">
+        {facts.map((f, i) => (
+          <>
+            {i > 0 && " · "}
+            {heroLink(f, book) ? (
+              <button class="bk-link" onClick={heroLink(f, book)}>
+                {f}
+              </button>
+            ) : (
+              f
+            )}
+          </>
+        ))}
+      </p>
+      {genres.length > 0 && (
+        <p class="book-genres">
+          {genres.map((g, i) => (
+            <>
+              {i > 0 && " · "}
+              <button class="bk-link" onClick={() => openGenre(g)}>
+                {g}
+              </button>
+            </>
+          ))}
+        </p>
+      )}
       {big && (
         <button class="book-bigrate" onClick={() => big.url && openExternal(big.url)}>
           <b>{big.rating.toFixed(1)}</b> <span class="stars">{stars(big.rating)}</span>
