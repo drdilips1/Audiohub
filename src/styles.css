@@ -14803,3 +14803,8 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
 .screen.book { position: relative; isolation: isolate; }
 /* Full cover at night (owner: "cover in player isn't full"): the same edge-to-edge cover, dimmed and warm. */
 .full-player.night.fp-full .fp-hero .cover { opacity: 0.6; width: 100%; filter: sepia(0.25); }
+/* Cover fade (owner: "lower half too washed out"): the cover stays solid to 84 %, then a short fade into a deeper
+   glow (light pages: the cover's colour, not near-white). */
+.full-player.fp-full .fp-hero .cover { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 84%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 84%, transparent 100%); }
+:root[data-mode='light'] .full-player .fp-bg.fp-flow .glow { background: color-mix(in srgb, var(--g1) 34%, #efe6d6); }
+:root[data-mode='light'] .full-player .fp-bg.fp-flow .glow > i { opacity: 0.85; }
