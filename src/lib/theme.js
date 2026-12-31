@@ -57,6 +57,8 @@ export function applyTheme(st) {
   const root = document.documentElement;
   const light = mode === 'light';
   root.dataset.mode = mode;
+  if (st.jrFollow) root.dataset.jrFollow = '';
+  else delete root.dataset.jrFollow;
   // The premium finish (serif heads, sheen, glass tab bar, paper grain) unless Appearance → Finish is Plain.
   if (st.finish === 'plain') delete root.dataset.polish;
   else root.dataset.polish = '';
@@ -113,7 +115,8 @@ export const PALETTES = [
 // their deeper light-background tones), so the text always stays readable.
 let lastLook = null;
 export function rollTheme(st) {
-  const look = (s) => ({ mode: s.mode, palette: s.palette, paletteLight: s.paletteLight, paletteDark: s.paletteDark, accent: s.accent });
+  // jrFollow: the Journal's golds follow the theme after a roll (as in Dipash); going back restores them.
+  const look = (s) => ({ mode: s.mode, palette: s.palette, paletteLight: s.paletteLight, paletteDark: s.paletteDark, accent: s.accent, jrFollow: !!s.jrFollow });
   lastLook = look(st);
   const light = Math.random() < 0.5;
   const current = activePalette(st);
@@ -126,7 +129,7 @@ export function rollTheme(st) {
   const accent = p.accent && p.accent !== st.accent ? p.accent : okAccents[Math.floor(Math.random() * okAccents.length)];
   // Name the accent too when it isn't the palette's own ("Plum · Emerald").
   const name = accent === p.accent ? p.name : `${p.name} · ${ACCENTS[accent]?.name || accent}`;
-  return { palette: p.id, [light ? 'paletteLight' : 'paletteDark']: p.id, mode: light ? 'light' : 'dark', accent, name };
+  return { palette: p.id, [light ? 'paletteLight' : 'paletteDark']: p.id, mode: light ? 'light' : 'dark', accent, jrFollow: true, name };
 }
 /** The look before the last roll (long-press the dice), or null. */
 export const previousLook = () => lastLook;
