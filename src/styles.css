@@ -13841,14 +13841,19 @@ body:has(.screen.book)::before { display: none; }
 /* Book page: the flowing cover glow behind the whole page. */
 .glow.page-glow { position: fixed; inset: 0; z-index: -1; }
 .screen.book { position: relative; isolation: isolate; }
-/* Brighter colours (owner, 31 Dec: "make app colours bright" → sample approved). Journal look, light, the default
-   Ivory / Paper & Ink palette, and not after a dice roll (then the theme's own colours lead). */
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) { --bg: #fffdf8; --surface: #ffffff; --accent: #c0761a; }
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn.primary { background: #ffc857; color: #1a1408; }
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn:not(.primary) { background: #1f8a70; border-color: transparent; color: #fff; }
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.jd-eye, .jg-caps, .rfy-label, .jr-eye, .library .lh-stats, .jsh-line > em, .rfy-tri) { color: #c0761a !important; }
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.screen.home, .d-rows) .row .row-head .jr-eye { color: #c0761a !important; }
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-slide .jr-eye { color: #ffd98a !important; }
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.cover img, .jr-slide img) { filter: saturate(1.15) contrast(1.03); }
+/* Premium gold & emerald (owner, 31 Dec: brighter, then "looks cheap, not premium gradients" → sample A). Journal
+   look, light, the default Ivory / Paper & Ink palette, not after a theme pick or dice roll. */
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) { --bg: #fbf6ec; --surface: #fffdf8; --accent: #a8681a; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) body { background: linear-gradient(180deg, #fdf9f1 0%, #f6eedf 100%) fixed; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn.primary { background: linear-gradient(180deg, #f4d58a 0%, #dcaa4c 100%); color: #2a1d06; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px -8px rgba(150, 100, 20, 0.65); }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn:not(.primary) { background: linear-gradient(180deg, #2a7a66 0%, #175446 100%); border-color: transparent; color: #f3efe4; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 16px -8px rgba(15, 70, 55, 0.7); }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.jd-eye, .jg-caps, .rfy-label, .jr-eye, .library .lh-stats, .jsh-line > em, .rfy-tri) { color: #a8681a !important; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.screen.home, .d-rows) .row .row-head .jr-eye { color: #a8681a !important; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-slide .jr-eye { color: #f4d58a !important; }
 /* Full cover at night (owner: "cover in player isn't full"): the same edge-to-edge cover, dimmed and warm. */
 .full-player.night.fp-full .fp-hero .cover { opacity: 0.6; width: 100%; filter: sepia(0.25); }
+/* Cover fade (owner: "lower half too washed out"): the cover stays solid to 84 %, then a short fade into a deeper
+   glow (light pages: the cover's colour, not near-white). */
+.full-player.fp-full .fp-hero .cover { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 84%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 84%, transparent 100%); }
+:root[data-mode='light'] .full-player .fp-bg.fp-flow .glow { background: color-mix(in srgb, var(--g1) 34%, #efe6d6); }
+:root[data-mode='light'] .full-player .fp-bg.fp-flow .glow > i { opacity: 0.85; }
