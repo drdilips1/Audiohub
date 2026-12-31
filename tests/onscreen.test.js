@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'web' }, registerPlugin: () => ({}) }));
 vi.mock('../src/lib/store.js', () => ({ addons: { get: () => [] }, settings: { get: () => ({}) }, persisted: (k, v) => { let x = v; return { get: () => x, set: (f) => (x = typeof f === 'function' ? f(x) : f), subscribe: () => () => {} }; } }));
 vi.mock('../src/lib/http.js', () => ({ getJson: vi.fn() }));
-import { parseAdaptations, adaptationQuery, describe as tell, rankStreams, isAction } from '../src/lib/onscreen.js';
+import { parseAdaptations, adaptationQuery, filmsQuery, describe as tell, rankStreams, isAction, sameTitle } from '../src/lib/onscreen.js';
 
 const row = (imdb, year, label, inst = 'Q11424') => ({ imdb: { value: imdb }, year: { value: String(year) }, label: { value: label }, inst: { value: `http://www.wikidata.org/entity/${inst}` } });
 
@@ -15,6 +15,22 @@ describe('adaptations', () => {
       ['tt0258068', 2002, 'movie'],
       ['tt0052106', 1958, 'movie'],
     ]);
+  });
+  it('same name: articles, accents and punctuation aside', () => {
+    expect(sameTitle('Game of Thrones', 'A Game of Thrones')).toBe(true);
+    expect(sameTitle('Shōgun', 'Shogun')).toBe(true);
+    expect(sameTitle('Pride & Prejudice', 'Pride and Prejudice')).toBe(true);
+    expect(sameTitle('Game of Thrones: The Last Watch', 'A Game of Thrones')).toBe(false);
+    expect(sameTitle('', '')).toBe(false);
+  });
+  it("films of the book's series only as TV series when the book has its own", () => {
+    const r = (imdb, how, inst = 'Q11424') => ({ imdb: { value: imdb }, how: { value: how }, year: { value: '2001' }, label: { value: imdb }, inst: { value: `http://www.wikidata.org/entity/${inst}` } });
+    expect(parseAdaptations({ results: { bindings: [r('tt1', 'b'), r('tt2', 's'), r('tt3', 's', 'Q5398426')] } }).map((f) => f.imdb)).toEqual(['tt1', 'tt3']);
+    expect(parseAdaptations({ results: { bindings: [r('tt2', 's'), r('tt3', 's', 'Q5398426')] } }).map((f) => f.imdb)).toEqual(['tt2', 'tt3']);
+  });
+  it('the films query takes only entity ids', () => {
+    const q = filmsQuery(['http://www.wikidata.org/entity/Q43361'], ['http://www.wikidata.org/entity/Q8337"}']);
+    expect(q).toContain('(wd:Q43361 "b") (wd:Q8337 "s")');
   });
   it('quotes in a title cannot break the query', () => {
     const q = adaptationQuery('The "Best" Book', 'O"Brien');
