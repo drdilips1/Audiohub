@@ -156,7 +156,14 @@ export async function filmMeta(film) {
     videos: (m.videos || [])
       .filter((v) => v.season > 0 && v.episode > 0)
       .sort((a, b) => a.season - b.season || a.episode - b.episode)
-      .map((v) => ({ id: v.id, season: v.season, episode: v.episode, name: v.name || v.title || `Episode ${v.episode}` })),
+      .map((v) => ({
+        id: v.id,
+        season: v.season,
+        episode: v.episode,
+        name: v.name || v.title || `Episode ${v.episode}`,
+        thumb: v.thumbnail || '',
+        about: String(v.overview || v.description || '').slice(0, 160),
+      })),
   };
 }
 
