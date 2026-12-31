@@ -116,11 +116,15 @@ export function describe(s) {
   const extra = [/hdr|dolby ?vision|\bdv\b/i.test(text) && 'HDR', /hevc|x265|h\.?265/i.test(text) && 'HEVC'].filter(Boolean);
   const svc = `${s.name || ''} ${s.description || ''}`;
   const where = /\b(tb|torbox)\b/i.test(svc) ? 'TorBox' : /\b(rd|real-?debrid)\b/i.test(svc) ? 'Real-Debrid' : '';
-  return { quality: q, size, ready, kind, extra, where, torrent: !s.url && !!s.infoHash };
+  // Size in GB: the add-on's own byte count when it gives one, else the "8.2 GB" in its text (unknown: 0).
+  const bytes = Number(s.behaviorHints?.videoSize) || 0;
+  const gb = bytes ? bytes / 1024 ** 3 : sz ? Number(sz[1].replace(',', '.')) / (sz[2].toUpperCase() === 'MB' ? 1024 : 1) : 0;
+  return { quality: q, size: size || (bytes ? `${gb.toFixed(1)} GB` : ''), gb, ready, kind, extra, where, torrent: !s.url && !!s.infoHash };
 }
 
 // The owner's fixed order (31 Dec): Comet TorBox 1080p, Comet TorBox 720p, AIOStreams TorBox 1080p, 720p, then the
-// same for Real-Debrid; everything else after. Ready copies always before ones the service must fetch first.
+// same for Real-Debrid; everything else after. Ready copies always before ones the service must fetch first, and
+// copies under 10 GB before bigger ones.
 const QRANK = { '1080p': 0, '720p': 1, '4K': 2, '480p': 3, '': 3 };
 const SRANK = { TorBox: 0, 'Real-Debrid': 1, '': 2 };
 const arank = (name) => (/comet/i.test(name || '') ? 0 : /aio/i.test(name || '') ? 1 : 2);
@@ -129,8 +133,9 @@ export function rankStreams(list) {
   return list
     .map((s, i) => {
       const d = describe(s);
-      const key = [d.ready ? 0 : 1, SRANK[d.where], arank(s.addon || s.name), QRANK[d.quality], i];
-      return { s, d, i, key, top: key[0] + key[1] + key[2] + key[3] === 0 };
+      // 10 GB or more (a 1080p remux…) after every smaller ready copy (owner, 31 Dec), in the same order among themselves.
+      const key = [d.ready ? 0 : 1, d.gb >= 10 ? 1 : 0, SRANK[d.where], arank(s.addon || s.name), QRANK[d.quality], i];
+      return { s, d, i, key, top: key[0] + key[1] + key[2] + key[3] + key[4] === 0 };
     })
     .sort((a, b) => {
       for (let k = 0; k < a.key.length; k++) if (a.key[k] !== b.key[k]) return a.key[k] - b.key[k];
