@@ -19,13 +19,16 @@ export const moreLike = persisted('moreLike', []); // [{ key, title, author, uid
 let ownedRun = null;
 let ownedAt = 0;
 const keyOf = (t) => words(mainTitle(t || '')).join(' ');
+/** Your server's books, but never waiting more than 12 s (an unreachable server left rows grey for good). */
+export const serverBooks = (ms = 12000) =>
+  absSrc.connected() ? Promise.race([absSrc.all().catch(() => []), new Promise((r) => setTimeout(() => r([]), ms))]) : Promise.resolve([]);
 async function ownedTitles() {
   if (ownedRun && Date.now() - ownedAt < 10 * 60e3) return ownedRun;
   ownedAt = Date.now();
   ownedRun = (async () => {
     const t = new Set(knownTitles());
     for (const b of localSrc.localCfg?.get().books || []) if (b?.title) t.add(keyOf(fixFor(b.uid)?.title || b.title));
-    if (absSrc.connected()) for (const b of await absSrc.all().catch(() => [])) if (b?.title) t.add(keyOf(fixFor(b.uid)?.title || b.title));
+    for (const b of await serverBooks()) if (b?.title) t.add(keyOf(fixFor(b.uid)?.title || b.title));
     t.delete('');
     return t;
   })();
