@@ -146,6 +146,12 @@ export async function filmMeta(film) {
     name: m.name || film.title,
     runtime: m.runtime || '',
     cast: (m.cast || []).slice(0, 1).join(''),
+    castList: (m.cast || []).slice(0, 4),
+    director: (m.director || []).slice(0, 2).join(', '),
+    rating: m.imdbRating || '',
+    genres: (m.genres || m.genre || []).slice(0, 3),
+    about: m.description || '',
+    trailer: (m.trailerStreams || [])[0]?.ytId || (m.trailers || []).find((t) => /trailer/i.test(t.type || 'Trailer'))?.source || '',
     year: film.year || Number(String(m.releaseInfo || m.year || '').slice(0, 4)) || 0,
     videos: (m.videos || [])
       .filter((v) => v.season > 0 && v.episode > 0)
@@ -238,7 +244,22 @@ export async function linkFor(s, title, onStatus) {
 }
 
 // ---- playing, and your place ------------------------------------------------------------------
-export const filmPlaces = persisted('filmPlaces', {}, { delay: 500 }); // id -> { pos, dur, at }
+export const filmPlaces = persisted('filmPlaces', {}, { delay: 500 }); // id -> { pos, dur, at, done, film, ep, book }
+/** Your Watchroom lists: imdb -> { want, watched, at, film: { imdb, type, title, year, poster }, book: { uid, title, author } }. */
+export const filmList = persisted('filmList', {}, { delay: 300 });
+const short = (film, meta) => ({ imdb: film.imdb, type: (meta && meta.type) || film.type, title: (meta && meta.name) || film.title, year: (meta && meta.year) || film.year || 0, poster: (meta && meta.poster) || `https://images.metahub.space/poster/medium/${film.imdb}/img` });
+const bookOf = (b) => (b ? { uid: b.uid, title: b.title, author: b.author || '', kind: b.kind, source: b.source, cover: b.cover || '' } : null);
+/** Want to watch / Watched on and off. */
+export function markFilm(film, meta, book, what, on) {
+  filmList.set((all) => {
+    const was = all[film.imdb] || {};
+    const next = { ...was, [what]: on, at: Date.now(), film: short(film, meta), book: was.book || bookOf(book) };
+    if (what === 'watched' && on) next.want = false;
+    const out = { ...all, [film.imdb]: next };
+    if (!next.want && !next.watched) delete out[film.imdb];
+    return out;
+  });
+}
 let listening = false;
 function listen() {
   if (listening || !native()) return;
@@ -246,18 +267,111 @@ function listen() {
   Video.addListener('closed', (e) => {
     if (!e?.id) return;
     const done = e.duration > 0 && e.position > e.duration * 0.95;
-    filmPlaces.set((all) => ({ ...all, [e.id]: { pos: done ? 0 : e.position || 0, dur: e.duration || 0, at: Date.now(), done } }));
+    filmPlaces.set((all) => ({ ...all, [e.id]: { ...all[e.id], pos: done ? 0 : e.position || 0, dur: e.duration || 0, at: Date.now(), done } }));
+    // A film watched to the end goes on Watched.
+    const info = filmPlaces.get()[e.id];
+    if (done && info?.film && !info.ep) markFilm(info.film, null, info.book, 'watched', true);
     if (e.error) window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: `That copy wouldn't play (${e.error}) — try another` }));
   });
 }
 
-/** Play a stream full screen. id: the film's IMDb ID or the episode's id (for the place). */
-export async function watch(s, { id, title, sub }, onStatus) {
+/** Play a stream full screen. id: the film's IMDb ID or the episode's id (for the place); film / ep / book: for Carry on. */
+export async function watch(s, { id, title, sub, film, meta, ep, book }, onStatus) {
   listen();
+  if (film) filmPlaces.set((all) => ({ ...all, [id]: { pos: 0, dur: 0, ...all[id], at: Date.now(), film: short(film, meta), ep: ep || null, book: bookOf(book) } }));
   const url = await linkFor(s, title, onStatus);
   const place = filmPlaces.get()[id];
   const start = place && !place.done && place.pos > 30 ? place.pos - 5 : 0;
   const subtitles = (s.subtitles || []).filter((x) => x?.url).slice(0, 12).map((x) => ({ url: x.url, lang: x.lang || '', label: x.lang || 'Subtitles' }));
   const headers = s.behaviorHints?.proxyHeaders?.request || {};
   await Video.play({ url, title, sub, id, start, headers, subtitles });
+}
+
+// ---- timeline -------------------------------------------------------------------------------------
+const norm = (t) =>
+  String(t || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/^\s*(the|a|an)\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+/** A retelling: the film's name doesn't carry the book's (Bride & Prejudice, Lost in Austen, Fire Island). */
+export const isRetelling = (filmName, bookTitle) => !!norm(bookTitle) && !norm(filmName).includes(norm(mainTitle(bookTitle)));
+
+// ---- books behind the films (Discover) ------------------------------------------------------------
+const behind = persisted('booksBehindFilms', { at: 0, list: [] }, { delay: 1000 });
+const wd = (query, timeout = 25000) => getJson('https://query.wikidata.org/sparql?' + new URLSearchParams({ format: 'json', query }), { timeout });
+const LABELS = `OPTIONAL { ?film rdfs:label ?fl FILTER(LANG(?fl) = "en" || LANG(?fl) = "mul") }
+  OPTIONAL { ?book rdfs:label ?bl FILTER(LANG(?bl) = "en" || LANG(?bl) = "mul") }
+  OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) = "en" || LANG(?al) = "mul") }
+  OPTIONAL { ?book wdt:P577 ?bd }`;
+const PICK = 'SELECT ?imdb (SAMPLE(?fl) AS ?film) (SAMPLE(?bl) AS ?title) (SAMPLE(?al) AS ?author) (MIN(YEAR(?bd)) AS ?year)';
+/** Films people know, each with the book it came from: what's popular now first, then the best-known ones. A week. */
+export async function booksBehindFilms() {
+  const kept = behind.get();
+  if (kept.list.length && Date.now() - kept.at < 7 * DAY) return kept.list;
+  const tops = await Promise.all(['movie', 'series'].map((t) => getJson(`https://cinemeta-catalogs.strem.io/top/catalog/${t}/top.json`, { timeout: 15000 }).then((j) => j?.metas || [], () => [])));
+  const ids = tops.flat().map((m) => m.id).filter((id) => /^tt\d+$/.test(id || '')).slice(0, 100);
+  const now = ids.length
+    ? await wd(`${PICK} WHERE { VALUES ?imdb { ${ids.map((i) => `"${i}"`).join(' ')} } ?film wdt:P345 ?imdb; wdt:P144 ?book. ?book wdt:P50 ?a. ${LABELS} } GROUP BY ?imdb`).catch(() => null)
+    : null;
+  const classics = await wd(
+    `${PICK} WHERE { { SELECT ?film ?imdb ?book ?a WHERE { ?film wdt:P31 wd:Q11424; wdt:P144 ?book; wdt:P345 ?imdb; wikibase:sitelinks ?n. FILTER(?n > 70) ?book wdt:P50 ?a. } ORDER BY DESC(?n) LIMIT 60 } ${LABELS} } GROUP BY ?imdb`,
+    40000,
+  ).catch(() => null);
+  const seen = new Set();
+  const list = [...(now?.results?.bindings || []), ...(classics?.results?.bindings || [])]
+    .map((b) => ({ imdb: b.imdb?.value, film: b.film?.value || '', title: b.title?.value || '', author: b.author?.value || '', year: Number(b.year?.value) || 0 }))
+    .filter((x) => /^tt\d+$/.test(x.imdb || '') && x.title && x.author && !seen.has(x.imdb) && seen.add(x.imdb))
+    .slice(0, 24);
+  if (list.length) behind.set({ at: Date.now(), list });
+  return list.length ? list : kept.list;
+}
+/** The book page for one of those (found like any book from its title and author). */
+export const behindBook = (x) => ({ uid: `want:${mainTitle(x.title).toLowerCase()}`, kind: 'discover', title: x.title, author: x.author, cover: x.cover || '' });
+
+// ---- book vs film (Wikipedia) ---------------------------------------------------------------------
+const diffs = persisted('filmDiffs', {}, { delay: 1000 }); // imdb -> { at, d: { title, url, items } | null }
+const DIFF = /differ|comparison|changes from|deviation|departure|fidelity|faithful|contrast/i;
+/** The plain text of a Wikipedia section: its paragraphs and list items, without reference marks. */
+export function sectionText(html) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  doc.querySelectorAll('sup, .mw-editsection, table, style, .hatnote, figure').forEach((e) => e.remove());
+  return [...doc.querySelectorAll('p, li')]
+    .filter((e) => !e.querySelector('li'))
+    .map((e) => e.textContent.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim())
+    .filter((t) => t.length > 25)
+    .slice(0, 14);
+}
+/** The film's "Differences from the novel" (or similar) on English Wikipedia, or null. Kept 30 days (none: 7). */
+export async function bookVsFilm(imdb) {
+  const kept = diffs.get()[imdb];
+  if (kept && Date.now() - kept.at < (kept.d ? 30 : 7) * DAY) return kept.d;
+  const save = (d) => (diffs.set((all) => ({ ...all, [imdb]: { at: Date.now(), d } })), d);
+  const w = await wd(`SELECT ?article WHERE { ?film wdt:P345 "${imdb.replace(/[^a-z0-9]/gi, '')}". ?article schema:about ?film; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 1`, 15000).catch(() => null);
+  const url = w?.results?.bindings?.[0]?.article?.value;
+  if (!url) return w ? save(null) : null;
+  const page = decodeURIComponent(url.split('/wiki/')[1] || '');
+  const api = (extra) => 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'parse', page, format: 'json', origin: '*', redirects: '1', ...extra });
+  const secs = await getJson(api({ prop: 'sections' }), { timeout: 15000 }).catch(() => null);
+  if (!secs?.parse) return null;
+  const sec = (secs.parse.sections || []).find((x) => DIFF.test(x.line || ''));
+  if (!sec) return save(null);
+  const body = await getJson(api({ prop: 'text', section: sec.index }), { timeout: 15000 }).catch(() => null);
+  const items = sectionText(body?.parse?.text?.['*']);
+  if (!items.length) return save(null);
+  return save({ title: page.replace(/_/g, ' '), heading: String(sec.line || '').replace(/<[^>]+>/g, ''), url, items });
+}
+
+// ---- Watchroom: films of your books ----------------------------------------------------------------
+/** Books you finished or are in the middle of (newest first), for "After your books". */
+export function yourBooks(progress, max = 10) {
+  return Object.values(progress || {})
+    .filter((p) => p?.book?.title && p.book.author && (p.finished || (p.percent || 0) > 0.05))
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    .slice(0, max)
+    .map((p) => ({ book: p.book, finished: !!p.finished, kind: p.kind || p.book.kind }));
 }
