@@ -13841,3 +13841,12 @@ body:has(.screen.book)::before { display: none; }
 /* Book page: the flowing cover glow behind the whole page. */
 .glow.page-glow { position: fixed; inset: 0; z-index: -1; }
 .screen.book { position: relative; isolation: isolate; }
+/* Brighter colours (owner, 31 Dec: "make app colours bright" → sample approved). Journal look, light, the default
+   Ivory / Paper & Ink palette, and not after a dice roll (then the theme's own colours lead). */
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) { --bg: #fffdf8; --surface: #ffffff; --accent: #c0761a; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn.primary { background: #ffc857; color: #1a1408; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn:not(.primary) { background: #1f8a70; border-color: transparent; color: #fff; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.jd-eye, .jg-caps, .rfy-label, .jr-eye, .library .lh-stats, .jsh-line > em, .rfy-tri) { color: #c0761a !important; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.screen.home, .d-rows) .row .row-head .jr-eye { color: #c0761a !important; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-slide .jr-eye { color: #ffd98a !important; }
+:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.cover img, .jr-slide img) { filter: saturate(1.15) contrast(1.03); }
