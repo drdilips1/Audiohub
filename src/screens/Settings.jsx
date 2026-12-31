@@ -1,3 +1,4 @@
+import { PlayStartTimer } from '../components/play-start.jsx';
 import { Native as Files, available as files, saveTextFile } from '../sources/local.js';
 import { webSearches } from '../lib/comics.js';
 import { openReaderScreen, openInApp } from '../sources/summaries.js';
@@ -2319,7 +2320,8 @@ export function Settings() {
         {(platform === 'android' || platform === 'ios') && <QuoteWidgetRows st={st} />}
       </Section>
 
-      <Section icon="headphones" title="Playback" keys="skip speed sleep timer silence boost car pause rewind finish finished line">
+      <Section icon="headphones" title="Playback" keys="skip speed sleep timer silence boost car pause rewind finish finished line start slow fast timer">
+        <PlayStartTimer />
         <Stepper label="Counts as finished at" value={Number(st.finishAt) || 0} options={[0, 0.98, 0.95, 0.9]} fmt={(v) => (v ? Math.round(v * 100) + '%' : 'the end')} onChange={(v) => settings.patch({ finishAt: v })} />
         <Stepper label="Skip back" value={st.skipBack} options={[5, 10, 15, 30, 60]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipBack: v })} />
         <Stepper label="Skip forward" value={st.skipForward} options={[10, 15, 30, 45, 60]} fmt={(v) => v + 's'} onChange={(v) => settings.patch({ skipForward: v })} />
