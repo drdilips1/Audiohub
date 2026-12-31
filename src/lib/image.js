@@ -36,6 +36,24 @@ export function loadImage(url) {
   return p;
 }
 
+/**
+ * The sharp picture once it has loaded in the background; until then (or if it fails) null, so the
+ * normal one shows at once (owner, 31 Dec: covers too slow when the big file was waited for).
+ */
+export function useSharp(url) {
+  const [ok, setOk] = useState(null);
+  useEffect(() => {
+    setOk(null);
+    if (!url || needsProxy(url)) return;
+    let alive = true;
+    const im = new Image();
+    im.onload = () => alive && im.naturalWidth > 10 && setOk(url);
+    im.src = url;
+    return () => ((alive = false), (im.onload = null));
+  }, [url]);
+  return ok;
+}
+
 export function useImage(url) {
   const [src, setSrc] = useState(needsProxy(url) ? null : url);
   const [failed, setFailed] = useState(false);

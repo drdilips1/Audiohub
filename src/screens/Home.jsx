@@ -269,7 +269,9 @@ function FeatureSlide({ book: raw, active }) {
   const playable = b.kind === 'audio';
   // Audiobooks: the square audiobook cover (Apple Books / Audible), not a cropped print cover.
   const square = useSquareCover(b.kind === 'text' || /^data:/.test(b.cover || '') || meta?.fixed ? null : b, true);
-  const heroCover = (b.kind !== 'text' && !/^data:/.test(b.cover || '') && !meta?.fixed && b.coverHi) || square || hiResCover(b.cover); // Audible's sharp picture first
+  const heroCover = square || hiResCover(b.cover);
+  // Audible's sharp picture, swapped in once loaded (the normal one shows at once).
+  const heroSharp = b.kind !== 'text' && !/^data:/.test(b.cover || '') && !meta?.fixed ? b.coverHi : '';
   const bits = [
     (meta?.genres || [])[0],
     b.year || meta?.year,
@@ -277,11 +279,11 @@ function FeatureSlide({ book: raw, active }) {
   ].filter(Boolean);
   return (
     <div class={'feature-slide' + (active ? ' on' : '') + (b.cover ? '' : ' no-art')} aria-hidden={!active}>
-      <div class="feature-art">{b.cover ? <BgImage url={heroCover} /> : <div class="feature-art-empty" />}</div>
+      <div class="feature-art">{b.cover ? <BgImage url={heroCover} sharp={heroSharp} /> : <div class="feature-art-empty" />}</div>
       <div class="feature-content">
         <div class="feature-poster">
           {b.cover ? (
-            <BgImage url={heroCover} />
+            <BgImage url={heroCover} sharp={heroSharp} />
           ) : (
             <div class="feature-poster-empty">
               <span>{b.title}</span>

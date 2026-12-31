@@ -7,7 +7,7 @@ import { SOURCES, sourceOf } from '../sources/index.js';
 import { Icon } from './icons.jsx';
 import { nav } from '../lib/nav.js';
 import { progress as progressStore, useStoreKey, persisted, useStore, settings } from '../lib/store.js';
-import { useImage, coverFrame, frameStyle, frameTall } from '../lib/image.js';
+import { useImage, useSharp, coverFrame, frameStyle, frameTall } from '../lib/image.js';
 import { longPress } from './book-actions.jsx';
 import { useSquareCover, fixFor, coverFailed, coverLoaded, markTyped } from '../lib/meta.js';
 import { activePalette, isInk } from '../lib/theme.js';
@@ -32,8 +32,11 @@ export function Cover({ book, class: cls = '', eager, natural = false, hq = fals
   // covers: the audiobook cover from Apple Books / Audible when one is found, tall or not.
   const free = FREE_SOURCES.has(book?.source);
   const square = useSquareCover(book?.kind === 'text' || book?.comic || chosen ? null : book, tall || free);
-  // `hq`: the big book-page cover (owner, 31 Dec: soft, pixelated) — the 1200 px picture, not the 400 px card one.
-  const { src, failed: proxyFailed } = useImage(hq ? (!chosen && book?.coverHi) || hiResCover(square || cardCover(book?.cover || '')) : square || cardCover(book?.cover || ''));
+  // `hq`: the big book-page cover (owner, 31 Dec: soft, pixelated) — the sharp picture swapped in when loaded.
+  const { src, failed: proxyFailed } = useImage(square || cardCover(book?.cover || ''));
+  // The big cover shows the normal picture at once, then the sharp one once it has loaded.
+  const sharp = useSharp(hq && src ? (!chosen && book?.coverHi) || hiResCover(square || cardCover(book?.cover || '')) : '');
+  const shown = sharp || src;
   // A tall (or wide) cover is shown whole — not cropped to the square — on a blur of itself.
   const [ratio, setRatio] = useState(0);
   const [failed, setFailed] = useState(!book?.cover);
@@ -71,7 +74,7 @@ export function Cover({ book, class: cls = '', eager, natural = false, hq = fals
   // of itself — r/Audiohubapp, 7 Dec).
   const own = natural && shaped && ratio < 0.88;
   return (
-    <div class={'cover ' + cls + (own ? ' natural' : whole ? ' whole' : '')} style={{ '--h': hue, ...(own ? { '--ar': ratio.toFixed(3) } : {}), ...(whole && !own && src ? { '--cover-img': `url("${src}")` } : {}) }}>
+    <div class={'cover ' + cls + (own ? ' natural' : whole ? ' whole' : '')} style={{ '--h': hue, ...(own ? { '--ar': ratio.toFixed(3) } : {}), ...(whole && !own && shown ? { '--cover-img': `url("${shown}")` } : {}) }}>
       <div class="cover-fallback">
         <span class="cover-title">{String(book?.title || '').replace(/^[\s\-–—_.,:;]+/, '')}</span>
         <span class="cover-author">{book?.author}</span>
@@ -79,7 +82,7 @@ export function Cover({ book, class: cls = '', eager, natural = false, hq = fals
       {!failed && src && (
         <img
           ref={imgRef}
-          src={src}
+          src={shown}
           alt=""
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
