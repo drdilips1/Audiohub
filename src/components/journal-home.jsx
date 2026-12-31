@@ -78,14 +78,15 @@ export function JrSlide({ book: raw, active, tag }) {
   const later = !!useStore(readLater)[b.uid];
   const rt = useTileRating(active ? b : null);
   const square = useSquareCover(b.kind === 'text' || /^data:/.test(b.cover || '') || meta?.fixed ? null : b, true);
-  // Audible's sharp picture when it has one (its 500 px cover is a smaller file — owner, 31 Dec: soft).
-  const art = (b.kind !== 'text' && !/^data:/.test(b.cover || '') && !meta?.fixed && b.coverHi) || square || hiResCover(b.cover);
+  // Audible's sharp picture (its 500 px cover is a smaller file — owner, 31 Dec), swapped in once loaded.
+  const art = square || hiResCover(b.cover);
+  const artSharp = b.kind !== 'text' && !/^data:/.test(b.cover || '') && !meta?.fixed ? b.coverHi : '';
   const by = [b.author && `By ${firstName(b.author)}`, b.narrator && (firstName(b.narrator) === firstName(b.author) ? 'read by the author' : `read by ${firstName(b.narrator)}`)].filter(Boolean).join(' · ');
   const facts = [b.year || meta?.year, b.duration ? fmtDuration(b.duration) : '', (meta?.genres || [])[0], rt && `★ ${rt.rating.toFixed(1)}`].filter(Boolean).join(' · ');
   const blurb = short(b.description || meta?.description);
   return (
     <div class={'jr-slide' + (active ? ' on' : '')} aria-hidden={!active}>
-      <div class="jr-art">{art ? <BgImage url={art} /> : <div class="jr-art-empty">{b.title}</div>}</div>
+      <div class="jr-art">{art ? <BgImage url={art} sharp={artSharp} /> : <div class="jr-art-empty">{b.title}</div>}</div>
       {active && (
         <div class="jr-body">
           <div class="jr-eye">{[tag || raw.heroTag, kindOf(b)].filter(Boolean).join(' · ')}</div>

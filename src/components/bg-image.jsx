@@ -1,6 +1,7 @@
-import { useImage } from '../lib/image.js';
+import { useImage, useSharp } from '../lib/image.js';
 
-export function BgImage({ url }) {
+export function BgImage({ url, sharp }) {
   const { src } = useImage(url);
-  return src ? <img src={src} alt="" /> : null;
+  const hi = useSharp(sharp && sharp !== url ? sharp : '');
+  return hi || src ? <img src={hi || src} alt="" /> : null;
 }
