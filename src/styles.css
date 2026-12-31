@@ -14627,3 +14627,34 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
 .play-start .ps-why { display: block; margin-top: 4px; }
 .play-start .ps-list { display: grid; gap: 2px; margin: 8px 0 4px; }
 .play-start .ps-item { text-align: left; font-size: 12.5px; }
+
+/* Book page → On screen: films and series of the book (owner, 31 Dec). */
+.on-screen { margin-top: 22px; }
+.on-screen .os-eye, .os-sheet .os-eye { font: 600 11px var(--font); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.on-screen .os-title, .os-sheet .os-title { font: 600 22px var(--font-serif, Georgia, serif); margin: 6px 0 4px; }
+.on-screen .os-sub, .os-sheet .os-sub { color: var(--muted); font-size: 12.5px; margin: 0 0 4px; }
+.os-row { display: flex; gap: 12px; overflow-x: auto; margin-top: 12px; padding-bottom: 4px; scrollbar-width: none; }
+.os-film { width: 132px; flex: none; }
+.os-film b { display: block; font: 500 14px var(--font-serif, Georgia, serif); margin-top: 7px; line-height: 1.25; }
+.os-film small { color: var(--muted); font-size: 12px; }
+.os-poster { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: var(--surface); cursor: pointer; }
+.os-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.os-ph { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; text-align: center; font: 600 13px var(--font-serif, Georgia, serif); }
+.os-tag { position: absolute; left: 7px; top: 7px; background: rgba(0, 0, 0, 0.6); color: #f0e6d0; font: 600 10px var(--font); letter-spacing: 0.1em; padding: 4px 7px; border-radius: 20px; text-transform: uppercase; }
+.os-play { position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #f0e6d0; color: #111; font-size: 13px; cursor: pointer; }
+.os-dim { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; }
+.os-sheet { width: 100%; max-height: 82vh; overflow-y: auto; background: var(--bg-2, var(--bg)); color: var(--text); border-radius: 18px 18px 0 0; padding: 14px 18px calc(var(--safe-bottom, 0px) + 22px); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5); }
+.os-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 12px; }
+.os-busy { color: var(--accent); font-size: 13px; margin: 4px 0; }
+.os-seasons { display: flex; gap: 8px; overflow-x: auto; margin: 8px 0; }
+.os-list { display: grid; }
+.os-st { display: flex; align-items: center; gap: 12px; padding: 12px 0; border: 0; border-top: 1px solid var(--border); background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.os-st:disabled { opacity: 0.5; }
+.os-q { font: 700 12px var(--font); background: var(--surface-2, var(--surface)); border-radius: 6px; padding: 6px 8px; min-width: 54px; text-align: center; flex: none; }
+.os-q.best { background: var(--accent); color: #111; }
+.os-m { flex: 1; min-width: 0; }
+.os-m b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-m small { color: var(--muted); font-size: 11.5px; }
+.os-m small.later { color: var(--accent); }
+.os-go { color: #7fd1a0; font: 600 13px var(--font); flex: none; }
+.os-back { margin: 2px 0 6px; }

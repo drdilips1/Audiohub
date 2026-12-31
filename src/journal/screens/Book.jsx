@@ -790,6 +790,8 @@ export function Book({ book: initial, surprise: fromDice }) {
           deps={[book.uid, authorKey]}
         />
       )}
+      {/* On screen (owner, 31 Dec): films and series of this book, played in the app. */}
+      {settled && book.source !== "pod" && book.source !== "sum" && <OnScreen book={book} />}
       {settled && <RelatedRows book={book} />}
       <div class="footer-space" />
       </div>
@@ -1508,3 +1510,13 @@ function AskCard({ book, description, genres, tags = [] }) {
 }
 
 /** Your copies side by side in one row — server, cloud, addons — each labelled where it is. */
+
+// On screen: loaded only in the full edition (the store build leaves it out altogether).
+function OnScreen(props) {
+  const [C, setC] = useState(null);
+  useEffect(() => {
+    // Written out (not STORE) so the build can drop the import from the store edition.
+    if (import.meta.env.VITE_EDITION !== "store") import("../../components/on-screen.jsx").then((m) => setC(() => m.OnScreen)).catch(() => {});
+  }, []);
+  return C ? <C {...props} /> : null;
+}
