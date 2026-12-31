@@ -658,6 +658,14 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
     const s = sel;
     if (!s) return;
     if (kind === 'highlight') return keepHighlight(s.parts, '', color);
+    if (kind === 'listen') {
+      const first = s.parts[0];
+      const full = first ? blockText(blocks()[first.a]) : '';
+      const at = first ? full.indexOf(first.t.trim()) : -1;
+      window.dispatchEvent(new CustomEvent('iw-listen-here', { detail: { para: first ? first.a : 0, share: at > 0 && full.length ? at / full.length : 0 } }));
+      window.getSelection()?.removeAllRanges();
+      return setSel(null);
+    }
     window.getSelection()?.removeAllRanges();
     setSel(null);
     setPanel(null);
@@ -1185,7 +1193,7 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
           </button>
         </div>
       )}
-      {sel && !sheet && <SelectionBar sel={sel} onAction={onSelAction} onGrow={(kind) => growSelection(kind, blocks(), sel.range) || toast('Nothing more to add')} />}
+      {sel && !sheet && <SelectionBar sel={sel} audio={hasAudio} onAction={onSelAction} onGrow={(kind) => growSelection(kind, blocks(), sel.range) || toast('Nothing more to add')} />}
       {sheet?.type === 'ai' && (
         <AiSheet
           kind={sheet.kind}

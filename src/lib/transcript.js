@@ -1,6 +1,7 @@
 // Live transcript: the audiobook's words scroll along as it plays. Speech is
 // recognised on the phone (sherpa-onnx; models downloaded once in the app),
 // a little ahead of the playback position.
+import { joinWords } from './words.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { persisted } from './store.js';
 import { getText } from './http.js';
@@ -254,7 +255,7 @@ function align() {
       end = segs[i].at[0];
     }
   }
-  for (const s of segs) s.book = s.at && s.at[1] > s.at[0] ? bt.tokens.slice(s.at[0], s.at[1]).join(' ') : undefined;
+  for (const s of segs) s.book = s.at && s.at[1] > s.at[0] ? joinWords(bt.tokens.slice(s.at[0], s.at[1])) : undefined;
   set({ segments: segs.slice() });
 }
 
@@ -780,7 +781,7 @@ export function bookTextBefore(time, n = 250) {
   if (!bt) return '';
   const at = bookAt(time);
   if (!at) return '';
-  return bt.tokens.slice(Math.max(0, at.word - n), at.word + 12).join(' ');
+  return joinWords(bt.tokens.slice(Math.max(0, at.word - n), at.word + 12));
 }
 
 /** The audio time for a word of the book (tapping a sentence plays from there). */

@@ -1505,4 +1505,46 @@ public class InkwellPlayerPlugin extends Plugin {
         // Swiped away: playback stops with the app, so the widget shows it paused.
         PlayerWidget.setPlaying(getContext(), false);
     }
+
+    // ---------------------------------------------------------------- sleep timer note
+
+    private static final int SLEEP_NOTE = 7312;
+
+    /**
+     * The sleep timer paused the book: a quiet note saying so, and that Play brings it back with the same
+     * timer (owner, 31 Dec, after AudioBooth). { on, title, text } — on false takes it away.
+     */
+    @PluginMethod
+    public void sleepNote(PluginCall call) {
+        Context ctx = getContext();
+        android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) {
+            call.resolve();
+            return;
+        }
+        if (!Boolean.TRUE.equals(call.getBoolean("on", true))) {
+            nm.cancel(SLEEP_NOTE);
+            call.resolve();
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("sleep") == null) {
+            android.app.NotificationChannel ch = new android.app.NotificationChannel("sleep", "Sleep timer", android.app.NotificationManager.IMPORTANCE_LOW);
+            ch.setSound(null, null);
+            nm.createNotificationChannel(ch);
+        }
+        android.content.Intent open = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        android.app.PendingIntent pi = open == null ? null : android.app.PendingIntent.getActivity(ctx, SLEEP_NOTE, open, android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+        androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(ctx, "sleep")
+            .setSmallIcon(R.drawable.ic_lock_sleep)
+            .setContentTitle(call.getString("title", "Sleep timer ended"))
+            .setContentText(call.getString("text", ""))
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
+            .setAutoCancel(true)
+            .setTimeoutAfter(30 * 60 * 1000L)
+            .setContentIntent(pi);
+        try {
+            nm.notify(SLEEP_NOTE, b.build());
+        } catch (SecurityException ignored) {}
+        call.resolve();
+    }
 }
