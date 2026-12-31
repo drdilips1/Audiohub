@@ -6,7 +6,7 @@
 import { persisted, progress } from '../../lib/store.js';
 import { mainTitle, words } from '../../lib/match.js';
 import { profile, myRatings, rankForYou, knownTitles, rateKey } from './taste.js';
-import { audible } from '../sources/catalogs.js';
+import { audible } from '../../sources/catalogs.js';
 import { absSrc, localSrc } from '../sources/index.js';
 import { fixFor } from './meta.js';
 import { GENRES } from '../../screens/genres.js';

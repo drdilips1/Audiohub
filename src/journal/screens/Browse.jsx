@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { TopBar, Grid, Skeleton, Empty, Row } from '../components/common.jsx';
 import { ia, absSrc, cloud, hc, enabled } from '../sources/index.js';
-import { audible } from '../sources/catalogs.js';
+import { audible } from '../../sources/catalogs.js';
 import { lookup } from '../lib/meta.js';
 import { useStore } from '../../lib/store.js';
 import { nav } from '../lib/nav.js';

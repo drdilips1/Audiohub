@@ -12,7 +12,7 @@ import { waitlist, wait, cancel } from '../lib/waitlist.js';
 import { canDownload, downloadBook } from '../lib/downloads.js';
 import { translit } from '../../lib/translit.js';
 import { translatedTitle } from '../../lib/translations.js';
-import { booksIn, MARKETS } from '../sources/catalogs.js';
+import { booksIn, MARKETS } from '../../sources/catalogs.js';
 import * as qb from '../sources/qbit.js';
 import { cleanTitle, providerName } from '../sources/debrid.js';
 import { mainTitle, searchTitle, surname } from '../../lib/match.js';

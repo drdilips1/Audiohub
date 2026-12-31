@@ -20,7 +20,7 @@ import * as gr from '../../sources/goodreads.js';
 import * as topSrc from '../../sources/toplist.js';
 import * as pods from './podcasts.js';
 import * as ttsb from './ttsbooks.js';
-import { audible, googleBooks } from './catalogs.js';
+import { audible, googleBooks } from '../../sources/catalogs.js';
 import { settings, progress, cloudNames } from '../../lib/store.js';
 import { STORE } from '../../lib/edition.js';
 import { matches, mainTitle, words, otherBook } from '../../lib/match.js';

@@ -3,7 +3,7 @@
 import { persisted, library, progress } from '../../lib/store.js';
 import { metaNow } from './meta.js';
 import { mainTitle, matches } from '../../lib/match.js';
-import { audible } from '../sources/catalogs.js';
+import { audible } from '../../sources/catalogs.js';
 import { downloads } from './downloads.js';
 import { localCfg } from '../sources/local.js';
 
