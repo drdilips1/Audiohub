@@ -75,7 +75,21 @@ const THEMES = [
   ['amoled', 'Black'],
   ['sepia', 'Sepia'],
   ['paper', 'Paper'],
+  ['custom', 'Custom'],
 ];
+// Your own colours (Custom), and how the text lines up (owner, 31 Dec, after AudioBooth).
+const CUSTOM = { fg: '#2b2b2b', bg: '#e9f1e6' };
+const ALIGNS = [
+  ['justify', 'Justified'],
+  ['left', 'Left'],
+  ['center', 'Centre'],
+];
+const alignOf = (st) => st.readerAlign || (st.readerJustify === false ? 'left' : 'justify');
+const alignClass = (st) => ({ justify: '', left: ' nojustify', center: ' nojustify align-center' })[alignOf(st)] || '';
+const isLight = (hex) => {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 150;
+};
 
 /** A reader panel's title with its Close button. */
 function PanelHead({ title, onClose }) {
@@ -935,8 +949,8 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
 
   return (
     <div
-      class={`reader theme-${st.readerTheme} font-${st.readerFont}${st.readerJustify === false ? ' nojustify' : ''}${paged && pg ? ' paged' : ''}${nightLight ? ` nightlight w-${st.nightLightWarmth ?? 2}` : ''}`}
-      style={{ '--rs': st.readerSize + 'px', '--rl': st.readerLine || 1.72, '--rm': (st.readerMargin ?? 24) + 'px', ...(paged && pg ? { '--colw': pg.colW + 'px', '--gap': pg.gap + 'px', '--aw': pg.articleW + 'px' } : {}) }}
+      class={`reader theme-${st.readerTheme} font-${st.readerFont}${alignClass(st)}${st.readerTheme === 'custom' && isLight(st.readerBg || CUSTOM.bg) ? ' custom-light' : ''}${paged && pg ? ' paged' : ''}${nightLight ? ` nightlight w-${st.nightLightWarmth ?? 2}` : ''}`}
+      style={{ '--rs': st.readerSize + 'px', '--rl': st.readerLine || 1.72, '--rm': (st.readerMargin ?? 24) + 'px', ...(st.readerTheme === 'custom' ? { '--r-bg': st.readerBg || CUSTOM.bg, '--r-fg': st.readerFg || CUSTOM.fg, '--r-muted': `color-mix(in srgb, ${st.readerFg || CUSTOM.fg} 60%, ${st.readerBg || CUSTOM.bg})` } : {}), ...(paged && pg ? { '--colw': pg.colW + 'px', '--gap': pg.gap + 'px', '--aw': pg.articleW + 'px' } : {}) }}
     >
       <header class={'reader-bar' + (chrome ? '' : ' hidden')}>
         <button class="icon-btn" onClick={() => nav.back()} aria-label="Back">
@@ -1457,13 +1471,14 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
               </button>
             ))}
           </div>
-          <label class="reader-toggle">
-            <input type="checkbox" checked={st.readerJustify !== false} onChange={(e) => settings.patch({ readerJustify: e.currentTarget.checked })} />
-            <span>
-              <b>Justify text</b>
-              <small>Straight edges on both sides, with hyphenation</small>
-            </span>
-          </label>
+          <div class="reader-row labeled">
+            <span>Alignment</span>
+            {ALIGNS.map(([v, label]) => (
+              <button class={'pill small' + (alignOf(st) === v ? ' active' : '')} onClick={() => settings.patch({ readerAlign: v, readerJustify: v === 'justify' })}>
+                {label}
+              </button>
+            ))}
+          </div>
           <label class="reader-toggle">
             <input type="checkbox" checked={st.skipFrontMatter !== false} onChange={(e) => settings.patch({ skipFrontMatter: e.currentTarget.checked })} />
             <span>
@@ -1505,11 +1520,26 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
           </div>)}
           <div class="reader-row themes">
             {THEMES.map(([k, label]) => (
-              <button class={`theme-swatch t-${k}` + (st.readerTheme === k ? ' active' : '')} onClick={() => settings.patch({ readerTheme: k })}>
+              <button
+                class={`theme-swatch t-${k}` + (st.readerTheme === k ? ' active' : '')}
+                style={k === 'custom' ? { background: st.readerBg || CUSTOM.bg, color: st.readerFg || CUSTOM.fg } : null}
+                onClick={() => settings.patch({ readerTheme: k })}
+              >
                 {label}
               </button>
             ))}
           </div>
+          {st.readerTheme === 'custom' && (
+            <div class="reader-row labeled custom-colors">
+              <span>Colours</span>
+              <label>
+                <input type="color" value={st.readerFg || CUSTOM.fg} onInput={(e) => settings.patch({ readerFg: e.currentTarget.value })} /> Text
+              </label>
+              <label>
+                <input type="color" value={st.readerBg || CUSTOM.bg} onInput={(e) => settings.patch({ readerBg: e.currentTarget.value })} /> Page
+              </label>
+            </div>
+          )}
           <div class="nl-card">
             <label class="reader-toggle">
               <input type="checkbox" checked={nightLight} onChange={() => settings.patch(toggleNightLight(st))} />
