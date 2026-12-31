@@ -9,13 +9,13 @@ import { Icon } from '../../components/icons.jsx';
 import { useMeta, useSquareCover } from '../lib/meta.js';
 import { useLocalCover } from '../sources/local.js';
 import { useTileRating } from '../lib/ratings.js';
-import { useStore, progress, hideFromContinue } from '../../lib/store.js';
+import { useStore, progress, library, hideFromContinue } from '../../lib/store.js';
 import { readLater, toggleReadLater } from '../lib/readlists.js';
 import { fmtDuration, hiResCover } from '../../lib/format.js';
 import { coverColor } from '../../lib/color.js';
 import { sameWork } from '../lib/works.js';
 import { nav } from '../lib/nav.js';
-import { getDetails } from '../sources/index.js';
+import { getDetails, findOwnedQuick } from '../sources/index.js';
 import * as player from '../lib/player.js';
 
 const kindOf = (b) => (b.source === 'pod' ? 'Podcast' : b.kind === 'text' ? 'Ebook' : 'Audiobook');
@@ -38,13 +38,35 @@ export function useWash(book) {
   return c;
 }
 
+/**
+ * LISTEN on the banner (owner, 31 Dec): the book's page opens, and at the same time a copy plays when
+ * one is at hand — the book itself, the copy you played last (from your place), one in your library,
+ * else one on your Audiobookshelf / TorBox / Real-Debrid. Tapping the banner itself only opens the page.
+ */
+async function listenTo(b) {
+  nav.push('book', { book: b });
+  if (b.kind === 'audio') return player.openAndPlay(b, getDetails);
+  const audio = (x) => x && x.kind !== 'text' && x.source !== 'pod' && !/\.(epub|pdf|mobi|azw3?|cbz|cbr)$/i.test(x.rawName || '');
+  const mine = (x) => audio(x) && x.uid !== b.uid && sameWork(x, b);
+  const last = Object.values(progress.get())
+    .filter((p) => mine(p?.book) && !p.finished)
+    .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0))[0]?.book;
+  let copy = last || Object.values(library.get()).find(mine);
+  if (!copy) {
+    const f = await findOwnedQuick(b).catch(() => null);
+    copy = [...(f?.server || []), ...(f?.cloud || [])].find(audio);
+  }
+  if (!copy) return toast('No copy ready to play yet — pick one on this page');
+  toast(last ? 'Carrying on from your place' : 'Playing your copy');
+  player.openAndPlay(copy, getDetails);
+}
+
 /** One banner slide. */
 export function JrSlide({ book: raw, active, tag }) {
   const meta = useMeta(raw);
   const b = withMeta(raw, meta);
   const later = !!useStore(readLater)[b.uid];
   const rt = useTileRating(active ? b : null);
-  const playable = b.kind === 'audio';
   const square = useSquareCover(b.kind === 'text' || /^data:/.test(b.cover || '') || meta?.fixed ? null : b, true);
   const art = square || hiResCover(b.cover);
   const by = [b.author && `By ${firstName(b.author)}`, b.narrator && (firstName(b.narrator) === firstName(b.author) ? 'read by the author' : `read by ${firstName(b.narrator)}`)].filter(Boolean).join(' · ');
@@ -65,9 +87,8 @@ export function JrSlide({ book: raw, active, tag }) {
               class="jr-btn primary"
               onClick={(e) => {
                 e.stopPropagation();
-                if (!playable) return nav.push('book', { book: b });
-                nav.openOverlay('player');
-                player.openAndPlay(b, getDetails);
+                if (b.kind === 'text') return nav.push('book', { book: b });
+                listenTo(b);
               }}
             >
               <Icon name={b.kind === 'text' ? 'book' : 'play'} size={15} /> {b.kind === 'text' ? 'Read' : 'Listen'}
