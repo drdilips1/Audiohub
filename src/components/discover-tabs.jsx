@@ -1,5 +1,6 @@
 // Discover, browsing (nothing typed): five tabs — For you, Moods, Genres, Lists, Free classics — each section
 // with the same head (icon, title, See all), covers on the card edge, equal-width chips.
+import { BooksBehindFilms } from './film-lazy.jsx';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Row, Cover, Skeleton, Grid, cachedRow } from './common.jsx';
 import { Icon } from './icons.jsx';
@@ -19,6 +20,8 @@ import { GENRES } from '../screens/genres.js';
 import { TopLists } from './toplists-ui.jsx';
 
 export const discTab = persisted('discoverTab', 'you');
+// Discover opens on For you each time the app starts (owner, 31 Dec); the pick holds while it's open.
+discTab.set('you');
 const TABS = [
   ['you', 'For you'],
   ['moods', 'Moods'],
@@ -500,7 +503,12 @@ export function DiscoverBrowse() {
           </select>
         </label>
       )}
-      <div key={lang}>{tab === 'moods' ? <Moods /> : tab === 'genres' ? <Genres /> : tab === 'lists' ? <Lists /> : tab === 'free' ? <FreeClassics /> : <ForYou />}</div>
+      <div key={lang}>{tab === 'moods' ? <Moods /> : tab === 'genres' ? <Genres /> : tab === 'lists' ? (
+            <>
+              <BooksBehindFilms />
+              <Lists />
+            </>
+          ) : tab === 'free' ? <FreeClassics /> : <ForYou />}</div>
     </div>
   );
 }

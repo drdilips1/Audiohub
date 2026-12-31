@@ -3,7 +3,7 @@
 // Android full edition only; loaded on demand (lazy) so the store edition never carries it.
 import { useEffect, useState } from 'preact/hooks';
 import { TopBar, Cover } from './common.jsx';
-import { FilmSheets } from './on-screen.jsx';
+import { FilmSheets, quickPlay } from './on-screen.jsx';
 import { canWatch, filmPlaces, filmList, adaptations, filmMeta, yourBooks, booksBehindFilms, behindBook } from '../lib/onscreen.js';
 import { useStore, progress } from '../lib/store.js';
 import { firstCover } from '../lib/meta.js';
@@ -108,7 +108,7 @@ export function Watchroom() {
                 film={p.film}
                 line={[p.ep ? `S${p.ep.season} E${p.ep.episode}` : '', left(p), p.film.year].filter(Boolean).join(' · ')}
                 pct={p.dur ? (p.pos / p.dur) * 100 : 0}
-                onClick={() => setOpen({ kind: 'watch', film: p.film, ep: p.ep, book: p.book })}
+                onClick={() => quickPlay({ film: p.film, ep: p.ep, book: p.book })}
               />
             ))
           ) : (
