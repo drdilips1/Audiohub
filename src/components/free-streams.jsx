@@ -36,6 +36,31 @@ export function useFreeHits(title, author) {
 /** The site a free copy is on, by name (LibriVox, Parable…). */
 export const freeSite = (h) => NAMES[siteOf(h)] || 'free';
 
+/** The free copies of a book on LibriVox and the free sites (exact matches; kept for the session). Also
+ *  used by the Home banner's LISTEN when you have no copy of your own (owner, 31 Dec). */
+export function searchFree(title, author) {
+  const q = keyOf(title || '', author);
+  if (!q) return Promise.resolve([]);
+  if (cache.has(q)) return Promise.resolve(cache.get(q));
+  const failed = [];
+  return Promise.all(
+    Object.entries(IMPL).map(([key, impl]) =>
+      impl
+        .search(q, title)
+        .catch(() => impl.search(mainTitle(title), title))
+        .catch((e) => (failed.push(`${NAMES[key]}: ${e.message || 'no answer'}`), []))
+        .then((list) => list.filter((h) => sameBook(h, title, author)).slice(0, 2)),
+    ),
+  ).then((lists) => {
+    const all = Object.assign(lists.flat(), { failed });
+    // A site that didn't answer is asked again next time (not kept as "not there").
+    if (!failed.length) cache.set(q, all);
+    found.set(q, all);
+    foundSubs.forEach((f) => f());
+    return all;
+  });
+}
+
 export function FreeStreams({ title, author, compact = false }) {
   const q = `${mainTitle(title)} ${surname(author || '')}`.trim();
   const [hits, setHits] = useState(() => cache.get(q) || null);
@@ -45,21 +70,7 @@ export function FreeStreams({ title, author, compact = false }) {
   useEffect(() => {
     if (!q || cache.has(q)) return;
     let alive = true;
-    const failed = [];
-    Promise.all(
-      Object.entries(IMPL).map(([key, impl]) =>
-        impl
-          .search(q, title)
-          .catch(() => impl.search(mainTitle(title), title))
-          .catch((e) => (failed.push(`${NAMES[key]}: ${e.message || 'no answer'}`), []))
-          .then((list) => list.filter((h) => sameBook(h, title, author)).slice(0, 2)),
-      ),
-    ).then((lists) => {
-      const all = Object.assign(lists.flat(), { failed });
-      // A site that didn't answer is asked again next time (not kept as "not there").
-      if (!failed.length) cache.set(q, all);
-      if (alive) setHits(all);
-    });
+    searchFree(title, author).then((all) => alive && setHits(all));
     return () => (alive = false);
   }, [q]);
   // Shown only when it found the book (owner, 27 Dec): no "looking", "not on the free sites" or
