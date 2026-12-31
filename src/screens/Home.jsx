@@ -49,6 +49,7 @@ import { playHistory } from '../lib/history.js';
 import { pickForNow, slotWords, slotNow, dayKey } from '../lib/timeofday.js';
 import { aiOn, aiReady } from '../lib/ai.js';
 import { rollTheme, previousLook } from '../lib/theme.js';
+import { FilmContinueLine } from '../components/film-lazy.jsx';
 
 // Picks for the banner: the user's own services first; free classics only as a fallback.
 // Shows the last banner instantly, then merges each service as it answers
@@ -624,6 +625,7 @@ function ContinueRow() {
           <Hide p={top} />
         </button>
         <ComeBackCard slim />
+        <FilmContinueLine />
         <NowPick skip={items.slice(0, 1).map(([u]) => u)} />
       </div>
 

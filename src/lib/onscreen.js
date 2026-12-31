@@ -167,6 +167,30 @@ export async function filmMeta(film) {
   };
 }
 
+/**
+ * Which book a film is based on and where that book sits in its series (owner, 31 Dec: "Dune: Part Two
+ * covers book 1"): { book, series, n } from Wikidata, kept 30 days (none: 7). Wikidata can't say which
+ * half of a book a film covers, so only the book and its number.
+ */
+const sources = persisted('filmSources', {});
+export async function filmSource(imdb) {
+  const kept = sources.get()[imdb];
+  if (kept && Date.now() - kept.at < (kept.book ? 30 : 7) * DAY) return kept.book ? kept : null;
+  const id = String(imdb).replace(/[^a-z0-9]/gi, '');
+  const query = `SELECT ?bl ?sl ?n WHERE { ?film wdt:P345 "${id}"; wdt:P144 ?b.
+  ?b rdfs:label ?bl FILTER(LANG(?bl) = "en" || LANG(?bl) = "mul")
+  OPTIONAL { ?b p:P179 ?st. ?st ps:P179 ?s. OPTIONAL { ?st pq:P1545 ?n } ?s rdfs:label ?sl FILTER(LANG(?sl) = "en" || LANG(?sl) = "mul") } } LIMIT 6`;
+  const j = await getJson('https://query.wikidata.org/sparql?' + new URLSearchParams({ format: 'json', query }), { timeout: 15000 }).catch(() => null);
+  if (!j) return null; // not reached: ask again next time
+  const rows = j.results?.bindings || [];
+  const r = rows.find((x) => x.n) || rows.find((x) => x.sl) || rows[0];
+  const out = r ? { book: r.bl.value, series: r.sl?.value || '', n: Number(r.n?.value) || 0 } : {};
+  sources.set((m) => ({ ...m, [imdb]: { at: Date.now(), ...out } }));
+  return out.book ? out : null;
+}
+/** "Book 2 of the Dune series" (or "" when Wikidata has no number). */
+export const seriesLine = (src) => (src?.n && src.series ? `Book ${src.n} of the ${src.series.replace(/ (series|saga|trilogy)$/i, '')} series` : '');
+
 // ---- streams from your add-on ---------------------------------------------------------------------
 const has = (list, name) => (list || []).some((r) => r === name || r?.name === name);
 /** Your add-ons that give film / series streams. */

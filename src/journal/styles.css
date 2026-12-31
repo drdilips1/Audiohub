@@ -13780,3 +13780,18 @@ body:has(.screen.book)::before { display: none; }
 .os-row .os-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .os-row .os-film b { font-size: 12px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .os-row .os-film small { font-size: 11px; color: var(--muted); }
+
+/* Book-to-screen (owner, 31 Dec): series label, book and screen side by side, spoiler blur, films on Home. */
+.os-ser { margin-left: 6px; font-size: 11.5px; vertical-align: 1px; }
+.os-both { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, var(--surface)); display: grid; gap: 8px; }
+.os-both-r { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; font-size: 12.5px; }
+.os-both-r > span { font-weight: 600; color: var(--text); }
+.os-both-r .os-ep-bar { margin: 0; height: 5px; border-radius: 3px; }
+.os-both-r small { color: var(--muted); white-space: nowrap; }
+.os-blur { filter: blur(4px); cursor: pointer; user-select: none; }
+.os-book small { display: block; }
+.os-book .os-btn { flex: none; padding: 8px 14px; white-space: nowrap; }
+.jr-film-poster, .film-line-poster { display: block; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.jr-film-poster img, .film-line-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.film-line-poster { aspect-ratio: 2 / 3; }
+.jr-film-poster img, .film-line-poster img { opacity: 1 !important; }
