@@ -13640,3 +13640,14 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 .custom-colors input[type='color'] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: none; }
 .reader.theme-custom .reader-panel .pill.active,
 .reader.theme-custom .reader-panel .pill.active svg { background: var(--r-fg); color: var(--r-bg); border-color: transparent; }
+
+/* Settings → Playback: Play start timer (from Audiohub+) */
+.play-start .ps-steps { display: grid; gap: 5px; margin: 8px 0 4px; }
+.play-start .ps-step { display: grid; grid-template-columns: 8.5em 1fr 3.4em; align-items: center; gap: 8px; font-size: 12.5px; }
+.play-start .ps-name { color: var(--text-2, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-start .ps-bar { height: 7px; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
+.play-start .ps-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.play-start .ps-sec { text-align: right; font-variant-numeric: tabular-nums; }
+.play-start .ps-why { display: block; margin-top: 4px; }
+.play-start .ps-list { display: grid; gap: 2px; margin: 8px 0 4px; }
+.play-start .ps-item { text-align: left; font-size: 12.5px; }

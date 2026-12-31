@@ -1,3 +1,4 @@
+import { record as playStartRecord, keep as keepPlayStart } from '../../lib/playstart.js';
 import { Capacitor } from '@capacitor/core';
 // Global audiobook player: multi-track books, chapters, speed, sleep timer,
 // bookmarks, progress persistence and system media controls. Audio output is
@@ -350,6 +351,10 @@ function stepTo(phase) {
   timing.phase = phase;
   timing.at = n;
 }
+// A step the screen doesn't show (the phone-copy check, the lock-screen cover): timed all the same.
+function mark(label) {
+  if (timing && timing.phase !== label) stepTo(label);
+}
 function stopTiming() {
   if (timing) clearInterval(timing.iv);
   timing = null;
@@ -376,6 +381,9 @@ function endTiming(src) {
   const steps = tm.steps.filter(([, ms]) => ms >= 50).map(([p, ms]) => `${p.replace(/…$/, '').replace(/ — .*$/, '').slice(0, 48)} ${sec(ms)}`);
   const line = `${sec(total)} — “${String(tm.title).slice(0, 40)}” (${src || tm.src}): ${steps.join(' · ') || 'at once'}; app busy up to ${sec(tm.busy)}; storage ${storageMb().toFixed(1)} MB`;
   import('./report.js').then(({ logError }) => logError('Play timing', line)).catch(() => {});
+  try {
+    keepPlayStart(playStartRecord({ title: tm.title, src: src || tm.src, total, steps: tm.steps, busy: tm.busy, prefetched: tm.prefetched })); // Settings → Playback → Play start timer
+  } catch {}
 }
 
 // --- engine -----------------------------------------------------------------
@@ -712,8 +720,11 @@ async function loadTrack(i, startAt = 0, autoplay = true) {
     if (token !== loadToken) return;
     if (!url) throw new Error('No playable stream for this part');
     const b = state.book;
+    const was = state.phase;
+    mark('Lock-screen cover');
     const art = await lockArtNow(b);
     if (token !== loadToken) return;
+    mark(was || 'Connecting…');
     await engine.load(url, {
       start: startAt,
       autoplay,
@@ -885,7 +896,10 @@ export async function openAndPlay(book, getDetails, opts) {
   try {
     const early = ready.get(book.uid);
     ready.delete(book.uid);
-    if (early?.details && Date.now() - early.t < 15 * 60e3) return playBook(early.details, opts);
+    if (early?.details && Date.now() - early.t < 15 * 60e3) {
+      if (timing) timing.prefetched = true; // got ready on the book page: the timer says so
+      return playBook(early.details, opts);
+    }
     const asked = getDetails(book, { fast: true });
     // Your server slow to answer: look for a copy ready in TorBox / Real-Debrid meanwhile, and
     // play whichever is ready first (as quick as tapping an instant source yourself).
@@ -1056,6 +1070,7 @@ export async function playBook(details, { index, time, globalStart, percent, aut
   }
   // The same book is also on this phone ("On this phone" folders): play that, not the cloud.
   if (!wasRescue && !exact && details && !details.offline && !NO_PHONE_SWAP.has(details.source) && details.kind !== 'text') {
+    mark('Looking on this phone…');
     const phone = await phoneCopy(details).catch(() => null);
     if (phone) {
       const p = progress.get()[details.uid];
