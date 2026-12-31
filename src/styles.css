@@ -13862,3 +13862,9 @@ body:has(.screen.book)::before { display: none; }
 .full-player.fp-full .fp-hero .cover { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 84%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 84%, transparent 100%); }
 :root[data-mode='light'] .full-player .fp-bg.fp-flow .glow { background: color-mix(in srgb, var(--g1) 34%, #efe6d6); }
 :root[data-mode='light'] .full-player .fp-bg.fp-flow .glow > i { opacity: 0.85; }
+/* Imperceptible fade (owner: "doesn't look like an imperceptible fade or merge"): an eased mask over the lower 42 %
+   (no visible band), the cover a touch taller so the fade happens over the picture; at night darker, not hazy. */
+.full-player.fp-full .fp-hero { height: min(118vw, 62vh); }
+.full-player.fp-full .fp-hero .cover { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0,0,0,0.96) 64%, rgba(0,0,0,0.88) 70%, rgba(0,0,0,0.75) 76%, rgba(0,0,0,0.58) 82%, rgba(0,0,0,0.4) 87%, rgba(0,0,0,0.23) 92%, rgba(0,0,0,0.1) 96%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0,0,0,0.96) 64%, rgba(0,0,0,0.88) 70%, rgba(0,0,0,0.75) 76%, rgba(0,0,0,0.58) 82%, rgba(0,0,0,0.4) 87%, rgba(0,0,0,0.23) 92%, rgba(0,0,0,0.1) 96%, transparent 100%); }
+.full-player.night.fp-full .fp-hero .cover { opacity: 1; filter: brightness(0.62) sepia(0.2); }
+.full-player.fp-full .fp-top .badge { background: rgba(0, 0, 0, 0.5) !important; border-color: rgba(255, 255, 255, 0.25) !important; color: #fff !important; }
