@@ -718,6 +718,8 @@ export function Book({ book: initial, surprise: fromDice }) {
       )}
         </>
       )}
+      {/* On screen (owner, 31 Dec): films and series of this book, played in the app — up here, not at the bottom. */}
+      {book.source !== "pod" && book.source !== "sum" && !book.comic && <OnScreen book={book} />}
       {book.kind === "discover" && (
         <section class="pad" id="where-to-get">
           <h3 class="section-label">{book.comic ? "Where to read it" : "Where to listen or read"}</h3>
@@ -814,8 +816,6 @@ export function Book({ book: initial, surprise: fromDice }) {
           deps={[book.uid, authorKey]}
         />
       )}
-      {/* On screen (owner, 31 Dec): films and series of this book, played in the app. */}
-      {settled && book.source !== "pod" && book.source !== "sum" && <OnScreen book={book} />}
       {settled && <RelatedRows book={book} />}
       <div class="footer-space" />
       </div>

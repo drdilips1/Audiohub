@@ -20,18 +20,30 @@ const DAY = 864e5;
 const SERIES = new Set(['Q5398426', 'Q1259759', 'Q526877', 'Q117467246', 'Q63952888']); // TV series, miniseries, web series…
 const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
-/** The SPARQL for films / series "based on" a book with this title by an author with this surname. */
+/** Step 1: the book (label in English or "mul", by an author with this surname) and the series it's part of.
+ *  Two small queries: one joined query makes Wikidata scan every name and time out. */
 export function adaptationQuery(title, sur) {
-  return `SELECT ?imdb (SAMPLE(?l) AS ?label) (MIN(?y) AS ?year) (GROUP_CONCAT(DISTINCT STR(?i)) AS ?inst) WHERE {
+  return `SELECT DISTINCT ?book ?ser WHERE {
   { ?book rdfs:label "${esc(title)}"@en } UNION { ?book rdfs:label "${esc(title)}"@mul }
   ?book wdt:P50 ?a. ?a rdfs:label ?an.
   FILTER((LANG(?an) = "en" || LANG(?an) = "mul") && CONTAINS(LCASE(?an), "${esc(sur.toLowerCase())}"))
-  ?film wdt:P144 ?book; wdt:P345 ?imdb. FILTER(STRSTARTS(?imdb, "tt"))
-  FILTER NOT EXISTS { ?film wdt:P31/wdt:P279* wd:Q7889 } # not video games
+  OPTIONAL { ?book wdt:P179 ?ser }
+} LIMIT 20`;
+}
+
+/** Step 2: films / series based on those books ("b") or their series ("s"), with an IMDb ID; no games, no adult films. */
+export function filmsQuery(books, series) {
+  const q = (u) => 'wd:' + String(u).split('/').pop().replace(/[^A-Z0-9]/gi, '');
+  const vals = [...books.map((b) => `(${q(b)} "b")`), ...series.map((x) => `(${q(x)} "s")`)].join(' ');
+  return `SELECT ?imdb (MIN(?via) AS ?how) (SAMPLE(?l) AS ?label) (MIN(?y) AS ?year) (GROUP_CONCAT(DISTINCT STR(?i)) AS ?inst) WHERE {
+  VALUES (?src ?via) { ${vals} }
+  ?film wdt:P144 ?src; wdt:P345 ?imdb. FILTER(STRSTARTS(?imdb, "tt"))
+  FILTER NOT EXISTS { ?film wdt:P31/wdt:P279* wd:Q7889 }
+  FILTER NOT EXISTS { ?film wdt:P136/wdt:P279* wd:Q185529 }
   OPTIONAL { ?film rdfs:label ?l FILTER(LANG(?l) = "en" || LANG(?l) = "mul") }
   OPTIONAL { ?film wdt:P577 ?d } BIND(YEAR(?d) AS ?y)
   OPTIONAL { ?film wdt:P31 ?i }
-} GROUP BY ?imdb LIMIT 60`;
+} GROUP BY ?imdb LIMIT 80`;
 }
 
 /** Wikidata's answer → [{ imdb, title, year, type: 'movie' | 'series' }], one per IMDb ID, oldest year. */
@@ -40,14 +52,18 @@ export function parseAdaptations(json) {
   for (const b of json?.results?.bindings || []) {
     const imdb = b.imdb?.value;
     if (!/^tt\d+$/.test(imdb || '')) continue;
-    const x = by.get(imdb) || { imdb, title: b.label?.value || '', year: 0, type: 'movie' };
+    const x = by.get(imdb) || { imdb, title: b.label?.value || '', year: 0, type: 'movie', viaSeries: b.how?.value === 's' };
     const y = Number(b.year?.value) || 0;
     if (y && (!x.year || y < x.year)) x.year = y;
     if (!x.title && b.label?.value) x.title = b.label.value;
     if (String(b.inst?.value || '').split(' ').some((u) => SERIES.has(u.split('/').pop()))) x.type = 'series';
     by.set(imdb, x);
   }
-  return [...by.values()].sort((a, b) => (b.year || 0) - (a.year || 0));
+  const all = [...by.values()];
+  // From the book's series (Game of Thrones ← A Song of Ice and Fire): TV series only, unless the book itself has none
+  // (fan films of the Harry Potter series stay out of Philosopher's Stone).
+  const direct = all.filter((f) => !f.viaSeries);
+  return (direct.length ? [...direct, ...all.filter((f) => f.viaSeries && f.type === 'series')] : all).sort((a, b) => (b.year || 0) - (a.year || 0));
 }
 
 /** Films and series based on this book (newest first); [] when none are known. Kept for 30 days. */
@@ -55,12 +71,20 @@ export async function adaptations(book) {
   const title = mainTitle(book?.title || '');
   const sur = surname(book?.author || '');
   if (!title || !sur) return [];
-  const key = `${title.toLowerCase()}|${sur.toLowerCase()}`;
+  const key = `v2|${title.toLowerCase()}|${sur.toLowerCase()}`;
   const kept = memo.get()[key];
-  if (kept && Date.now() - kept.at < 30 * DAY) return kept.list;
-  const url = 'https://query.wikidata.org/sparql?' + new URLSearchParams({ format: 'json', query: adaptationQuery(title, sur) });
-  const json = await getJson(url, { timeout: 20000 });
-  const list = parseAdaptations(json).slice(0, 20);
+  // Found: kept 30 days. None found: asked again after 3 days (Wikidata gets new links).
+  if (kept && Date.now() - kept.at < (kept.list.length ? 30 : 3) * DAY) return kept.list;
+  const ask = (query) => {
+    const url = 'https://query.wikidata.org/sparql?' + new URLSearchParams({ format: 'json', query });
+    return getJson(url, { timeout: 20000 }).catch(() => getJson(url, { timeout: 20000, fresh: true }));
+  };
+  const found = (await ask(adaptationQuery(title, sur)))?.results?.bindings || [];
+  const books = [...new Set(found.map((b) => b.book?.value).filter(Boolean))].slice(0, 10);
+  const series = [...new Set(found.map((b) => b.ser?.value).filter(Boolean))].slice(0, 5);
+  let list = books.length ? parseAdaptations(await ask(filmsQuery(books, series))).slice(0, 20) : [];
+  // Wikidata missed it (owner, 31 Dec: "hit and miss"): Cinemeta films / series with exactly the book's name.
+  if (!list.length) list = await sameName(title, sur);
   memo.set((m) => {
     const next = { ...m, [key]: { at: Date.now(), list } };
     const keys = Object.keys(next);
@@ -71,6 +95,40 @@ export async function adaptations(book) {
 }
 
 const cine = (type, imdb) => getJson(`https://v3-cinemeta.strem.io/meta/${type}/${imdb}.json`, { timeout: 15000 }).then((j) => j?.meta || null, () => null);
+
+/** "The Shining" ~ "Shining", "A Game of Thrones" ~ "Game of Thrones", "Shōgun" ~ "Shogun". */
+export const sameTitle = (a, b) => {
+  const n = (t) =>
+    String(t || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9 ]+/g, ' ')
+      .replace(/^\s*(the|a|an)\s+/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  return !!n(a) && n(a) === n(b);
+};
+/** Only when Cinemeta names the author too (writer or description): "Sapiens" the film isn't Harari's book. */
+async function sameName(title, sur) {
+  const q = encodeURIComponent(title);
+  const found = await Promise.all(
+    ['movie', 'series'].map((type) =>
+      getJson(`https://v3-cinemeta.strem.io/catalog/${type}/top/search=${q}.json`, { timeout: 15000 }).then(
+        (j) => (j?.metas || []).slice(0, 5).filter((m) => /^tt\d+$/.test(m.id || '') && sameTitle(m.name, title)).map((m) => ({ imdb: m.id, title: m.name, year: Number(String(m.releaseInfo || '').slice(0, 4)) || 0, type })),
+        () => [],
+      ),
+    ),
+  );
+  const byAuthor = await Promise.all(
+    found.flat().slice(0, 6).map((f) =>
+      cine(f.type, f.imdb).then((m) => (m && `${(m.writer || []).join(' ')} ${m.description || ''}`.toLowerCase().includes(sur.toLowerCase()) ? f : null)),
+    ),
+  );
+  return byAuthor.filter(Boolean);
+}
+
 /** Poster, length, cast and episodes from Cinemeta (what Dipash uses). found: false when Cinemeta has no film or
  *  series by that ID (a game, a stage play…): not shown. type: Cinemeta's, when Wikidata called it otherwise. */
 export async function filmMeta(film) {
