@@ -200,3 +200,57 @@ export function BooksBehindFilms() {
     </section>
   );
 }
+
+/** Films and episodes you're part-way through (one per film, newest first) — for Home's Continue. */
+function filmsGoing(places) {
+  const seen = new Set();
+  return Object.entries(places)
+    .filter(([, p]) => p.film && p.pos > 30 && !p.done && !(p.dur && p.pos / p.dur > 0.95))
+    .sort((a, b) => (b[1].at || 0) - (a[1].at || 0))
+    .filter(([, p]) => !seen.has(p.film.imdb) && seen.add(p.film.imdb))
+    .slice(0, 4);
+}
+const epText = (p) => (p.ep ? `S${p.ep.season} E${p.ep.episode} · ` : '') + left(p);
+
+/** Journal Home → "Where you left off": your films sit in the same row as your books (owner, 31 Dec). */
+export function FilmContinueCards() {
+  const places = useStore(filmPlaces);
+  if (!canWatch()) return null;
+  return filmsGoing(places).map(([id, p]) => (
+    <div key={id} class="jr-cc jr-cc-film" role="button" onClick={() => quickPlay({ film: p.film, ep: p.ep, book: p.book })}>
+      <span class="cover jr-film-poster">{p.film.poster && <img src={p.film.poster} alt="" loading="lazy" />}</span>
+      <div class="jr-cc-text">
+        <b>{p.film.title}</b>
+        <span class="jr-caps">{[p.film.year, p.ep ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</span>
+        <i class="jr-prog">
+          <i style={{ width: `${p.dur ? Math.round((p.pos / p.dur) * 100) : 0}%` }} />
+        </i>
+        <small>{epText(p)}</small>
+      </div>
+    </div>
+  ));
+}
+
+/** Classic Home → the Continue card: a slim line for the film or episode you stopped part-way. */
+export function FilmContinueLine() {
+  const places = useStore(filmPlaces);
+  if (!canWatch()) return null;
+  const top = filmsGoing(places)[0];
+  if (!top) return null;
+  const [, p] = top;
+  const play = (e) => (e.stopPropagation(), quickPlay({ film: p.film, ep: p.ep, book: p.book }));
+  return (
+    <div class="cb-line film-line" role="button" onClick={play}>
+      <span class="cb-cover film-line-poster">{p.film.poster && <img src={p.film.poster} alt="" loading="lazy" />}</span>
+      <div class="cb-text">
+        <span>
+          Carry on watching <b>{p.film.title}</b>
+        </span>
+        <small>{epText(p)}</small>
+      </div>
+      <button class="pill small active cb-play" aria-label="Carry on watching" onClick={play}>
+        ▶
+      </button>
+    </div>
+  );
+}

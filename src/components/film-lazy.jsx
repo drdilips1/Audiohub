@@ -15,3 +15,5 @@ function later(name) {
 export const Watchroom = later('Watchroom');
 export const WatchroomEntry = later('WatchroomEntry');
 export const BooksBehindFilms = later('BooksBehindFilms');
+export const FilmContinueCards = later('FilmContinueCards');
+export const FilmContinueLine = later('FilmContinueLine');

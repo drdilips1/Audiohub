@@ -18,6 +18,7 @@ import { nav } from '../lib/nav.js';
 import { getDetails, findOwnedQuick } from '../sources/index.js';
 import * as player from '../lib/player.js';
 import { STORE } from '../lib/edition.js';
+import { FilmContinueCards } from './film-lazy.jsx';
 
 const kindOf = (b) => (b.source === 'pod' ? 'Podcast' : b.kind === 'text' ? 'Ebook' : 'Audiobook');
 const firstName = (s) => String(s || '').split(',')[0].trim();
@@ -190,6 +191,7 @@ export function JrContinue({ empty }) {
             </div>
           );
         })}
+        <FilmContinueCards />
       </div>
     </section>
   );

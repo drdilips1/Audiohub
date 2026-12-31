@@ -4,8 +4,12 @@
 // oldest first. Shared by both looks (lib/onscreen.js does the work); the Watchroom uses FilmSheets too.
 import { useEffect, useState } from 'preact/hooks';
 import { registerPlugin } from '@capacitor/core';
-import { canWatch, adaptations, filmMeta, movieAddons, streamsFor, watch, filmPlaces, filmList, markFilm, isRetelling, bookVsFilm } from '../lib/onscreen.js';
-import { useStore } from '../lib/store.js';
+import { canWatch, adaptations, filmMeta, movieAddons, streamsFor, watch, filmPlaces, filmList, markFilm, isRetelling, bookVsFilm, filmSource, seriesLine } from '../lib/onscreen.js';
+import { useStore, progress, library } from '../lib/store.js';
+import { fmtDuration } from '../lib/format.js';
+import { sameWork } from '../lib/works.js';
+import { getDetails, findOwnedQuick } from '../sources/index.js';
+import * as player from '../lib/player.js';
 import { nav } from '../lib/nav.js';
 import { Cover } from './common.jsx';
 
@@ -264,11 +268,14 @@ function FilmDetails({ film, meta, book, onWatch, onSources, onFilm, onBookPage,
   const mine = list[film.imdb] || {};
   const [diff, setDiff] = useState(undefined); // undefined: asking; null: none
   const [spoil, setSpoil] = useState(false);
+  const [src, setSrc] = useState(null);
   useEffect(() => {
     let alive = true;
     setDiff(undefined);
     setSpoil(false);
+    setSrc(null);
     bookVsFilm(film.imdb).then((d) => alive && setDiff(d), () => alive && setDiff(null));
+    filmSource(film.imdb).then((x) => alive && setSrc(x), () => {});
     return () => (alive = false);
   }, [film.imdb]);
   const m = meta || {};
@@ -320,15 +327,17 @@ function FilmDetails({ film, meta, book, onWatch, onSources, onFilm, onBookPage,
                 <b>Cast</b> {m.castList.join(', ')}
               </div>
             )}
-            {book?.title && (
+            {(src?.book || book?.title) && (
               <div>
-                <b>Based on</b> {book.title}
-                {book.author ? ` · ${book.author}` : ''}
+                <b>Based on</b> {src?.book || book.title}
+                {book?.author ? ` · ${book.author}` : ''}
+                {seriesLine(src) && <span class="os-chip os-ser">{seriesLine(src)}</span>}
               </div>
             )}
           </div>
           {m.about && !/^plot unknown/i.test(m.about) && <p class="os-about">{m.about}</p>}
           <p class="os-hint">Tap Watch to play the best copy · hold it to pick one</p>
+          {book?.title && <BothBars film={film} meta={m} book={book} />}
           <button class="os-link" onClick={() => markFilm(film, meta, book, 'watched', !mine.watched)}>
             {mine.watched ? '✓ Watched' : 'Mark as watched'}
           </button>
@@ -386,6 +395,10 @@ function Episodes({ film, meta, book, onSources }) {
   const [season, setSeason] = useState(last ? Number(last[0].split(':')[1]) || seasons[0] : seasons[0]);
   const [all, setAll] = useState(false);
   const eps = meta.videos.filter((v) => v.season === season);
+  // Spoiler guard (owner, 31 Dec): summaries after the furthest episode you've reached stay blurred until tapped.
+  const order = (v) => v.season * 1000 + v.episode;
+  const reached = Math.max(0, ...meta.videos.filter((v) => places[v.id]).map(order));
+  const [shown, setShown] = useState({});
   return (
     <section class="os-sec">
       <h4 class="os-h">Episodes</h4>
@@ -407,7 +420,20 @@ function Episodes({ film, meta, book, onSources }) {
               <b>
                 {v.episode} · {v.name}
               </b>
-              {v.about && <small>{v.about}</small>}
+              {v.about &&
+                (order(v) > reached + 1 && !shown[v.id] ? (
+                  <small
+                    class="os-blur"
+                    role="button"
+                    title="Tap to show"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => (e.stopPropagation(), setShown({ ...shown, [v.id]: true }))}
+                  >
+                    {v.about}
+                  </small>
+                ) : (
+                  <small>{v.about}</small>
+                ))}
               {p?.dur > 0 && (
                 <i class="os-ep-bar">
                   <i style={{ width: `${Math.min(100, (p.pos / p.dur) * 100)}%` }} />
@@ -422,27 +448,109 @@ function Episodes({ film, meta, book, onSources }) {
           All {eps.length} episodes
         </button>
       )}
-      <p class="os-hint">Tap an episode to play · hold it for the sources</p>
+      <p class="os-hint">Tap an episode to play · hold it for the sources{reached ? '' : ' · later summaries blurred: tap to show'}</p>
     </section>
   );
 }
 
 /** The book it came from: opens its page (where it plays / reads), or goes back to it if that's where we came from. */
 function FromBook({ book, onBookPage, onClose }) {
-  // From the book's own page: back to it; from the Watchroom / elsewhere: open it.
-  const go = () => (onClose(), onBookPage ? window.scrollTo({ top: 0, behavior: 'smooth' }) : nav.push('book', { book }));
+  // The card: from the book's own page back to it; from the Watchroom / elsewhere, open it.
+  const open = () => (onClose(), onBookPage ? window.scrollTo({ top: 0, behavior: 'smooth' }) : nav.push('book', { book }));
+  const mine = bookPlace(book);
+  const by = [book.author, book.narrator && `read by ${String(book.narrator).split(',')[0]}`].filter(Boolean).join(' · ');
+  const facts = [book.year, book.duration > 0 && fmtDuration(book.duration), mine && `${Math.round(mine.frac * 100)}% ${mine.p.kind === 'text' ? 'read' : 'listened'}`].filter(Boolean).join(' · ');
   return (
     <section class="os-sec">
       <h4 class="os-h">Read or listen first</h4>
-      <button class="os-book" onClick={go}>
+      <div class="os-book" role="button" onClick={open}>
         <Cover book={book} />
         <span>
           <b>{book.title}</b>
-          {[book.author, book.year].filter(Boolean).join(' · ')}
+          {by && <small>{by}</small>}
+          {facts && <small>{facts}</small>}
         </span>
-        <i class="os-btn pri">Open book</i>
-      </button>
+        {book.kind !== 'text' && (
+          <button class="os-btn pri" onClick={(e) => (e.stopPropagation(), onClose(), listenTo(book))}>
+            ▶ {mine ? 'Carry on' : 'Listen'}
+          </button>
+        )}
+      </div>
     </section>
+  );
+}
+
+const hm = (sec) => {
+  const m = Math.round(sec / 60);
+  return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m} min`;
+};
+
+/** Your place in this book (any copy of it): { p, frac } or null. */
+function bookPlace(book) {
+  const p = Object.values(progress.get())
+    .filter((x) => x?.book && sameWork(x.book, book))
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (!p) return null;
+  const frac = p.finished ? 1 : p.kind === 'text' ? Number(p.percent) || 0 : p.total ? (p.global || 0) / p.total : Number(p.percent) || 0;
+  return { p, frac: Math.min(1, Math.max(0, frac)) };
+}
+
+/**
+ * ▶ Listen on the film page (owner, 31 Dec): plays at once when a copy is at hand — your place in it, a
+ * copy in your library, else one on your Audiobookshelf / TorBox / Real-Debrid; otherwise the book page.
+ */
+async function listenTo(b) {
+  const audio = (x) => x && x.kind !== 'text' && x.source !== 'pod' && !/\.(epub|pdf|mobi|azw3?|cbz|cbr)$/i.test(x.rawName || '');
+  const mine = (x) => audio(x) && sameWork(x, b);
+  const last = Object.values(progress.get())
+    .filter((p) => mine(p?.book) && !p.finished)
+    .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0))[0]?.book;
+  let copy = last || (b.kind === 'audio' ? b : null) || Object.values(library.get()).find(mine);
+  if (!copy) {
+    say('Looking for your copy…');
+    const f = await findOwnedQuick(b).catch(() => null);
+    copy = [...(f?.server || []), ...(f?.cloud || [])].find(audio);
+  }
+  if (!copy) return nav.push('book', { book: b }), say('No copy ready yet — pick one on the book page');
+  say(last ? 'Carrying on from your place' : 'Playing your copy');
+  nav.openOverlay('player');
+  player.openAndPlay(copy, getDetails);
+}
+
+/** Book and screen side by side (owner, 31 Dec): how far you are in each — two bars, not a match. */
+function BothBars({ film, meta, book }) {
+  const places = useStore(filmPlaces);
+  useStore(progress);
+  const mine = bookPlace(book);
+  const series = (meta.type || film.type) === 'series';
+  let screen = null;
+  if (series) {
+    const eps = meta.videos || [];
+    const seen = eps.filter((v) => places[v.id]?.done).length;
+    const last = Object.entries(places).filter(([k]) => k.startsWith(film.imdb + ':')).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0];
+    if (eps.length && (seen || last)) {
+      const [, s, e] = last ? last[0].split(':') : [];
+      screen = { frac: seen / eps.length, text: last ? `S${s} E${e} · ${seen} of ${eps.length} episodes watched` : `${seen} of ${eps.length} episodes` };
+    }
+  } else {
+    const p = places[film.imdb];
+    if (p?.dur > 0) screen = { frac: p.done ? 1 : p.pos / p.dur, text: p.done ? 'Watched' : `${hm(p.pos)} of ${hm(p.dur)}` };
+  }
+  if (!mine && !screen) return null;
+  const Bar = ({ label, frac, text }) => (
+    <div class="os-both-r">
+      <span>{label}</span>
+      <i class="os-ep-bar">
+        <i style={{ width: `${Math.round((frac || 0) * 100)}%` }} />
+      </i>
+      <small>{text}</small>
+    </div>
+  );
+  return (
+    <div class="os-both">
+      <Bar label={mine?.p.kind === 'text' ? 'Book' : 'Audiobook'} frac={mine?.frac} text={mine ? (mine.p.finished ? 'Finished' : `${Math.round(mine.frac * 100)}%`) : 'Not started'} />
+      <Bar label={series ? 'Series' : 'Film'} frac={screen?.frac} text={screen ? screen.text : 'Not started'} />
+    </div>
   );
 }
 
