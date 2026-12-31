@@ -344,7 +344,7 @@ export function FullPlayer() {
   const showText = useStore(transcriptCfg).open;
   const sleepLeft = s.sleepUntil ? Math.max(0, (s.sleepUntil - Date.now()) / 1000) : 0;
   // Full cover (owner's pick, sample A): the cover runs edge to edge at the top and fades into the glow.
-  const full = st.playerArt !== 'framed' && !night;
+  const full = st.playerArt !== 'framed';
 
   return (
     <div

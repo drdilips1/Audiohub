@@ -13850,3 +13850,5 @@ body:has(.screen.book)::before { display: none; }
 :root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.screen.home, .d-rows) .row .row-head .jr-eye { color: #c0761a !important; }
 :root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-slide .jr-eye { color: #ffd98a !important; }
 :root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.cover img, .jr-slide img) { filter: saturate(1.15) contrast(1.03); }
+/* Full cover at night (owner: "cover in player isn't full"): the same edge-to-edge cover, dimmed and warm. */
+.full-player.night.fp-full .fp-hero .cover { opacity: 0.6; width: 100%; filter: sepia(0.25); }
