@@ -13795,3 +13795,17 @@ body:has(.screen.book)::before { display: none; }
 .jr-film-poster img, .film-line-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .film-line-poster { aspect-ratio: 2 / 3; }
 .jr-film-poster img, .film-line-poster img { opacity: 1 !important; }
+/* Theme dice (owner, 31 Dec — "like Dipash"): after a roll the Journal's golds follow the theme's accent —
+   LISTEN, the small capitals, the date, Best, bars. Long-press the dice (going back) restores the gold. */
+:root[data-jr-follow] :is(.source-results.cp .src-sec-head span, .free-streams.cp .section-label, .jd-eye, .jg-caps, .rfy-label, .rfy-tri, .rfy-both .go, .library .lh-stats, .jsh-line > em) { color: var(--accent) !important; }
+:root[data-jr-follow] :is(.screen.home, .d-rows) .row .row-head .jr-eye { color: var(--accent) !important; }
+:root[data-jr-follow] .jr-eye, :root[data-jr-follow] .os-eye { color: var(--accent); }
+:root[data-jr-follow] .cp-go.on { border-color: var(--accent); color: var(--accent); }
+:root[data-jr-follow] .source-results.cp .src-best > .src-row:first-child .cp-head::after { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+:root[data-jr-follow] :is(.jl-cont .lh-bar i, .jr-prog > i, .os-ep-bar > i) { background: var(--accent); }
+:root[data-jr-follow] .rfy-listen > i { background: var(--accent); color: var(--bg); }
+:root[data-jr-follow] .rfy-read2 > i { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+:root[data-jr-follow] .rfy-play::before { background: conic-gradient(from 0deg, color-mix(in srgb, var(--text) 12%, transparent) 0deg 280deg, var(--accent) 320deg, color-mix(in srgb, var(--accent) 45%, #fff) 340deg, color-mix(in srgb, var(--text) 12%, transparent) 360deg); }
+:root[data-jr-follow] .jr-btn.primary { background: var(--accent); color: var(--bg); }
+:root[data-jr-follow] .jr-home.hero-first .jr-date { color: color-mix(in srgb, var(--accent) 55%, #fff) !important; }
+:root[data-jr-follow] .jr-slide .jr-eye { color: color-mix(in srgb, var(--accent) 40%, #fff) !important; } /* on the cover: a light tint reads */
