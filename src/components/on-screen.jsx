@@ -5,11 +5,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { registerPlugin } from '@capacitor/core';
 import { canWatch, adaptations, filmMeta, movieAddons, streamsFor, watch, filmPlaces, filmList, markFilm, isRetelling, bookVsFilm, filmSource, seriesLine } from '../lib/onscreen.js';
-import { useStore, progress, library } from '../lib/store.js';
+import { useStore, progress } from '../lib/store.js';
 import { fmtDuration } from '../lib/format.js';
 import { sameWork } from '../lib/works.js';
-import { getDetails, findOwnedQuick } from '../sources/index.js';
-import * as player from '../lib/player.js';
 import { nav } from '../lib/nav.js';
 import { Cover } from './common.jsx';
 
@@ -496,25 +494,20 @@ function bookPlace(book) {
 }
 
 /**
- * ▶ Listen on the film page (owner, 31 Dec): plays at once when a copy is at hand — your place in it, a
- * copy in your library, else one on your Audiobookshelf / TorBox / Real-Debrid; otherwise the book page.
+ * ▶ Listen on the film page (owner, 31 Dec): plays at once — your place in it or a copy you have, else the
+ * best copy from your sources through TorBox / Real-Debrid (instant first, then most seeds): the same
+ * search "play <book>" by voice uses. Nothing found: the book page.
  */
 async function listenTo(b) {
-  const audio = (x) => x && x.kind !== 'text' && x.source !== 'pod' && !/\.(epub|pdf|mobi|azw3?|cbz|cbr)$/i.test(x.rawName || '');
-  const mine = (x) => audio(x) && sameWork(x, b);
-  const last = Object.values(progress.get())
-    .filter((p) => mine(p?.book) && !p.finished)
-    .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0))[0]?.book;
-  let copy = last || (b.kind === 'audio' ? b : null) || Object.values(library.get()).find(mine);
-  if (!copy) {
-    say('Looking for your copy…');
-    const f = await findOwnedQuick(b).catch(() => null);
-    copy = [...(f?.server || []), ...(f?.cloud || [])].find(audio);
+  say(`Finding ${b.title}…`);
+  try {
+    const { playScene } = await import('../lib/voicecmd.js');
+    await playScene(`play ${b.title}`, (t) => t && say(t), { action: 'play_book', moment: false, title: b.title, author: b.author || '', anySource: true });
+    nav.openOverlay('player');
+  } catch (e) {
+    nav.push('book', { book: b });
+    say(String(e?.message || '').includes('downloading') ? e.message : 'No copy ready yet — pick one on the book page');
   }
-  if (!copy) return nav.push('book', { book: b }), say('No copy ready yet — pick one on the book page');
-  say(last ? 'Carrying on from your place' : 'Playing your copy');
-  nav.openOverlay('player');
-  player.openAndPlay(copy, getDetails);
 }
 
 /** Book and screen side by side (owner, 31 Dec): how far you are in each — two bars, not a match. */
