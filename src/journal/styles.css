@@ -13809,3 +13809,35 @@ body:has(.screen.book)::before { display: none; }
 :root[data-jr-follow] .jr-btn.primary { background: var(--accent); color: var(--bg); }
 :root[data-jr-follow] .jr-home.hero-first .jr-date { color: color-mix(in srgb, var(--accent) 55%, #fff) !important; }
 :root[data-jr-follow] .jr-slide .jr-eye { color: color-mix(in srgb, var(--accent) 40%, #fff) !important; } /* on the cover: a light tint reads */
+/* Flowing cover glow (owner, 31 Dec: "background glow flowing colour like Dipash … a bit on the stronger side").
+   Three soft pools of the cover's two colours drift slowly; transform-only, stops after 2 minutes. */
+.glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.9s ease; --g1: var(--dyn, var(--accent)); --g2: var(--accent); background: color-mix(in srgb, var(--g1) 26%, var(--bg)); }
+.glow.on { opacity: 1; }
+.glow > i { position: absolute; width: 110vmax; height: 110vmax; border-radius: 50%; will-change: transform; animation: glow-a 24s ease-in-out 5 alternate both; }
+.glow > i:nth-child(1) { left: -55vmax; top: -50vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 92%, transparent), transparent); }
+.glow > i:nth-child(2) { right: -60vmax; top: 5vh; background: radial-gradient(closest-side, color-mix(in srgb, var(--g2) 85%, transparent), transparent); animation-name: glow-b; animation-duration: 30s; }
+.glow > i:nth-child(3) { left: -20vmax; bottom: -70vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 55%, var(--g2)), transparent); animation-name: glow-c; animation-duration: 36s; opacity: 0.8; }
+@keyframes glow-a { to { transform: translate(28vw, 26vh) scale(1.12); } }
+@keyframes glow-b { to { transform: translate(-30vw, 34vh) scale(0.92); } }
+@keyframes glow-c { to { transform: translate(18vw, -30vh) scale(1.15); } }
+:root[data-mode='light'] .glow { background: color-mix(in srgb, var(--g1) 22%, #fff); }
+:root[data-mode='light'] .glow > i { opacity: 0.62; }
+@media (prefers-reduced-motion: reduce) { .glow > i { animation: none; } }
+/* Player, Full cover (sample A): the cover edge to edge under the top bar, fading into the flowing glow. */
+.full-player .fp-bg.fp-flow::after { display: none; }
+:root .full-player:not(.night) .fp-bg.fp-flow { display: block; position: absolute; inset: 0; background: var(--bg); }
+:root[data-mode='dark'] .full-player .fp-bg.fp-flow { background: #07060d; }
+:root[data-mode='dark'] .full-player .fp-bg.fp-flow .glow { background: color-mix(in srgb, var(--g1) 34%, #07060d); }
+.full-player.fp-full .fp-top { position: relative; z-index: 3; }
+.full-player.fp-full .fp-hero { flex: 0 0 auto; position: relative; display: block; padding: 0; min-height: 0; container-type: normal;
+  margin: calc(-52px - var(--safe-top) - 6px) -24px 0; height: min(100vw, 56vh); }
+.full-player.fp-full .fp-hero .cover { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; transform: none; background: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 60%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 60%, transparent 100%); }
+.full-player.fp-full .fp-hero .cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; border-radius: 0; }
+.full-player.fp-full .fp-hero::before { content: ''; position: absolute; inset: 0 0 auto; height: 120px; z-index: 1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent); pointer-events: none; }
+.full-player.fp-full .fp-hero .fp-ribbon { z-index: 2; top: calc(var(--safe-top) + 64px); right: 22px; }
+.full-player.fp-full .fp-meta { margin-top: auto; }
+.full-player.fp-full .fp-top .icon-btn { background: rgba(0, 0, 0, 0.28); }
+/* Book page: the flowing cover glow behind the whole page. */
+.glow.page-glow { position: fixed; inset: 0; z-index: -1; }
+.screen.book { position: relative; isolation: isolate; }

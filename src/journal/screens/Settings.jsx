@@ -2643,6 +2643,13 @@ function PlayerBackgroundPicker({ st }) {
         <b>Player background</b>
         <small>Behind the full-screen player</small>
       </div>
+      <div class="chips" role="group" aria-label="Player cover">
+        {[['full', 'Full cover'], ['framed', 'Framed']].map(([v, name]) => (
+          <button type="button" class={'pill small' + ((st.playerArt || 'full') === v ? ' active' : '')} onClick={() => settings.patch({ playerArt: v })}>
+            {name}
+          </button>
+        ))}
+      </div>
       <div class="wall-grid">
         {tiles.map(([v, name, img, fx]) => (
           <button class={'wall-tile' + (cur === v ? ' active' : '') + (fx ? ' ' + fx : '')} onClick={() => pick(v)} aria-label={name}>

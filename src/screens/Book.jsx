@@ -5,6 +5,7 @@ import { cantPlay } from "../lib/playable.js";
 import { preferredCopy, preferredFor, setPreferred, judge, workKey } from "../lib/editions.js";
 import { findOwned, localSrc as phoneSrc, SOURCES } from "../sources/index.js";
 import { BgImage } from "../components/bg-image.jsx";
+import { Glow } from "../components/glow.jsx";
 import { BookBookmarks } from '../components/bookmarks.jsx';
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
@@ -292,6 +293,7 @@ export function Book({ book: initial, surprise: fromDice }) {
 
   return (
     <div class="screen book" style={color ? { "--dyn": color } : null}>
+      <Glow book={book} class="page-glow" />
       <div class="book-hero">
         <div class="book-hero-bg">
           {book.cover && <BgImage url={book.cover} />}

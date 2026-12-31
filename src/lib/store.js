@@ -108,6 +108,7 @@ export const settings = persisted('settings', {
   accent: 'brass',
   palette: 'ivory', // colour theme (see PALETTES in theme.js)
   playerBg: 'cover', // cover | living | plain | photo | wall:<name>
+  playerArt: 'full', // full (cover edge to edge at the top) | framed (the cover in a frame, as before)
   playerDim: 0.45, // how much the player background is darkened (0–0.8)
   dynamicColor: true,
   nightMode: true, // the player turns warm and dark at night (nightFrom–nightTo, hours)
