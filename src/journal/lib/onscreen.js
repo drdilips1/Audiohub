@@ -114,16 +114,28 @@ export function describe(s) {
   const ready = !!s.url && !notYet;
   const kind = /remux/i.test(text) ? 'Remux' : /blu-?ray|bdrip|brrip/i.test(text) ? 'BluRay' : /web-?dl/i.test(text) ? 'WEB-DL' : /webrip|\bweb\b/i.test(text) ? 'WEB' : /hdtv/i.test(text) ? 'HDTV' : '';
   const extra = [/hdr|dolby ?vision|\bdv\b/i.test(text) && 'HDR', /hevc|x265|h\.?265/i.test(text) && 'HEVC'].filter(Boolean);
-  const where = /\b(tb|torbox)\b/i.test(s.name || '') ? 'TorBox' : /\b(rd|real-?debrid)\b/i.test(s.name || '') ? 'Real-Debrid' : '';
+  const svc = `${s.name || ''} ${s.description || ''}`;
+  const where = /\b(tb|torbox)\b/i.test(svc) ? 'TorBox' : /\b(rd|real-?debrid)\b/i.test(svc) ? 'Real-Debrid' : '';
   return { quality: q, size, ready, kind, extra, where, torrent: !s.url && !!s.infoHash };
 }
 
-const QRANK = { '1080p': 0, '4K': 1, '720p': 2, '480p': 4, '': 3 };
-/** Ready copies first, then 1080p, 4K, 720p… (the add-on's own order otherwise). */
+// The owner's fixed order (31 Dec): Comet TorBox 1080p, Comet TorBox 720p, AIOStreams TorBox 1080p, 720p, then the
+// same for Real-Debrid; everything else after. Ready copies always before ones the service must fetch first.
+const QRANK = { '1080p': 0, '720p': 1, '4K': 2, '480p': 3, '': 3 };
+const SRANK = { TorBox: 0, 'Real-Debrid': 1, '': 2 };
+const arank = (name) => (/comet/i.test(name || '') ? 0 : /aio/i.test(name || '') ? 1 : 2);
+/** In the fixed order. top: the very first choice (Comet · TorBox · 1080p, ready) — it can start before the rest answer. */
 export function rankStreams(list) {
   return list
-    .map((s, i) => ({ s, d: describe(s), i }))
-    .sort((a, b) => Number(b.d.ready) - Number(a.d.ready) || QRANK[a.d.quality] - QRANK[b.d.quality] || a.i - b.i);
+    .map((s, i) => {
+      const d = describe(s);
+      const key = [d.ready ? 0 : 1, SRANK[d.where], arank(s.addon || s.name), QRANK[d.quality], i];
+      return { s, d, i, key, top: key[0] + key[1] + key[2] + key[3] === 0 };
+    })
+    .sort((a, b) => {
+      for (let k = 0; k < a.key.length; k++) if (a.key[k] !== b.key[k]) return a.key[k] - b.key[k];
+      return 0;
+    });
 }
 
 // Comet's "Sync debrid account library" and the like: a button, not a film (as Dipash skips them).
@@ -135,7 +147,7 @@ export async function streamsFor(type, id, onSome) {
   const all = [];
   await Promise.all(
     movieAddons().map((a) =>
-      getJson(`${baseOf(a)}/stream/${type}/${encodeURIComponent(id)}.json`, { fresh: true, timeout: 45000 })
+      getJson(`${baseOf(a)}/stream/${type}/${encodeURIComponent(id)}.json`, { fresh: true, timeout: 25000 })
         .then((j) => {
           const got = (j?.streams || []).filter((s) => (s.url || s.infoHash) && !s.ytId && !s.externalUrl && !isAction(s)).map((s) => ({ ...s, addon: a.manifest?.name || 'add-on' }));
           all.push(...got);

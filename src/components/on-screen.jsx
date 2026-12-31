@@ -16,7 +16,7 @@ const mins = (r) => {
 export function OnScreen({ book }) {
   const [films, setFilms] = useState(null);
   const [metas, setMetas] = useState({});
-  const [open, setOpen] = useState(null); // { film, meta, auto }
+  const [open, setOpen] = useState(null); // { film, meta }
   useEffect(() => {
     if (!canWatch()) return;
     let alive = true;
@@ -57,7 +57,7 @@ export function OnScreen({ book }) {
                     aria-label={`Play ${f.title}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setOpen({ film: f, meta: m, auto: true });
+                      setOpen({ film: f, meta: m });
                     }}
                   >
                     ▶
@@ -76,11 +76,12 @@ export function OnScreen({ book }) {
 }
 
 /** The copies of a film (or the episodes of a series, then their copies); the best one can start by itself. */
-function WatchSheet({ film, meta, auto, onClose }) {
+function WatchSheet({ film, meta, onClose }) {
   const places = useStore(filmPlaces);
   const [ep, setEp] = useState(null); // a series' episode picked
   const [list, setList] = useState(null);
   const [busy, setBusy] = useState('');
+  const [playing, setPlaying] = useState(null);
   const isSeries = film.type === 'series';
   const target = isSeries ? ep : { id: film.imdb, label: '' };
   const name = meta?.name || film.title;
@@ -89,16 +90,18 @@ function WatchSheet({ film, meta, auto, onClose }) {
     let alive = true;
     let started = false;
     setList(null);
-    const tryAuto = (ranked) => {
-      if (!auto || started || !ranked[0]?.d.ready) return;
+    // Plays by itself (owner, 31 Dec): the first choice as soon as it's in, else the best ready copy once all add-ons answered.
+    const tryAuto = (ranked, all) => {
+      if (started || !ranked[0]?.d.ready || !(all || ranked[0].top)) return;
       started = true;
       play(ranked[0]);
     };
-    streamsFor(isSeries ? 'series' : 'movie', target.id, (r) => alive && (setList(r), tryAuto(r))).then((r) => {
+    streamsFor(isSeries ? 'series' : 'movie', target.id, (r) => alive && (setList(r), tryAuto(r, false))).then((r) => {
       if (!alive) return;
       setList(r);
-      if (auto && !started && r[0]) play(r[0]);
+      tryAuto(r, true);
       if (!r.length) say('Your add-on has no copies of this right now');
+      else if (!started && !r[0].d.ready) say('No ready copy — pick one and your debrid service fetches it');
     });
     return () => (alive = false);
   }, [target?.id]);
@@ -106,8 +109,9 @@ function WatchSheet({ film, meta, auto, onClose }) {
     setBusy(x.s.url ? 'Opening…' : 'Getting it from your debrid service…');
     try {
       const sub = [film.year, x.d.quality, x.d.where || x.s.addon].filter(Boolean).join(' · ');
+      setPlaying(x.s);
       await watch(x.s, { id: target.id, title: isSeries ? `${name} · S${ep.season} E${ep.episode}` : name, sub }, (msg) => setBusy(msg));
-      onClose();
+      // The sheet stays: back from the film, another copy is one tap away (no sound, wrong language…).
     } catch (e) {
       say(e.message || "Couldn't play this copy");
     }
@@ -156,7 +160,7 @@ function WatchSheet({ film, meta, auto, onClose }) {
           <div class="os-list">
             {list === null && <p class="os-sub">Asking your add-on…</p>}
             {(list || []).slice(0, 25).map((x, k) => (
-              <button class="os-st" disabled={!!busy} onClick={() => play(x)}>
+              <button class={'os-st' + (playing === x.s ? ' now' : '')} disabled={!!busy} onClick={() => play(x)}>
                 <span class={'os-q' + (k === 0 && x.d.ready ? ' best' : '')}>{x.d.quality || '—'}</span>
                 <span class="os-m">
                   <b>{[x.d.kind, x.d.size, ...x.d.extra].filter(Boolean).join(' · ') || String(x.s.title || x.s.name || 'Copy').split('\n')[0].slice(0, 60)}</b>
@@ -165,7 +169,7 @@ function WatchSheet({ film, meta, auto, onClose }) {
                     {x.s.subtitles?.length ? ` · subtitles` : ''} · {x.s.addon}
                   </small>
                 </span>
-                <span class="os-go">{x.d.ready ? '▶' : 'Get'}</span>
+                <span class="os-go">{playing === x.s ? 'Played' : x.d.ready ? '▶' : 'Get'}</span>
               </button>
             ))}
           </div>

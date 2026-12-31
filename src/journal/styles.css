@@ -13682,3 +13682,4 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 .os-m small.later { color: var(--accent); }
 .os-go { color: #7fd1a0; font: 600 13px var(--font); flex: none; }
 .os-back { margin: 2px 0 6px; }
+.os-st.now .os-m b { color: var(--accent); }
