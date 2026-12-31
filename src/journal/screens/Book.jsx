@@ -1516,7 +1516,7 @@ function OnScreen(props) {
   const [C, setC] = useState(null);
   useEffect(() => {
     // Written out (not STORE) so the build can drop the import from the store edition.
-    if (import.meta.env.VITE_EDITION !== "store") import("../../components/on-screen.jsx").then((m) => setC(() => m.OnScreen)).catch(() => {});
+    if (import.meta.env.VITE_EDITION !== "store") import("../components/on-screen.jsx").then((m) => setC(() => m.OnScreen)).catch(() => {});
   }, []);
   return C ? <C {...props} /> : null;
 }
