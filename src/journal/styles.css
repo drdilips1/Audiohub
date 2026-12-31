@@ -13875,3 +13875,6 @@ body:has(.screen.book)::before { display: none; }
 :root[data-mode='amoled'] .screen.book :is(.source-results.cp .src-list, .free-streams.cp .cp-grp) { background: rgba(18, 16, 24, 0.9); }
 .screen.book :is(.source-results.cp, .free-streams.cp) { --muted: color-mix(in srgb, var(--text) 74%, transparent); }
 .screen.book :is(.source-results.cp, .free-streams.cp) .cp-head { color: var(--text); }
+/* Clearer text everywhere (owner, 1 Jan: "text in general is faded throughout the app"): the second-line grey
+   is 74 % of the text colour on the page colour, in every theme, light or dark (was ~4:1 on Ivory). */
+:root { --muted: color-mix(in srgb, var(--text) 74%, var(--bg)) !important; }
