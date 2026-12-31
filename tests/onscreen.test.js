@@ -1,0 +1,47 @@
+// On screen: films / series of a book from Wikidata, and your add-on's copies put in order.
+import { describe, it, expect, vi } from 'vitest';
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'web' }, registerPlugin: () => ({}) }));
+vi.mock('../src/lib/store.js', () => ({ addons: { get: () => [] }, settings: { get: () => ({}) }, persisted: (k, v) => { let x = v; return { get: () => x, set: (f) => (x = typeof f === 'function' ? f(x) : f), subscribe: () => () => {} }; } }));
+vi.mock('../src/lib/http.js', () => ({ getJson: vi.fn() }));
+import { parseAdaptations, adaptationQuery, describe as tell, rankStreams, isAction } from '../src/lib/onscreen.js';
+
+const row = (imdb, year, label, inst = 'Q11424') => ({ imdb: { value: imdb }, year: { value: String(year) }, label: { value: label }, inst: { value: `http://www.wikidata.org/entity/${inst}` } });
+
+describe('adaptations', () => {
+  it('one per IMDb ID, oldest year, newest first; series marked', () => {
+    const got = parseAdaptations({ results: { bindings: [row('tt0258068', 2003, 'The Quiet American'), row('tt0258068', 2002, 'The Quiet American'), row('tt0052106', 1958, 'The Quiet American'), row('tt1234567', 2020, 'Some Series', 'Q5398426'), { imdb: { value: 'nm123' } }] } });
+    expect(got.map((f) => [f.imdb, f.year, f.type])).toEqual([
+      ['tt1234567', 2020, 'series'],
+      ['tt0258068', 2002, 'movie'],
+      ['tt0052106', 1958, 'movie'],
+    ]);
+  });
+  it('quotes in a title cannot break the query', () => {
+    const q = adaptationQuery('The "Best" Book', 'O"Brien');
+    expect(q).toContain('"The \\"Best\\" Book"@en');
+    expect(q).toContain('o\\"brien');
+  });
+});
+
+describe('streams', () => {
+  it('reads quality, size and whether it is ready', () => {
+    const d = tell({ name: '[TB+] Torrentio\n1080p', title: 'The.Quiet.American.2002.1080p.BluRay.x265\n💾 8.2 GB', url: 'https://x/y.mkv' });
+    expect(d).toMatchObject({ quality: '1080p', size: '8.2 GB', ready: true, kind: 'BluRay', where: 'TorBox' });
+    expect(d.extra).toContain('HEVC');
+    expect(tell({ name: '[RD download] Torrentio 4k', title: '31 GB', url: 'https://x' }).ready).toBe(false);
+    expect(tell({ name: 'Torrentio', infoHash: 'abc' })).toMatchObject({ ready: false, torrent: true });
+  });
+  it('ready first, then 1080p before 4K before 720p', () => {
+    const r = rankStreams([
+      { name: '720p', url: 'a' },
+      { name: '[RD download] 1080p', url: 'b' },
+      { name: '4k', url: 'c' },
+      { name: '1080p', url: 'd' },
+    ]);
+    expect(r.map((x) => x.s.url)).toEqual(['d', 'c', 'a', 'b']);
+  });
+  it('a "sync library" button is not a film', () => {
+    expect(isAction({ name: '[TB] Comet', description: 'Sync debrid account library now', url: 'https://c/sync' })).toBe(true);
+    expect(isAction({ name: 'Torrentio 1080p', title: 'Film.2021.1080p', url: 'https://x' })).toBe(false);
+  });
+});

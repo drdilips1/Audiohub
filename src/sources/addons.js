@@ -138,9 +138,16 @@ function toBook(addon, meta) {
 }
 
 // Rows for the home screen: every catalog that needs no mandatory extras.
+// A film / TV add-on (for the book page's On screen) has no books: kept out of Home rows and search.
+const VIDEO_TYPES = new Set(['movie', 'series', 'tv', 'channel']);
+const videoOnly = (a) => {
+  const t = a.manifest?.types || [];
+  return t.length > 0 && t.every((x) => VIDEO_TYPES.has(x));
+};
+
 export async function catalogRows() {
   const rows = [];
-  for (const a of addons.get().filter((x) => x.kind !== 'source')) {
+  for (const a of addons.get().filter((x) => x.kind !== 'source' && !videoOnly(x))) {
     for (const c of a.manifest.catalogs || []) {
       const required = (c.extra || []).some((e) => e.isRequired) || (c.extraRequired || []).length;
       if (required) continue;
@@ -161,7 +168,7 @@ export async function catalogRows() {
 export async function search(term) {
   const out = [];
   await Promise.all(
-    addons.get().filter((x) => x.kind !== 'source').flatMap((a) =>
+    addons.get().filter((x) => x.kind !== 'source' && !videoOnly(x)).flatMap((a) =>
       (a.manifest.catalogs || [])
         .filter((c) => (c.extra || []).some((e) => e.name === 'search') || (c.extraSupported || []).includes('search'))
         .map(async (c) => {

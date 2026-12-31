@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(InkwellListenPlugin.class);
         registerPlugin(InkwellLocalPlugin.class);
         registerPlugin(InkwellSmbPlugin.class);
+        registerPlugin(InkwellVideoPlugin.class);
         super.onCreate(savedInstanceState);
         // MangaDex (blocked by DNS on some networks): its images through DNS over HTTPS (DohClient).
         bridge.setWebViewClient(new DohWebViewClient(bridge));
