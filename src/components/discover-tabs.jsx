@@ -9,11 +9,10 @@ import { persisted, useStore, progress, settings } from '../lib/store.js';
 import { nav } from '../lib/nav.js';
 import { mainTitle, matches } from '../lib/match.js';
 import { rankForYou, fitsHours, scoreBook } from '../lib/taste.js';
-import { anchorBooks, tasteShelves } from '../lib/shelves.js';
+import { anchorBooks, tasteShelves, serverBooks } from '../lib/shelves.js';
 import { seriesOf, seriesBooks, statusIn, nextIn } from '../lib/series.js';
 import { fixFor } from '../lib/meta.js';
 import { audible, MARKETS, booksIn, worthy } from '../sources/catalogs.js';
-import { absSrc } from '../sources/index.js';
 import { localCfg } from '../sources/local.js';
 import * as itunes from '../sources/itunes.js';
 import { recommendedForYou, topicPool, tasteTopics, notOwned } from '../screens/Home.jsx';
@@ -103,7 +102,7 @@ const tagged = (list) => list.map((b) => (b.match ? { ...b, tag: `${b.match}% ma
 async function hiddenGems() {
   const prog = progress.get();
   const started = Object.values(prog).filter((p) => p?.book?.title);
-  const have = [...(absSrc.connected() ? await absSrc.all().catch(() => []) : []), ...(localCfg.get().books || []).filter((b) => b.kind !== 'text')];
+  const have = [...(await serverBooks()), ...(localCfg.get().books || []).filter((b) => b.kind !== 'text')];
   const seen = new Set();
   const out = [];
   for (const b0 of have) {
@@ -504,8 +503,8 @@ export function DiscoverBrowse() {
       </div>
       <div key={lang}>{tab === 'moods' ? <Moods /> : tab === 'genres' ? <Genres /> : tab === 'lists' ? (
             <>
-              <BooksBehindFilms />
               <Lists />
+              <BooksBehindFilms />
             </>
           ) : tab === 'free' ? <FreeClassics /> : <ForYou />}</div>
     </div>
