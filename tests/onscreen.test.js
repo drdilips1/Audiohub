@@ -50,6 +50,17 @@ describe('streams', () => {
     expect(r[0].top).toBe(true);
     expect(r[1].top).toBe(false);
   });
+  it('10 GB and over after the smaller copies (a big 1080p remux after a 720p)', () => {
+    const r = rankStreams([
+      { addon: 'Comet', name: '[TB⚡] Comet 1080p', title: 'Film.1080p.REMUX\n💾 24.5 GB', url: 'remux' },
+      { addon: 'Comet', name: '[TB⚡] Comet 720p', title: 'Film.720p\n💾 3 GB', url: 'small-720' },
+      { addon: 'Comet', name: '[TB⚡] Comet 1080p', behaviorHints: { videoSize: 9 * 1024 ** 3 }, url: 'nine-gb' },
+      { addon: 'Comet', name: '[RD⚡] Comet 1080p', title: '800 MB', url: 'rd-small' },
+    ]);
+    expect(r.map((x) => x.s.url)).toEqual(['nine-gb', 'small-720', 'rd-small', 'remux']);
+    expect(r[0].d.size).toBe('9.0 GB');
+    expect(r.find((x) => x.s.url === 'remux').top).toBe(false);
+  });
   it('a "sync library" button is not a film', () => {
     expect(isAction({ name: '[TB] Comet', description: 'Sync debrid account library now', url: 'https://c/sync' })).toBe(true);
     expect(isAction({ name: 'Torrentio 1080p', title: 'Film.2021.1080p', url: 'https://x' })).toBe(false);
