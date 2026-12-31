@@ -10,6 +10,54 @@ import { useStore } from '../lib/store.js';
 const say = (t) => window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: t }));
 const Web = registerPlugin('InkwellWeb');
 const openLink = (url) => Web.openExternal({ url }).catch(() => window.open(url, '_blank'));
+/**
+ * One tap plays (owner, 31 Dec): the copy is picked in the fixed order, no list shown before or after.
+ * The first choice starts as soon as it's in; else the best ready copy once all add-ons answered; a copy
+ * that won't open → the next ready one (up to three).
+ */
+export async function quickPlay({ film, meta, book, ep }) {
+  if (!movieAddons().length) return say('Add your movie add-on in Settings → Add-ons first');
+  const type = ((meta && meta.type) || film.type) === 'series' ? 'series' : 'movie';
+  const id = ep ? ep.id : film.imdb;
+  const name = (meta && meta.name) || film.title;
+  say(`Finding the best copy of ${ep ? `S${ep.season} E${ep.episode}` : name}…`);
+  let early = null;
+  const all = await new Promise((resolve) => {
+    streamsFor(type, id, (r) => {
+      if (!early && r[0]?.top) (early = r), resolve(r);
+    }).then((r) => resolve(early || r));
+  });
+  const ready = all.filter((x) => x.d.ready).slice(0, 3);
+  if (!ready.length) return say(all.length ? 'No ready copy — long-press Watch to pick one' : 'Your add-on has no copies of this right now');
+  for (const x of ready) {
+    try {
+      const sub = [film.year || (meta && meta.year), x.d.quality, x.d.where || x.s.addon].filter(Boolean).join(' · ');
+      await watch(x.s, { id, title: ep ? `${name} · S${ep.season} E${ep.episode}` : name, sub, film, meta, ep, book }, () => {});
+      return;
+    } catch (e) {
+      if (x === ready[ready.length - 1]) say(e.message || "Couldn't play it — long-press Watch to pick a copy");
+    }
+  }
+}
+
+/** Tap and long press (about half a second) on one button. */
+export function press(onTap, onLong) {
+  let timer = 0;
+  let long = false;
+  return {
+    onPointerDown: () => {
+      long = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => ((long = true), onLong()), 550);
+    },
+    onPointerUp: () => clearTimeout(timer),
+    onPointerLeave: () => clearTimeout(timer),
+    onPointerCancel: () => clearTimeout(timer),
+    onContextMenu: (e) => e.preventDefault(),
+    onClick: () => (long ? (long = false) : onTap()),
+  };
+}
+
 export const mins = (r) => {
   const m = String(r || '').match(/(\d+)\s*min/);
   if (!m) return r || '';
@@ -69,7 +117,7 @@ export function OnScreen({ book }) {
                     aria-label={`Play ${f.title}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setOpen({ kind: 'watch', film: f, meta: m });
+                      quickPlay({ film: f, meta: m, book });
                     }}
                   >
                     ▶
@@ -100,20 +148,12 @@ function WatchSheet({ film, meta, book, startEp, onClose }) {
   useEffect(() => {
     if (!target) return;
     let alive = true;
-    let started = false;
     setList(null);
-    // Plays by itself (owner, 31 Dec): the first choice as soon as it's in, else the best ready copy once all add-ons answered.
-    const tryAuto = (ranked, all) => {
-      if (started || !ranked[0]?.d.ready || !(all || ranked[0].top)) return;
-      started = true;
-      play(ranked[0]);
-    };
-    streamsFor(isSeries ? 'series' : 'movie', target.id, (r) => alive && (setList(r), tryAuto(r, false))).then((r) => {
+    // The sources, to pick from (a long press on Watch / an episode); one tap elsewhere plays without this list.
+    streamsFor(isSeries ? 'series' : 'movie', target.id, (r) => alive && setList(r)).then((r) => {
       if (!alive) return;
       setList(r);
-      tryAuto(r, true);
       if (!r.length) say('Your add-on has no copies of this right now');
-      else if (!started && !r[0].d.ready) say('No ready copy — pick one and your debrid service fetches it');
     });
     return () => (alive = false);
   }, [target?.id]);
@@ -156,7 +196,7 @@ function WatchSheet({ film, meta, book, startEp, onClose }) {
               {(meta?.videos || [])
                 .filter((v) => v.season === season)
                 .map((v) => (
-                  <button class="os-st" onClick={() => setEp(v)}>
+                  <button class="os-st" {...press(() => quickPlay({ film, meta, book, ep: v }), () => setEp(v))}>
                     <span class="os-q">E{v.episode}</span>
                     <span class="os-m">
                       <b>{v.name}</b>
@@ -202,10 +242,20 @@ export function FilmSheets({ open, setOpen, book }) {
   }, [open.film?.imdb]);
   if (open.kind === 'timeline') return <Timeline book={book} films={open.films} metas={open.metas} onPick={(f) => setOpen({ kind: 'details', film: f, meta: open.metas[f.imdb], back: open })} onClose={close} />;
   if (open.kind === 'watch') return <WatchSheet film={{ ...open.film, type: meta?.type || open.film.type }} meta={meta} book={book} startEp={open.ep} onClose={close} />;
-  return <FilmDetails film={open.film} meta={meta} book={book} onWatch={() => setOpen({ ...open, kind: 'watch', meta })} onBack={open.back ? () => setOpen(open.back) : null} onClose={close} />;
+  return (
+    <FilmDetails
+      film={open.film}
+      meta={meta}
+      book={book}
+      onWatch={() => ((meta?.type || open.film.type) === 'series' ? setOpen({ ...open, kind: 'watch', meta }) : quickPlay({ film: open.film, meta, book }))}
+      onSources={() => setOpen({ ...open, kind: 'watch', meta })}
+      onBack={open.back ? () => setOpen(open.back) : null}
+      onClose={close}
+    />
+  );
 }
 
-function FilmDetails({ film, meta, book, onWatch, onBack, onClose }) {
+function FilmDetails({ film, meta, book, onWatch, onSources, onBack, onClose }) {
   const list = useStore(filmList);
   const mine = list[film.imdb] || {};
   const [diff, setDiff] = useState(undefined); // undefined: asking; null: none
@@ -221,9 +271,13 @@ function FilmDetails({ film, meta, book, onWatch, onBack, onClose }) {
   const type = (m.type || film.type) === 'series' ? (m.videos?.length && m.videos.length <= 10 ? 'Miniseries' : 'Series') : 'Film';
   const haveAddon = movieAddons().length > 0;
   return (
-    <div class="os-dim" onClick={onClose}>
+    <div class="os-dim os-full" onClick={onClose}>
       <div class="os-sheet os-details" onClick={(e) => e.stopPropagation()}>
-        <div class="os-hero" style={m.background ? { backgroundImage: `url(${m.background})` } : null} />
+        <div class="os-hero" style={m.background ? { backgroundImage: `url(${m.background})` } : null}>
+          <button class="os-x" aria-label="Back" onClick={onClose}>
+            ‹
+          </button>
+        </div>
         <div class="os-body">
           {onBack && (
             <button class="pill small os-back" onClick={onBack}>
@@ -239,7 +293,7 @@ function FilmDetails({ film, meta, book, onWatch, onBack, onClose }) {
             ))}
           </div>
           <div class="os-btns">
-            <button class="os-btn pri" onClick={() => (haveAddon ? onWatch() : say('Add your movie add-on in Settings → Add-ons first'))}>
+            <button class="os-btn pri" title="Tap to play · hold for the sources" {...press(() => (haveAddon ? onWatch() : say('Add your movie add-on in Settings → Add-ons first')), () => (haveAddon ? onSources() : say('Add your movie add-on in Settings → Add-ons first')))}>
               ▶ Watch
             </button>
             {m.trailer && (
@@ -269,7 +323,8 @@ function FilmDetails({ film, meta, book, onWatch, onBack, onClose }) {
               </div>
             )}
           </div>
-          {m.about && <p class="os-about">{m.about}</p>}
+          {m.about && !/^plot unknown/i.test(m.about) && <p class="os-about">{m.about}</p>}
+          <p class="os-hint">Tap Watch to play the best copy · hold it to pick one</p>
           <button class="os-link" onClick={() => markFilm(film, meta, book, 'watched', !mine.watched)}>
             {mine.watched ? '✓ Watched' : 'Mark as watched'}
           </button>
