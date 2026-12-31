@@ -14727,3 +14727,30 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
 .os-x { position: absolute; z-index: 1; top: calc(var(--safe-top, 0px) + 12px); left: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.5); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
 .os-hint { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; }
 .os-btn, .os-st { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Film details below the buttons (owner, 31 Dec — samples 1, 3, 4, 2). */
+.os-sec { margin-top: 22px; }
+.os-h { font: 600 18px var(--font-serif, Georgia, serif); margin: 0 0 10px; color: var(--text); }
+.os-seasons { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 10px; scrollbar-width: none; }
+.os-seasons .pill.on { background: var(--text); color: var(--bg); }
+.os-ep { display: flex; gap: 10px; align-items: center; width: 100%; padding: 0; margin: 0 0 10px; border: 0; background: none; text-align: left; color: var(--text); font: inherit; }
+.os-ep img { flex: none; width: 124px; height: 70px; object-fit: cover; border-radius: 10px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.os-ep-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.os-ep-t b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.os-ep-t small { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.os-ep-bar { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.os-ep-bar > i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.os-book { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); text-align: left; color: var(--muted); font: 12.5px var(--font); }
+.os-book .cover { flex: none; width: 56px; }
+.os-book > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.os-book b { font: 600 15px var(--font-serif, Georgia, serif); color: var(--text); }
+.os-book .os-btn { font-style: normal; flex: none; padding: 8px 14px; }
+.os-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+.os-trl { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; }
+.os-trl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.os-trl span { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; display: grid; place-items: center; font-size: 22px; }
+.os-row .os-film { flex: none; width: 104px; padding: 0; border: 0; background: none; text-align: left; color: var(--text); font: inherit; display: flex; flex-direction: column; gap: 2px; }
+.os-row .os-poster { display: block; width: 104px; height: 156px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.os-row .os-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.os-row .os-film b { font-size: 12px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.os-row .os-film small { font-size: 11px; color: var(--muted); }

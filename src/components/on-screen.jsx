@@ -6,6 +6,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { registerPlugin } from '@capacitor/core';
 import { canWatch, adaptations, filmMeta, movieAddons, streamsFor, watch, filmPlaces, filmList, markFilm, isRetelling, bookVsFilm } from '../lib/onscreen.js';
 import { useStore } from '../lib/store.js';
+import { nav } from '../lib/nav.js';
+import { Cover } from './common.jsx';
 
 const say = (t) => window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: t }));
 const Web = registerPlugin('InkwellWeb');
@@ -130,7 +132,7 @@ export function OnScreen({ book }) {
           );
         })}
       </div>
-      {open && <FilmSheets open={open} setOpen={setOpen} book={book} />}
+      {open && <FilmSheets open={open} setOpen={setOpen} book={book} onBookPage />}
     </section>
   );
 }
@@ -233,7 +235,7 @@ function WatchSheet({ film, meta, book, startEp, onClose }) {
 }
 
 /** One of: a film's details, its copies (Watch), or the book's timeline. Shared with the Watchroom. */
-export function FilmSheets({ open, setOpen, book }) {
+export function FilmSheets({ open, setOpen, book, onBookPage = false }) {
   const close = () => setOpen(null);
   const [meta, setMeta] = useState(open.meta || null);
   useEffect(() => {
@@ -241,21 +243,23 @@ export function FilmSheets({ open, setOpen, book }) {
     if (open.film && !open.meta?.found) filmMeta(open.film).then(setMeta, () => {});
   }, [open.film?.imdb]);
   if (open.kind === 'timeline') return <Timeline book={book} films={open.films} metas={open.metas} onPick={(f) => setOpen({ kind: 'details', film: f, meta: open.metas[f.imdb], back: open })} onClose={close} />;
-  if (open.kind === 'watch') return <WatchSheet film={{ ...open.film, type: meta?.type || open.film.type }} meta={meta} book={book} startEp={open.ep} onClose={close} />;
+  if (open.kind === 'watch') return <WatchSheet film={{ ...open.film, type: meta?.type || open.film.type }} meta={meta} book={book} startEp={open.ep} onClose={open.back ? () => setOpen(open.back) : close} />;
   return (
     <FilmDetails
       film={open.film}
       meta={meta}
       book={book}
       onWatch={() => ((meta?.type || open.film.type) === 'series' ? setOpen({ ...open, kind: 'watch', meta }) : quickPlay({ film: open.film, meta, book }))}
-      onSources={() => setOpen({ ...open, kind: 'watch', meta })}
+      onSources={(ep) => setOpen({ ...open, kind: 'watch', meta, ep, back: open })}
+      onBookPage={onBookPage}
+      onFilm={(f, fm) => setOpen({ kind: 'details', film: f, meta: fm, back: open })}
       onBack={open.back ? () => setOpen(open.back) : null}
       onClose={close}
     />
   );
 }
 
-function FilmDetails({ film, meta, book, onWatch, onSources, onBack, onClose }) {
+function FilmDetails({ film, meta, book, onWatch, onSources, onFilm, onBookPage, onBack, onClose }) {
   const list = useStore(filmList);
   const mine = list[film.imdb] || {};
   const [diff, setDiff] = useState(undefined); // undefined: asking; null: none
@@ -328,6 +332,18 @@ function FilmDetails({ film, meta, book, onWatch, onSources, onBack, onClose }) 
           <button class="os-link" onClick={() => markFilm(film, meta, book, 'watched', !mine.watched)}>
             {mine.watched ? '✓ Watched' : 'Mark as watched'}
           </button>
+          {(m.type || film.type) === 'series' && m.videos?.length > 0 && <Episodes film={film} meta={m} book={book} onSources={onSources} />}
+          {book?.title && <FromBook book={book} onBookPage={onBookPage} onClose={onClose} />}
+          {book?.title && <OtherVersions book={book} film={film} onFilm={onFilm} />}
+          {m.trailer && (
+            <section class="os-sec">
+              <h4 class="os-h">Trailer</h4>
+              <button class="os-trl" onClick={() => openLink(`https://www.youtube.com/watch?v=${m.trailer}`)}>
+                <img src={`https://img.youtube.com/vi/${m.trailer}/hqdefault.jpg`} alt="" loading="lazy" />
+                <span>▶</span>
+              </button>
+            </section>
+          )}
           {diff && (
             <div class="os-diff">
               <div class="os-eye">Book vs film · {diff.heading}</div>
@@ -356,6 +372,107 @@ function FilmDetails({ film, meta, book, onWatch, onSources, onBack, onClose }) 
         </div>
       </div>
     </div>
+  );
+}
+
+/** A series' episodes on its details page: season tabs; tap plays, hold for the sources; a bar where you stopped. */
+function Episodes({ film, meta, book, onSources }) {
+  const places = useStore(filmPlaces);
+  const seasons = [...new Set(meta.videos.map((v) => v.season))];
+  // Opens on the season you were last watching, else the first.
+  const last = Object.entries(places)
+    .filter(([k]) => k.startsWith(film.imdb + ':'))
+    .sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0];
+  const [season, setSeason] = useState(last ? Number(last[0].split(':')[1]) || seasons[0] : seasons[0]);
+  const [all, setAll] = useState(false);
+  const eps = meta.videos.filter((v) => v.season === season);
+  return (
+    <section class="os-sec">
+      <h4 class="os-h">Episodes</h4>
+      {seasons.length > 1 && (
+        <div class="os-seasons">
+          {seasons.map((n) => (
+            <button class={'pill small' + (n === season ? ' on' : '')} onClick={() => (setSeason(n), setAll(false))}>
+              Season {n}
+            </button>
+          ))}
+        </div>
+      )}
+      {(all ? eps : eps.slice(0, 8)).map((v) => {
+        const p = places[v.id];
+        return (
+          <button class="os-ep" {...press(() => quickPlay({ film, meta, book, ep: v }), () => onSources(v))}>
+            <img src={v.thumb || `https://episodes.metahub.space/${film.imdb}/${v.season}/${v.episode}/w780.jpg`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            <span class="os-ep-t">
+              <b>
+                {v.episode} · {v.name}
+              </b>
+              {v.about && <small>{v.about}</small>}
+              {p?.dur > 0 && (
+                <i class="os-ep-bar">
+                  <i style={{ width: `${Math.min(100, (p.pos / p.dur) * 100)}%` }} />
+                </i>
+              )}
+            </span>
+          </button>
+        );
+      })}
+      {!all && eps.length > 8 && (
+        <button class="os-link" onClick={() => setAll(true)}>
+          All {eps.length} episodes
+        </button>
+      )}
+      <p class="os-hint">Tap an episode to play · hold it for the sources</p>
+    </section>
+  );
+}
+
+/** The book it came from: opens its page (where it plays / reads), or goes back to it if that's where we came from. */
+function FromBook({ book, onBookPage, onClose }) {
+  // From the book's own page: back to it; from the Watchroom / elsewhere: open it.
+  const go = () => (onClose(), onBookPage ? window.scrollTo({ top: 0, behavior: 'smooth' }) : nav.push('book', { book }));
+  return (
+    <section class="os-sec">
+      <h4 class="os-h">Read or listen first</h4>
+      <button class="os-book" onClick={go}>
+        <Cover book={book} />
+        <span>
+          <b>{book.title}</b>
+          {[book.author, book.year].filter(Boolean).join(' · ')}
+        </span>
+        <i class="os-btn pri">Open book</i>
+      </button>
+    </section>
+  );
+}
+
+/** The book's other films and series (from the same Wikidata list; already cached from the book page). */
+function OtherVersions({ book, film, onFilm }) {
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    adaptations(book)
+      .then((list) => Promise.all(list.filter((f) => f.imdb !== film.imdb).slice(0, 12).map((f) => filmMeta(f).then((m) => ({ f, m }), () => null))))
+      .then((r) => alive && setItems(r.filter((x) => x?.m.found).sort((a, b) => (b.m.year || 0) - (a.m.year || 0))))
+      .catch(() => {});
+    return () => (alive = false);
+  }, [book.uid, film.imdb]);
+  if (!items.length) return null;
+  return (
+    <section class="os-sec">
+      <h4 class="os-h">Same story, other visions</h4>
+      <div class="os-row">
+        {items.map(({ f, m }) => (
+          <button class="os-film" onClick={() => onFilm({ ...f, type: m.type, year: m.year || f.year }, m)}>
+            <span class="os-poster">
+              <img src={m.poster} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            </span>
+            <b>{m.name || f.title}</b>
+            <small>{[m.type === 'series' ? 'Series' : 'Film', m.year].filter(Boolean).join(' · ')}</small>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
