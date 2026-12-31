@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Cover } from './common.jsx';
+import { Cover, toast } from './common.jsx';
 import { useStore, library, progress } from '../../lib/store.js';
 import { nav } from '../lib/nav.js';
 import { mainTitle, matches } from '../../lib/match.js';
 import { seriesOf, seriesBooks, statusIn, upNext } from '../lib/series.js';
 import { usePlayerBasics } from './player-ui.jsx';
+import { addUpNext } from '../lib/upnext.js';
 
 const LABEL = { finished: '✓ Finished', have: 'You have it', reading: '' };
 
@@ -40,6 +41,14 @@ export function SeriesCard({ book }) {
     if (el && row.current) row.current.scrollLeft = Math.max(0, el.offsetLeft - row.current.offsetLeft - 24);
   }, [lit, list.length]);
   if (!s?.name || (books && books.length < 2)) return null;
+  // Queue the rest of the series (owner, 31 Dec, after AudioBooth): from what's next to the last book,
+  // finished ones and the one playing left out. A book you don't have plays from a copy that's found then.
+  const queueRest = () => {
+    const from = next ? list.indexOf(next) : -1;
+    const rest = from < 0 ? [] : list.slice(from).filter((x, i) => x.state !== 'finished' && from + i !== playingAt);
+    const added = rest.filter((x) => addUpNext(x.book)).length;
+    toast(added ? `Up next: ${added} book${added > 1 ? 's' : ''} of ${s.name}` : 'Already in Up next');
+  };
   const label = (x, i) =>
     i === playingAt && ps.playing ? `▶ ${x.pct ?? ''}${x.pct != null ? '%' : 'Playing'}` : x === next ? 'Up next' : x.state === 'reading' ? `${x.pct}%` : i === here ? 'This book' : LABEL[x.state] || 'Not yet';
   return (
@@ -47,6 +56,11 @@ export function SeriesCard({ book }) {
       <div class="series-head">
         <span class="series-name">{s.name}</span>
         <small>{s.n != null ? `Book ${s.n} of ${books ? list.length : '…'}` : books ? `${list.length} books` : 'Looking up…'}</small>
+        {next && (
+          <button class="series-queue" onClick={queueRest}>
+            Queue the rest
+          </button>
+        )}
       </div>
       {list.length > 0 && (
         <div class="series-row" ref={row}>

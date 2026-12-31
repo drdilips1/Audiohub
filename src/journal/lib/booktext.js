@@ -2,6 +2,7 @@
 // unusual words wrong; when the same book's ebook is on the phone (kept, in a phone
 // folder, or in the audiobook's own folder), each recognised line is found in the
 // ebook and its real words are shown instead — recognition only supplies the timing.
+import { splitWords } from '../../lib/words.js';
 import { isFanfic } from '../../lib/fanfic.js';
 import { langFits, bookLang } from '../../lib/booklang.js';
 import { savedEbooks, loadCloudEbook, cloudReaderBook, directEbookFile, directReaderBook, probeEbook, isBadEbook } from './epub.js';
@@ -128,7 +129,7 @@ export function wordIndex(texts) {
   const starts = [];
   for (const t of texts) {
     starts.push(tokens.length);
-    for (const w of String(t || '').split(/\s+/)) if (w) tokens.push(w);
+    for (const w of splitWords(t)) tokens.push(w);
   }
   const keys = tokens.map(norm);
   const index = new Map();
@@ -159,7 +160,7 @@ export function paraOf(w, pos) {
  * `near`: where the previous line ended — searched first, the whole book after.
  */
 export function locate(bt, text, near = null) {
-  const seg = String(text || '').split(/\s+/).map(norm).filter(Boolean);
+  const seg = splitWords(text).map(norm).filter(Boolean);
   if (seg.length < 3) return null;
   const vote = (lo, hi) => {
     const votes = new Map();

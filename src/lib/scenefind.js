@@ -2,6 +2,7 @@
 // The AI names a few distinctive words of the scene ("Dumbledore", "House Cup", "points");
 // the passage where they gather is the scene. The ebook's chapter headings, matched to the
 // audiobook's chapter titles, tie a place in the text to a time in the audio.
+import { joinWords } from './words.js';
 
 const STOP = new Set('the a an and or of to in on at by for with from as is was were be been his her he she they them their it its that this then than but not no so up out into over who what when where which while had has have did do does said says will would could should'.split(' '));
 const GENERIC = new Set(['chapter', 'part', 'track', 'disc', 'cd', 'book', 'section', 'volume', 'vol', 'unabridged', 'audiobook', 'mp3', 'm4b']);
@@ -342,7 +343,7 @@ export function passagesOf(bt, range, { size = 90, max = 6500, near = null } = {
         end = k;
         break;
       }
-    out.push({ tok: i, text: bt.tokens.slice(i, end).join(' ') });
+    out.push({ tok: i, text: joinWords(bt.tokens.slice(i, end)) });
     i = end;
   }
   return out;

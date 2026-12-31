@@ -409,6 +409,7 @@ const handlers = {
     }
   },
   playing(on) {
+    if (sleepAgain(on)) return;
     if (on) loadingAt = null;
     if (on && timing) endTiming(state.book?.source);
     // Back after a break: a few seconds again, so the sentence you were in isn't lost
@@ -1531,8 +1532,10 @@ function fadeOutAndPause() {
       fadeIv = null;
       engine.pause();
       engine.setVolume(1);
-      // A shake in the next 2 minutes still brings it back.
+      // A shake (or Play, on the headphones too) in the next 2 minutes still brings it back.
       sleptAt = Date.now();
+      if (lastSleepMin && settings.get().sleepResume !== false)
+        engine.sleepNote?.({ on: true, title: 'Sleep timer ended', text: `Press play in the next 2 minutes for ${lastSleepMin} more minutes` });
       clearTimeout(shakeOffTimer);
       shakeOffTimer = setTimeout(() => watchShake(false), 120e3);
     }
@@ -1548,6 +1551,29 @@ let shakeOffTimer = null;
 function watchShake(on) {
   engine.setShakeWatch?.(!!on && settings.get().shakeSleep !== false);
 }
+// Play or pause on your headphones (owner, 31 Dec, after AudioBooth): pause while it fades out keeps it
+// playing with the timer again; Play within 2 minutes of it pausing the book starts the timer again.
+// Returns true when it handled the change. Settings: sleepResume (on unless turned off).
+function sleepAgain(on) {
+  if (settings.get().sleepResume === false || !lastSleepMin || !state.book) return false;
+  if (!on && fadeIv) {
+    clearInterval(fadeIv);
+    fadeIv = null;
+    engine.setVolume(1);
+    setSleep(lastSleepMin);
+    engine.play();
+    window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: `😴 Sleep timer extended: ${lastSleepMin} min` }));
+    return true;
+  }
+  if (on && sleptAt && Date.now() - sleptAt < 120e3) {
+    sleptAt = 0;
+    clearTimeout(shakeOffTimer);
+    engine.sleepNote?.({ on: false });
+    setSleep(lastSleepMin);
+    window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: `😴 Sleep timer restarted: ${lastSleepMin} min` }));
+  }
+  return false;
+}
 handlers.shake = () => {
   if (settings.get().shakeSleep === false || !lastSleepMin || !state.book) return;
   const fading = !!fadeIv;
@@ -1560,6 +1586,7 @@ handlers.shake = () => {
   }
   sleptAt = 0;
   clearTimeout(shakeOffTimer);
+  engine.sleepNote?.({ on: false });
   setSleep(lastSleepMin);
   if (!state.playing) engine.play();
   window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: `😴 Sleep timer restarted: ${lastSleepMin} min` }));

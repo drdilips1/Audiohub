@@ -72,6 +72,8 @@ function nativeEngine(h) {
     lastPlace: () => (Capacitor.getPlatform() === 'ios' ? Native.lastPlace() : Promise.resolve({})),
     /** Android: tell the app when the phone is shaken (to restart the sleep timer). */
     setShakeWatch: (on) => (nativeExtras ? Native.setShakeWatch({ on: !!on }).catch(() => {}) : Promise.resolve()),
+    /** Android: a quiet note that the sleep timer paused the book ({ on, title, text }; on: false clears it). */
+    sleepNote: (o) => (nativeExtras ? Native.sleepNote(o).catch(() => {}) : Promise.resolve()),
     setSkipSilence: (on) => Native.setSkipSilence({ on: !!on }),
     setBoost: (db) => Native.setBoost({ db: Number(db) || 0 }),
     /** Android: the 10-band equalizer, gains in dB (31 Hz … 16 kHz). */

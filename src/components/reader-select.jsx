@@ -37,7 +37,7 @@ const TITLES = { explain: 'Explain', define: 'Meaning here', dict: 'Dictionary',
  * words): snap the selection to the sentence / paragraph or add the next sentence, then
  * Highlight or ask the AI.
  */
-export function SelectionBar({ sel, onAction, onGrow }) {
+export function SelectionBar({ sel, onAction, onGrow, audio = false }) {
   const single = !/\s/.test(sel.text.trim());
   const words = sel.text.trim().split(/\s+/).length;
   const keep = (e) => e.preventDefault(); // tapping the bar mustn't clear the selection
@@ -56,6 +56,8 @@ export function SelectionBar({ sel, onAction, onGrow }) {
         <button class={`hl-btn c-${color}`} onClick={() => onAction('highlight', color)}>
           Highlight
         </button>
+        {/* Play from here (owner, 31 Dec, after AudioBooth): the audiobook from the selected words. */}
+        {audio && <button onClick={() => onAction('listen')}>▶ Play from here</button>}
         {/* One word: the free dictionary (no AI key needed); the AI's meaning-in-context is a tap away there. */}
         {single && <button onClick={() => onAction('dict')}>Define</button>}
         {aiOn() && (

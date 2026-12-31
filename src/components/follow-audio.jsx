@@ -41,11 +41,17 @@ function anchorsFor(list) {
   return anchorMemo.list;
 }
 /** Read → listen: the audio time for paragraph i (inside its chapter when chapters match). */
-function audioTimeFor(list, i) {
+function audioTimeFor(list, i, share = 0) {
   const lengths = list.map((el) => blockText(el).length);
   const total = player.totalDuration();
-  const t = timeForPara(lengths, anchorsFor(list), i, total);
-  return t != null ? t : paragraphFraction(lengths, i) * total;
+  const at = (k) => {
+    if (k >= list.length) return total;
+    const t = timeForPara(lengths, anchorsFor(list), k, total);
+    return t != null ? t : paragraphFraction(lengths, k) * total;
+  };
+  const t = at(i);
+  // Part-way into the paragraph (a selected sentence): that share of the way to the next one.
+  return share > 0 ? t + Math.min(1, share) * Math.max(0, at(i + 1) - t) : t;
 }
 
 export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, startOn = false, onCopy }) {
@@ -263,7 +269,7 @@ export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, star
   // of the text before it), then Follow the audio puts the text exactly where the narrator is.
   useStore(progress);
   const copy = audioCopy(book, ps) || (linkedHere ? { book: ps.book, playing: true } : null);
-  const listenHere = async (para) => {
+  const listenHere = async (para, share = 0) => {
     const list = blocks();
     const i = Math.max(0, Math.min(list.length - 1, para || 0));
     const frac = paragraphFraction(list.map((el) => blockText(el).length), i);
@@ -272,7 +278,7 @@ export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, star
     near.current = index.current?.w?.starts?.[i] ?? null;
     if (copy.playing) {
       const total = player.totalDuration();
-      if (total > 0) player.seekGlobal(audioTimeFor(list, i));
+      if (total > 0) player.seekGlobal(audioTimeFor(list, i, share));
       if (!ps.playing) player.toggle();
       setOn(true);
       return toast('The audiobook is at this paragraph — it follows along now');
@@ -283,7 +289,7 @@ export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, star
       const total = d.duration || copy.total || 0;
       await player.playBook(d, { globalStart: frac * total, percent: frac, exact: true });
       // Now its chapters are known: inside the right chapter when they match the ebook's.
-      const t = audioTimeFor(list, i);
+      const t = audioTimeFor(list, i, share);
       if (Math.abs(t - player.globalTime()) > 20) player.seekGlobal(t);
       setOn(true);
       toast('Playing from this paragraph — it follows along now');
@@ -295,7 +301,8 @@ export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, star
   const go = useRef(listenHere);
   go.current = listenHere;
   useEffect(() => {
-    const on = (e) => go.current(e.detail);
+    // A number (a paragraph), or { para, share } from a selection: part-way into that paragraph.
+    const on = (e) => (e.detail && typeof e.detail === 'object' ? go.current(e.detail.para, e.detail.share) : go.current(e.detail));
     window.addEventListener('iw-listen-here', on);
     return () => window.removeEventListener('iw-listen-here', on);
   }, []);
