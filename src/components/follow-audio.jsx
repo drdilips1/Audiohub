@@ -276,6 +276,9 @@ export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, star
     setOn(false); // started again below, from the new place
     aim.current = { para: i, until: Date.now() + 60000, tries: 0, wait: Date.now() + 5000 };
     near.current = index.current?.w?.starts?.[i] ?? null;
+    // No audiobook of this book known yet (owner, 31 Dec: "where is start audiobook from that line"):
+    // look for one — your own copies first, then one ready in TorBox / Real-Debrid — and play it from here.
+    if (!copy) return findAndPlay(list, i, share);
     if (copy.playing) {
       const total = player.totalDuration();
       if (total > 0) player.seekGlobal(audioTimeFor(list, i, share));
@@ -293,6 +296,30 @@ export function FollowAudio({ book, blocks, scroller, ready, reveal, paged, star
       if (Math.abs(t - player.globalTime()) > 20) player.seekGlobal(t);
       setOn(true);
       toast('Playing from this paragraph — it follows along now');
+    } catch (e) {
+      toast(e.message || "Couldn't start the audiobook");
+    }
+  };
+  // Your copies of it (Audiobookshelf, TorBox, Real-Debrid): the first audiobook found plays, then
+  // jumps to the paragraph the same way as for a copy already known.
+  const findAndPlay = async (list, i, share) => {
+    toast('Looking for the audiobook in your copies…', 4000);
+    try {
+      const src = await import('../sources/index.js');
+      const isAudio = (b) => b && b.kind !== 'text' && !/\.(epub|pdf|mobi|azw3?|cbz|cbr)$/i.test(b.rawName || '');
+      let f = await src.findOwnedQuick(book);
+      let hit = [...f.server, ...f.cloud].find(isAudio);
+      if (!hit) (f = await src.findOwned(book)), (hit = [...f.server, ...f.cloud].find(isAudio));
+      if (!hit) return toast('No audiobook of this book in your library, TorBox or Real-Debrid');
+      const d = await src.getDetails(hit);
+      const frac = paragraphFraction(list.map((el) => blockText(el).length), i);
+      const total = d.duration || 0;
+      await player.playBook(d, { globalStart: frac * total, percent: frac, exact: true });
+      if (player.getState().error) return toast(player.getState().error);
+      const t = audioTimeFor(list, i, share);
+      if (Math.abs(t - player.globalTime()) > 20) player.seekGlobal(t);
+      setOn(true);
+      toast(`Playing your ${hit.source === 'abs' ? 'library' : 'cloud'} copy from here — it follows along now`);
     } catch (e) {
       toast(e.message || "Couldn't start the audiobook");
     }

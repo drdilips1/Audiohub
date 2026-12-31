@@ -1043,13 +1043,18 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
           const x = e.clientX / window.innerWidth;
           const tapped = blocks().find((b) => b.contains(e.target));
           const y = e.clientY;
+          // How far into the paragraph the tap was, so "Audiobook from here" starts at that line.
+          const share = tapped ? shareAt(tapped, e.clientX, e.clientY) : 0;
+          // Scrolling (not Pages): a tap on the text is never a page turn — the start of a line is at
+          // the edge (owner, 31 Dec: tapping the start of a paragraph scrolled instead of the menu).
+          const edges = pagedRef.current || !tapped;
           const tap = () => {
-            if (x < 0.22) page(-1);
-            else if (x > 0.78) page(1);
+            if (edges && x < 0.22) page(-1);
+            else if (edges && x > 0.78) page(1);
             else {
               setChrome((c) => !c);
               // The paragraph's menu, just under where you tapped (above it near the bottom).
-              if (tapped && !tapMenu) setTapMenu({ el: tapped, y: Math.max(70, Math.min(window.innerHeight - 180, y + 14)) });
+              if (tapped && !tapMenu) setTapMenu({ el: tapped, share, y: Math.max(70, Math.min(window.innerHeight - 180, y + 14)) });
               else setTapMenu(null);
             }
             setPanel(null);
@@ -1183,24 +1188,23 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
       {doc && !error && <FollowAudio book={book} blocks={blocks} scroller={scroller} ready={!!doc} reveal={reveal} paged={paged} startOn={follow} onCopy={setHasAudio} />}
       {tapMenu && !sel && !sheet && (
         <div class="para-menu" style={{ top: tapMenu.y + 'px' }} role="menu">
-          {hasAudio && (
-            <button
-              class="pill small"
-              role="menuitem"
-              onClick={() => {
-                window.dispatchEvent(new CustomEvent('iw-listen-here', { detail: blocks().indexOf(tapMenu.el) }));
-                setTapMenu(null);
-              }}
-            >
-              <Icon name="headphones" size={14} /> Audiobook from here
-            </button>
-          )}
+          {/* From the line you tapped; with no audiobook known yet, one is looked for. */}
+          <button
+            class="pill small"
+            role="menuitem"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('iw-listen-here', { detail: { para: blocks().indexOf(tapMenu.el), share: tapMenu.share || 0 } }));
+              setTapMenu(null);
+            }}
+          >
+            <Icon name="headphones" size={14} /> {hasAudio ? 'Audiobook from here' : 'Find the audiobook · play from here'}
+          </button>
           <button class="pill small" role="menuitem" onClick={() => (readFrom(tapMenu.el), setTapMenu(null))}>
-            <Icon name="play" size={13} /> Read aloud from here
+            <Icon name="play" size={13} /> Read aloud from this paragraph
           </button>
         </div>
       )}
-      {sel && !sheet && <SelectionBar sel={sel} audio={hasAudio} onAction={onSelAction} onGrow={(kind) => growSelection(kind, blocks(), sel.range) || toast('Nothing more to add')} />}
+      {sel && !sheet && <SelectionBar sel={sel} audio onAction={onSelAction} onGrow={(kind) => growSelection(kind, blocks(), sel.range) || toast('Nothing more to add')} />}
       {sheet?.type === 'ai' && (
         <AiSheet
           kind={sheet.kind}
@@ -1605,6 +1609,21 @@ function Presets({ st }) {
       </div>
     </div>
   );
+}
+
+/** How far into a paragraph a tap at (x, y) landed, 0…1 (by characters). */
+function shareAt(block, x, y) {
+  try {
+    const r = document.caretRangeFromPoint?.(x, y);
+    if (!r || !block.contains(r.startContainer)) return 0;
+    const before = document.createRange();
+    before.selectNodeContents(block);
+    before.setEnd(r.startContainer, r.startOffset);
+    const len = (block.textContent || '').length;
+    return len ? Math.min(1, before.toString().length / len) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** While the ebook downloads: how far it's got (MB, %), so a big file doesn't look stuck. */
