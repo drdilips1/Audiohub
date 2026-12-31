@@ -14801,3 +14801,5 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
 /* Book page: the flowing cover glow behind the whole page. */
 .glow.page-glow { position: fixed; inset: 0; z-index: -1; }
 .screen.book { position: relative; isolation: isolate; }
+/* Full cover at night (owner: "cover in player isn't full"): the same edge-to-edge cover, dimmed and warm. */
+.full-player.night.fp-full .fp-hero .cover { opacity: 0.6; width: 100%; filter: sepia(0.25); }

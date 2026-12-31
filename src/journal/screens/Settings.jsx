@@ -2285,7 +2285,7 @@ export function Settings() {
                   class={'palette' + (activePalette(st, light ? 'light' : 'dark') === p.id && !(st.mode === 'amoled' && !light) ? ' active' : '')}
                   style={{ background: `linear-gradient(160deg, ${p.swatch[0]} 45%, ${p.swatch[1]})`, color: p.light ? '#1b1b1f' : '#f1eef8' }}
                   // Shown at once (switches to that mode), and kept for that mode when you go back to "Like phone".
-                  onClick={() => settings.patch({ palette: p.id, [light ? 'paletteLight' : 'paletteDark']: p.id, mode: light ? 'light' : 'dark', ...(p.accent ? { accent: p.accent } : {}) })}
+                  onClick={() => settings.patch({ jrFollow: p.id !== 'ivory' && p.id !== 'paperink', palette: p.id, [light ? 'paletteLight' : 'paletteDark']: p.id, mode: light ? 'light' : 'dark', ...(p.accent ? { accent: p.accent } : {}) })}
                 >
                   <span class="palette-dot" />
                   {p.name}
@@ -2307,7 +2307,7 @@ export function Settings() {
               <button
                 class={'accent' + ((ACCENTS[st.accent] ? st.accent : 'audiohub') === k ? ' active' : '')}
                 style={{ background: `linear-gradient(135deg, ${a.a}, ${a.b})` }}
-                onClick={() => settings.patch({ accent: k })}
+                onClick={() => settings.patch({ accent: k, jrFollow: true })}
                 aria-label={a.name}
               >
                 <span>{a.name}</span>
