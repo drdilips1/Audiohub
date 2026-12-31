@@ -59,3 +59,65 @@ function vivid(r, g, b) {
   const L = Math.min(0.62, Math.max(0.45, l));
   return `hsl(${h} ${Math.round(s * 100)}% ${Math.round(L * 100)}%)`;
 }
+
+const glowMemo = new Map();
+const hsl = (h, s, l) => `hsl(${Math.round(h)} ${Math.round(s)}% ${Math.round(l)}%)`;
+
+/**
+ * Two colours from a cover for the flowing page glow (as in Dipash): its strongest hue and a second,
+ * clearly different one (or a neighbour of the first when the cover has only one). Strong and clear,
+ * never muddy. A tiny 24 px copy is read, so it costs almost nothing.
+ */
+export function coverGlow(src, seed = '') {
+  const h0 = hashHue(seed || src || '');
+  const fallback = { a: hsl(h0, 78, 52), b: hsl((h0 + 48) % 360, 78, 50) };
+  if (!src) return Promise.resolve(fallback);
+  if (glowMemo.has(src)) return glowMemo.get(src);
+  const p = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    let settled = false;
+    const done = (c) => !settled && ((settled = true), resolve(c || fallback));
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 24;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, 24, 24);
+        const d = ctx.getImageData(0, 0, 24, 24).data;
+        const bins = new Array(24).fill(0);
+        const lum = new Array(24).fill(0);
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+          const max = Math.max(r, g, b), min = Math.min(r, g, b), dl = max - min;
+          if (dl < 0.12 || max < 0.18) continue; // greys and near-blacks say nothing about the colour
+          let h = max === r ? ((g - b) / dl) % 6 : max === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
+          h = (h * 60 + 360) % 360;
+          const k = Math.floor(h / 15) % 24, w = dl * dl * (0.4 + max);
+          bins[k] += w;
+          lum[k] += w * ((max + min) / 2);
+        }
+        const smooth = bins.map((v, i) => v + 0.5 * (bins[(i + 23) % 24] + bins[(i + 1) % 24]));
+        const first = smooth.indexOf(Math.max(...smooth));
+        if (smooth[first] <= 0) return done(null);
+        let second = -1;
+        smooth.forEach((v, i) => {
+          const gap = Math.min(Math.abs(i - first), 24 - Math.abs(i - first));
+          if (gap >= 3 && v > smooth[first] * 0.12 && (second < 0 || v > smooth[second])) second = i;
+        });
+        const hueA = first * 15 + 7.5;
+        const hueB = second < 0 ? (hueA + 40) % 360 : second * 15 + 7.5;
+        const lA = Math.min(60, Math.max(46, (lum[first] / (bins[first] || 1)) * 100));
+        done({ a: hsl(hueA, 85, lA), b: hsl(hueB, 80, second < 0 ? lA - 6 : 52) });
+      } catch {
+        done(null);
+      }
+    };
+    img.onerror = () => done(null);
+    setTimeout(() => done(null), 6000);
+    img.src = src;
+  });
+  glowMemo.set(src, p);
+  return p;
+}

@@ -1,5 +1,4 @@
 import { mainTitle } from '../lib/match.js';
-import { BgImage } from './bg-image.jsx';
 import { chapterName } from '../lib/chaptername.js';
 import { barModes, pickMode, barView } from '../lib/barview.js';
 import { wallpaperUrl, useCustomWallpaper } from '../lib/wallpaper.js';
@@ -15,6 +14,7 @@ import { PlayPauseIcon } from './motion-icons.jsx';
 import { ripple, squash } from '../lib/motion.js';
 import { fmtTime } from '../lib/format.js';
 import { coverColor } from '../lib/color.js';
+import { Glow } from './glow.jsx';
 import { useLocalWhole } from '../sources/local.js';
 import { nav, useBackClose } from '../lib/nav.js';
 import { bookmarks, settings, useStore } from '../lib/store.js';
@@ -343,10 +343,12 @@ export function FullPlayer() {
   const seekBar = (v) => (view.base == null ? player.seek(v) : player.playAt(view.base + v));
   const showText = useStore(transcriptCfg).open;
   const sleepLeft = s.sleepUntil ? Math.max(0, (s.sleepUntil - Date.now()) / 1000) : 0;
+  // Full cover (owner's pick, sample A): the cover runs edge to edge at the top and fades into the glow.
+  const full = st.playerArt !== 'framed' && !night;
 
   return (
     <div
-      class={'full-player' + (color ? ' dyncol' : '') + (showText ? ' text-mode' : '') + (night ? ' night' : '') + (night && dimmed ? ' dimmed' : '') + (swap ? ' mo-swap' : '') + (s.sleepUntil > 0 ? ' sleeping' : '')}
+      class={'full-player' + (color ? ' dyncol' : '') + (showText ? ' text-mode' : '') + (night ? ' night' : '') + (night && dimmed ? ' dimmed' : '') + (swap ? ' mo-swap' : '') + (s.sleepUntil > 0 ? ' sleeping' : '') + (full ? ' fp-full' : '')}
       onPointerDown={wake}
       style={{ ...(color ? { '--dyn': color } : {}), transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : undefined }}
       onTouchStart={(e) => {
@@ -388,6 +390,13 @@ export function FullPlayer() {
       {showText ? (
         <TranscriptView s={s} />
       ) : (
+        full ? (
+          <div class={'fp-art fp-hero' + (s.playing ? ' playing' : '')}>
+            {s.sleepUntil > 0 && <SleepSky key={s.sleepUntil} />}
+            <Cover book={wholeCover ? { ...s.book, cover: wholeCover } : s.book} eager hq />
+            {bms.some((b) => Math.abs((b.global ?? -1e9) - g) < 90) && <span class="fp-ribbon" aria-label="Bookmarked here" />}
+          </div>
+        ) : (
         <div class={'fp-art' + (s.playing ? ' playing' : '')}>
           <div class="fp-glow" aria-hidden="true" />
           {s.sleepUntil > 0 && <SleepSky key={s.sleepUntil} />}
@@ -397,6 +406,7 @@ export function FullPlayer() {
             {bms.some((b) => Math.abs((b.global ?? -1e9) - g) < 90) && <span class="fp-ribbon" aria-label="Bookmarked here" />}
           </div>
         </div>
+        )
       )}
 
       {!showText && (
@@ -951,7 +961,12 @@ function PlayerBackground({ book, st }) {
     );
   }
   if (kind === 'plain') return <div class="fp-bg fp-plain" />;
-  return <div class="fp-bg">{book.cover && <BgImage url={book.cover} />}</div>;
+  // Cover art: the cover's colours flowing behind (like Dipash).
+  return (
+    <div class="fp-bg fp-flow">
+      <Glow book={book} />
+    </div>
+  );
 }
 
 /**
