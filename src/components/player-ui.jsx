@@ -348,7 +348,7 @@ export function FullPlayer() {
 
   return (
     <div
-      class={'full-player' + (color ? ' dyncol' : '') + (showText ? ' text-mode' : '') + (night ? ' night' : '') + (night && dimmed ? ' dimmed' : '') + (swap ? ' mo-swap' : '') + (s.sleepUntil > 0 ? ' sleeping' : '') + (full ? ' fp-full' : '')}
+      class={'full-player' + (color ? ' dyncol' : '') + (showText ? ' text-mode' : '') + (night ? ' night' : '') + (night && dimmed ? ' dimmed' : '') + (swap ? ' mo-swap' : '') + (s.sleepUntil > 0 ? ' sleeping' : '') + (full ? ' fp-full' : '') + (s.playing ? ' is-playing' : '')}
       onPointerDown={wake}
       style={{ ...(color ? { '--dyn': color } : {}), transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : undefined }}
       onTouchStart={(e) => {

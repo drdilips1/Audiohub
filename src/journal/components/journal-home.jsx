@@ -86,7 +86,7 @@ export function JrSlide({ book: raw, active, tag }) {
   const blurb = short(b.description || meta?.description);
   return (
     <div class={'jr-slide' + (active ? ' on' : '')} aria-hidden={!active}>
-      <div class="jr-art">{art ? <BgImage url={art} sharp={artSharp} /> : <div class="jr-art-empty">{b.title}</div>}</div>
+      <div class="jr-art">{art ? <BgImage url={art} sharp={active ? artSharp : ''} /> : <div class="jr-art-empty">{b.title}</div>}</div>
       {active && (
         <div class="jr-body">
           <div class="jr-eye">{[tag || raw.heroTag, kindOf(b)].filter(Boolean).join(' · ')}</div>
