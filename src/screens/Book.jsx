@@ -172,7 +172,8 @@ export function Book({ book: initial, surprise: fromDice }) {
   const facts = useAudibleFacts(ident);
   const narrator = book.narrator || facts.narrator;
   const [filesOpen, setFilesOpen] = useState(false);
-  const color = useCoverColor(book);
+  // The cover shown at once (owner, 1 Jan: the page sat on the typed title): the one the card had, or a found one.
+  const color = useCoverColor(book.cover ? book : initial);
   const isCurrent = ps.book?.uid === book.uid;
   // Another copy of this book playing (TorBox while you look at the Audible page): the big
   // button is Pause / Play for it, not "Resume" (user, 29 Nov).
@@ -296,16 +297,17 @@ export function Book({ book: initial, surprise: fromDice }) {
   // "The Selfish Gene Unabridged 2_005" with no author is "The Selfish Gene", Richard Dawkins),
   // so its results aren't all "loose matches".
   const found = metaNow(book) || metaNow(initial) || meta;
+  const coverBook = book.cover ? book : { ...book, cover: initial.cover || found?.cover || "" };
   const fileNamed = ["tb", "rd", "loc", "addon"].includes(book.source);
   const srcTitle = searchTitle(ident !== book ? ident.title : (found?.fixed || fileNamed) && found?.title ? found.title : book.title);
   const srcAuthor = ((found?.fixed || !book.author) && found?.author ? found.author : book.author || "").split(",")[0].trim();
 
   return (
     <div class="screen book" style={color ? { "--dyn": color } : null}>
-      <Glow book={book} class="page-glow" />
+      <Glow book={coverBook} class="page-glow" />
       <div class="book-hero">
         <div class="book-hero-bg">
-          {book.cover && <BgImage url={book.cover} />}
+          {coverBook.cover && <BgImage url={coverBook.cover} />}
         </div>
         <header class="topbar transparent">
           <button
@@ -346,7 +348,7 @@ export function Book({ book: initial, surprise: fromDice }) {
           </div>
         </header>
         <div class="book-hero-content">
-          <Cover book={book} class="book-cover" eager hq />
+          <Cover book={coverBook} class="book-cover" eager hq />
           <h1>{splitTitle(book).main}</h1>
           {splitTitle(book).sub && <p class="book-sub">{splitTitle(book).sub}</p>}
           <HeroFacts book={book} rate={ident} tracks={tracks} />
