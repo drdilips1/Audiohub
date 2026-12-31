@@ -30,3 +30,24 @@ describe('allPages', () => {
     expect(calls).toBe(3);
   });
 });
+
+// A .vtt / .srt next to the audiobook on the server: the player's transcript, timed from the book's start.
+describe('transcriptOf', () => {
+  it('finds the transcript in the book folder, VTT first', async () => {
+    const { transcriptOf } = await import('../src/sources/audiobookshelf.js');
+    const li = { id: 'li1', libraryFiles: [
+      { ino: '1', metadata: { ext: '.m4b' } },
+      { ino: '2', metadata: { ext: '.srt' } },
+      { ino: '3', metadata: { ext: '.VTT' } },
+    ] };
+    const t = transcriptOf(li).transcript;
+    expect(t.url).toContain('/api/items/li1/file/3');
+    expect(t.type).toBe('text/vtt');
+    expect(t.global).toBe(true);
+  });
+  it('nothing when the folder has no transcript', async () => {
+    const { transcriptOf } = await import('../src/sources/audiobookshelf.js');
+    expect(transcriptOf({ id: 'x', libraryFiles: [{ ino: '1', metadata: { ext: '.mp3' } }] })).toEqual({});
+    expect(transcriptOf({ id: 'x' })).toEqual({});
+  });
+});

@@ -13617,3 +13617,26 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 .toast.tap { pointer-events: auto; cursor: pointer; }
 .toast.tap b { margin-left: 6px; color: var(--accent); }
 .reader-dl-note { display: block; margin-top: 10px; opacity: 0.75; }
+
+/* Reader: your own colours (Custom; a light page gets the light-page controls) and centred text (owner, 31 Dec). */
+.reader.theme-custom {
+  --text: var(--r-fg);
+  --muted: var(--r-muted);
+  --faint: var(--r-muted);
+  --surface: rgba(255, 255, 255, 0.07);
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.16);
+}
+.reader.theme-custom.custom-light {
+  --text: var(--r-fg);
+  --muted: var(--r-muted);
+  --faint: var(--r-muted);
+  --surface: rgba(20, 20, 20, 0.06);
+  --surface-2: rgba(20, 20, 20, 0.09);
+  --border: rgba(20, 20, 20, 0.15);
+}
+.reader.align-center .reader-text :is(p, div, li, blockquote, dd) { text-align: center; }
+.custom-colors label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.custom-colors input[type='color'] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: none; }
+.reader.theme-custom .reader-panel .pill.active,
+.reader.theme-custom .reader-panel .pill.active svg { background: var(--r-fg); color: var(--r-bg); border-color: transparent; }

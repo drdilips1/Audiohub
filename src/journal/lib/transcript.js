@@ -468,7 +468,7 @@ function followPublished(ps) {
   if (key === state.key || failedTranscripts.has(ps.book.transcript.url)) return;
   stopTranscript();
   const { url, type } = ps.book.transcript;
-  set({ key, segments: [], status: 'loading', error: '', published: true });
+  set({ key, segments: [], status: 'loading', error: '', published: true, global: !!ps.book.transcript.global });
   getText(url, { timeout: 20000 })
     .then((txt) => {
       if (state.key !== key) return;

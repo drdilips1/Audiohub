@@ -419,9 +419,13 @@ export function TranscriptView({ s }) {
 
   const segs = t?.segments || [];
   segsRef.current = segs;
+  // A transcript of the whole book (from your library) is timed from the book's start, not the part's.
+  const whole = !!(t?.published && t?.global);
+  const nowT = whole ? player.globalTime() : s.time;
+  const seekTo = (x) => (whole ? player.seekGlobal(x) : player.seek(x));
   let active = -1;
   for (let i = segs.length - 1; i >= 0; i--) {
-    if (segs[i].start != null && segs[i].start <= s.time + 0.2) {
+    if (segs[i].start != null && segs[i].start <= nowT + 0.2) {
       active = i;
       break;
     }
@@ -532,7 +536,7 @@ export function TranscriptView({ s }) {
             )}
           </div>
         )}
-        {t?.published && segs.length > 0 && <p class="tl-source">Transcript from the podcast</p>}
+        {t?.published && segs.length > 0 && <p class="tl-source">{whole ? 'Transcript from your library' : 'Transcript from the podcast'}</p>}
         {paras && at.rough && <p class="tl-source">Roughly here — finding the exact place as the narrator reads on…</p>}
         {paras &&
           paras.map((pg) => (
@@ -556,7 +560,7 @@ export function TranscriptView({ s }) {
           <p
             data-i={i}
             class={'tl' + (i === active ? ' on' : i < active ? ' past' : '') + (t?.bookText?.state === 'on' && !g.book && !t?.published ? ' heard' : '') + (g.start != null && quoted(i) ? ' hl' : '')}
-            onClick={() => !selecting() && g.start != null && player.seek(g.start)}
+            onClick={() => !selecting() && g.start != null && seekTo(g.start)}
           >
             {withNames(!t?.published && t?.bookText?.state === 'on' && g.book ? g.book : heard(g.text, i), names, (n) => setCard(lookup.get(n)))}
           </p>

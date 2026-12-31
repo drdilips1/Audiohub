@@ -337,10 +337,21 @@ export async function details(book) {
     chaptersMeta: (li.media?.chapters || []).map((c) => ({ title: c.title, start: c.start, end: c.end })),
     // Its ebook file (EPUB opens in the reader; any format can go to Kindle / another app).
     ebooks: ebookOf(li),
+    ...transcriptOf(li),
     tracks: null, // resolved at play time through a playback session
     resolveTracks: () => startSession(id),
     link: `${base()}/item/${id}`,
   };
+}
+
+// A transcript in the book's folder (.vtt / .srt, e.g. made with Whisper): shown in step with the
+// audio in the player's transcript, timed from the start of the book (owner, 31 Dec, after AudioBooth).
+export function transcriptOf(li) {
+  const files = (li.libraryFiles || []).filter((f) => /^\.(vtt|srt)$/i.test(f.metadata?.ext || ''));
+  const f = files.find((x) => /vtt/i.test(x.metadata.ext)) || files[0];
+  if (!f?.ino) return {};
+  const url = `${base()}/api/items/${li.id}/file/${f.ino}?` + qs({ token: cfg().token });
+  return { transcript: { url, type: /vtt/i.test(f.metadata.ext) ? 'text/vtt' : 'application/srt', global: true } };
 }
 
 function ebookOf(li) {
