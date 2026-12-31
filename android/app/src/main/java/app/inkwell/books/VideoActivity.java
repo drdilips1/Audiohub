@@ -26,6 +26,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
@@ -74,7 +75,12 @@ public class VideoActivity extends AppCompatActivity {
             .setReadTimeoutMs(30000)
             .setDefaultRequestProperties(headers);
         DefaultDataSource.Factory data = new DefaultDataSource.Factory(this, http);
-        player = new ExoPlayer.Builder(this)
+        // No sound on some films (owner, 31 Dec): their audio is AC3 / E-AC3 / DTS / TrueHD, which the phone's own decoders
+        // often lack. The FFmpeg decoder plays those when the phone can't; a broken hardware decoder falls back too.
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setEnableDecoderFallback(true);
+        player = new ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(new DefaultMediaSourceFactory(data))
             .setSeekBackIncrementMs(10000)
             .setSeekForwardIncrementMs(10000)

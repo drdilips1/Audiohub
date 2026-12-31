@@ -31,14 +31,24 @@ describe('streams', () => {
     expect(tell({ name: '[RD download] Torrentio 4k', title: '31 GB', url: 'https://x' }).ready).toBe(false);
     expect(tell({ name: 'Torrentio', infoHash: 'abc' })).toMatchObject({ ready: false, torrent: true });
   });
-  it('ready first, then 1080p before 4K before 720p', () => {
+  it("the owner's fixed order: Comet TB 1080, 720, AIOStreams TB 1080, 720, then the same for RD; not ready last", () => {
+    const st = (addon, svc, q, url) => ({ addon, name: `[${svc}⚡] ${addon} ${q}`, title: `Film ${q}`, url });
     const r = rankStreams([
-      { name: '720p', url: 'a' },
-      { name: '[RD download] 1080p', url: 'b' },
-      { name: '4k', url: 'c' },
-      { name: '1080p', url: 'd' },
+      st('Torrentio', 'TB', '1080p', 'other'),
+      st('AIOStreams', 'RD', '720p', 'aio-rd-720'),
+      st('Comet', 'RD', '1080p', 'comet-rd-1080'),
+      st('AIOStreams', 'TB', '1080p', 'aio-tb-1080'),
+      { addon: 'Comet', name: '[TB download] Comet 1080p', url: 'not-ready' },
+      st('Comet', 'TB', '720p', 'comet-tb-720'),
+      st('Comet', 'TB', '4k', 'comet-tb-4k'),
+      st('AIOStreams', 'TB', '720p', 'aio-tb-720'),
+      st('Comet', 'TB', '1080p', 'comet-tb-1080'),
+      st('Comet', 'RD', '720p', 'comet-rd-720'),
+      st('AIOStreams', 'RD', '1080p', 'aio-rd-1080'),
     ]);
-    expect(r.map((x) => x.s.url)).toEqual(['d', 'c', 'a', 'b']);
+    expect(r.map((x) => x.s.url)).toEqual(['comet-tb-1080', 'comet-tb-720', 'comet-tb-4k', 'aio-tb-1080', 'aio-tb-720', 'other', 'comet-rd-1080', 'comet-rd-720', 'aio-rd-1080', 'aio-rd-720', 'not-ready']);
+    expect(r[0].top).toBe(true);
+    expect(r[1].top).toBe(false);
   });
   it('a "sync library" button is not a film', () => {
     expect(isAction({ name: '[TB] Comet', description: 'Sync debrid account library now', url: 'https://c/sync' })).toBe(true);

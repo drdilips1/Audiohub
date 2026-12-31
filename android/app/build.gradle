@@ -49,6 +49,8 @@ android {
             useLegacyPackaging = true
             // Only the JNI bridge + ONNX Runtime are used by the voice engine.
             excludes += ['**/libsherpa-onnx-c-api.so', '**/libsherpa-onnx-cxx-api.so']
+            // Films' FFmpeg sound decoder: phones only (ARM), as in Dipash — keeps the download small.
+            excludes += ['lib/x86/libffmpegJNI.so', 'lib/x86_64/libffmpegJNI.so']
         }
     }
     buildTypes {
@@ -90,6 +92,8 @@ dependencies {
     // Films from the book page ("On screen"): the video screen and HLS streams.
     implementation "androidx.media3:media3-ui:$media3Version"
     implementation "androidx.media3:media3-exoplayer-hls:$media3Version"
+    // Films' sound that many phones can't decode (AC3, E-AC3, DTS, TrueHD): played in software, as in Dipash.
+    implementation "org.jellyfin.media3:media3-ffmpeg-decoder:1.8.0+1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
