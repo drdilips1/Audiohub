@@ -428,9 +428,12 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
   const [opening, setOpening] = useState('');
   useEffect(() => {
     let alive = true;
+    let opened = false;
     const load = (b) => (b.source === 'sum' ? loadSummary(b) : b.source === 'ss' ? loadStoryShots(b) : isCloudEbook(b) ? loadCloudEbook(b) : gb.loadText(b));
-    load(book)
+    const first = load(book);
+    first
       .then((d) => {
+        opened = true;
         if (!alive) return;
         // Opened, but nothing to read (images only, an empty file): say so — never a blank page.
         const words = String(d?.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length;
@@ -466,7 +469,12 @@ function TextReader({ book, readAloud: autoAloud, at = null, follow = false, fin
         }
         if (alive) setError(e.message);
       });
-    return () => (alive = false);
+    // Left while it downloads (owner, 31 Dec: "what is the point of letting users keep staring at the
+    // screen"): it carries on and is kept, and says when it's ready — tap to open it.
+    return () => {
+      alive = false;
+      if (!opened && isCloudEbook(book)) first.then(() => toast(`“${book.title}” is ready to read`, 8000, () => nav.push('reader', { book })), () => {});
+    };
   }, [book.uid]);
 
   useEffect(() => {
@@ -1614,6 +1622,7 @@ function DownloadBar() {
         </div>
       )}
       <small>{p.total ? `Downloading · ${mb(Math.min(p.got, p.total))} of ${mb(p.total)} · ${pct}%` : `Downloading · ${mb(p.got)} so far`}</small>
+      <small class="reader-dl-note">You can go back — it keeps downloading and tells you when it’s ready.</small>
     </div>
   );
 }

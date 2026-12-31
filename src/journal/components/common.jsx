@@ -499,9 +499,17 @@ export function Toaster() {
     const t = setTimeout(() => setMsg(null), msg.ms || 2600);
     return () => clearTimeout(t);
   }, [msg]);
-  return msg ? <div class="toast">{msg.text || msg}</div> : null;
+  if (!msg) return null;
+  // A message you can tap (e.g. "… is ready to read — Open").
+  if (msg.onTap)
+    return (
+      <div class="toast tap" role="button" onClick={() => (setMsg(null), msg.onTap())}>
+        {msg.text} <b>Open</b>
+      </div>
+    );
+  return <div class="toast">{msg.text || msg}</div>;
 }
 /** A short message at the bottom; `ms` keeps an important one up longer. */
-export const toast = (text, ms = 0) => toastSet?.({ text: neutral(text), t: Date.now(), ms });
+export const toast = (text, ms = 0, onTap = null) => toastSet?.({ text: neutral(text), t: Date.now(), ms, onTap });
 // Messages from code that can't import this file (the player).
 if (typeof window !== 'undefined') window.addEventListener('inkwell-toast', (e) => toast(e.detail));
