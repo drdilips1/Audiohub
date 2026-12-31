@@ -17,6 +17,7 @@ import { sameWork } from '../lib/works.js';
 import { nav } from '../lib/nav.js';
 import { getDetails, findOwnedQuick } from '../sources/index.js';
 import * as player from '../lib/player.js';
+import { STORE } from '../../lib/edition.js';
 
 const kindOf = (b) => (b.source === 'pod' ? 'Podcast' : b.kind === 'text' ? 'Ebook' : 'Audiobook');
 const firstName = (s) => String(s || '').split(',')[0].trim();
@@ -41,7 +42,8 @@ export function useWash(book) {
 /**
  * LISTEN on the banner (owner, 31 Dec): the book's page opens, and at the same time a copy plays when
  * one is at hand — the book itself, the copy you played last (from your place), one in your library,
- * else one on your Audiobookshelf / TorBox / Real-Debrid. Tapping the banner itself only opens the page.
+ * else one on your Audiobookshelf / TorBox / Real-Debrid, else a free one (Free to stream: LibriVox and the
+ * free sites). Tapping the banner itself only opens the page.
  */
 async function listenTo(b) {
   nav.push('book', { book: b });
@@ -52,12 +54,19 @@ async function listenTo(b) {
     .filter((p) => mine(p?.book) && !p.finished)
     .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0))[0]?.book;
   let copy = last || Object.values(library.get()).find(mine);
+  let free = '';
   if (!copy) {
+    // Free to stream is asked at the same time (full edition only), used when you have no copy.
+    const freeJob = STORE ? Promise.resolve(null) : import('./free-streams.jsx').then((m) => m.searchFree(b.title, b.author).then((h) => h[0] && { h: h[0], site: m.freeSite(h[0]) })).catch(() => null);
     const f = await findOwnedQuick(b).catch(() => null);
     copy = [...(f?.server || []), ...(f?.cloud || [])].find(audio);
+    if (!copy) {
+      const hit = await freeJob;
+      if (hit) (copy = hit.h), (free = hit.site);
+    }
   }
   if (!copy) return toast('No copy ready to play yet — pick one on this page');
-  toast(last ? 'Carrying on from your place' : 'Playing your copy');
+  toast(last ? 'Carrying on from your place' : free ? `Playing it free from ${free}` : 'Playing your copy');
   player.openAndPlay(copy, getDetails);
 }
 
