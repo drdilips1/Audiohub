@@ -13170,8 +13170,8 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 .jg-wide .jg-frame { aspect-ratio: 16 / 9; }
 .jg-tall .jg-frame { aspect-ratio: 2 / 3; }
 .jg-frame > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.jg-frame > img.h { left: auto; right: auto; width: auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
-.jg-frame > img.v { top: auto; bottom: auto; height: auto; -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(180deg, transparent, #000 9%, #000 91%, transparent); }
+.jg-frame > img.h { left: auto; right: auto; width: auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+.jg-frame > img.v { top: auto; bottom: auto; height: auto; -webkit-mask-image: linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent); }
 /* The cover carried on past its edges: mirrored copies, blurred together as one picture. */
 .jg-ext { position: absolute; inset: 0; filter: blur(12px); }
 .jg-ext > i { position: absolute; background-size: 100% 100%; }

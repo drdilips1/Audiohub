@@ -26,7 +26,9 @@ export function Frame({ src, shape, children }) {
   const r = seen.src === src ? seen.r : 0;
   const setR = (v) => setSeen({ src, r: v });
   if (!src) return <div class="jg-frame">{children}</div>;
-  const near = r && Math.abs(r - shape) / shape < 0.06; // the cover fits the frame: just fill it
+  // The cover fits the frame: just fill it. A cover a little wider loses a sliver at the sides; one a
+  // little taller is shown whole (filling cut its top and bottom — owner, 31 Dec: The Quiet American).
+  const near = r && (r >= shape ? (r - shape) / shape < 0.06 : (shape - r) / shape < 0.02);
   const horiz = r > 0 && shape > r; // the frame is wider than the cover: carry it on left and right
   const pct = horiz ? (r / shape) * 100 : r ? (shape / r) * 100 : 100; // the cover's share of the frame
   const at = (100 - pct) / 2;
