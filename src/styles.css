@@ -13813,10 +13813,16 @@ body:has(.screen.book)::before { display: none; }
    Three soft pools of the cover's two colours drift slowly; transform-only, stops after 2 minutes. */
 .glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.9s ease; --g1: var(--dyn, var(--accent)); --g2: var(--accent); background: color-mix(in srgb, var(--g1) 26%, var(--bg)); }
 .glow.on { opacity: 1; }
-.glow > i { position: absolute; width: 110vmax; height: 110vmax; border-radius: 50%; will-change: transform; animation: glow-a 24s ease-in-out 5 alternate both; }
-.glow > i:nth-child(1) { left: -55vmax; top: -50vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 92%, transparent), transparent); }
-.glow > i:nth-child(2) { right: -60vmax; top: 5vh; background: radial-gradient(closest-side, color-mix(in srgb, var(--g2) 85%, transparent), transparent); animation-name: glow-b; animation-duration: 30s; }
-.glow > i:nth-child(3) { left: -20vmax; bottom: -70vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 55%, var(--g2)), transparent); animation-name: glow-c; animation-duration: 36s; opacity: 0.8; }
+/* Speed & battery (owner: "lagging"): pools 75vmax (were 110), still on the book page; only the player's glow drifts,
+   for about a minute, and only while the book plays. */
+.glow > i { position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%; }
+.full-player .fp-flow .glow > i { animation: glow-a 24s ease-in-out 2 alternate both; animation-play-state: paused; }
+.full-player.is-playing .fp-flow .glow > i { animation-play-state: running; }
+.glow > i:nth-child(1) { left: -30vmax; top: -28vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 92%, transparent), transparent); }
+.glow > i:nth-child(2) { right: -34vmax; top: 12vh; background: radial-gradient(closest-side, color-mix(in srgb, var(--g2) 85%, transparent), transparent); }
+.full-player .fp-flow .glow > i:nth-child(2) { animation-name: glow-b; animation-duration: 30s; }
+.glow > i:nth-child(3) { left: -12vmax; bottom: -38vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 55%, var(--g2)), transparent); opacity: 0.8; }
+.full-player .fp-flow .glow > i:nth-child(3) { animation-name: glow-c; animation-duration: 36s; }
 @keyframes glow-a { to { transform: translate(28vw, 26vh) scale(1.12); } }
 @keyframes glow-b { to { transform: translate(-30vw, 34vh) scale(0.92); } }
 @keyframes glow-c { to { transform: translate(18vw, -30vh) scale(1.15); } }
@@ -13844,7 +13850,6 @@ body:has(.screen.book)::before { display: none; }
 /* Premium gold & emerald (owner, 31 Dec: brighter, then "looks cheap, not premium gradients" → sample A). Journal
    look, light, the default Ivory / Paper & Ink palette, not after a theme pick or dice roll. */
 :root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) { --bg: #fbf6ec; --surface: #fffdf8; --accent: #a8681a; }
-:root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) body { background: linear-gradient(180deg, #fdf9f1 0%, #f6eedf 100%) fixed; }
 :root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn.primary { background: linear-gradient(180deg, #f4d58a 0%, #dcaa4c 100%); color: #2a1d06; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px -8px rgba(150, 100, 20, 0.65); }
 :root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) .jr-btn:not(.primary) { background: linear-gradient(180deg, #2a7a66 0%, #175446 100%); border-color: transparent; color: #f3efe4; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 16px -8px rgba(15, 70, 55, 0.7); }
 :root[data-mode='light'][data-palette='paperink']:not([data-jr-follow]) :is(.jd-eye, .jg-caps, .rfy-label, .jr-eye, .library .lh-stats, .jsh-line > em, .rfy-tri) { color: #a8681a !important; }
