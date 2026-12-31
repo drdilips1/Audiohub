@@ -12842,7 +12842,7 @@ html[data-motion='off'] *::after {
 /* Heart / thumbs / Read later on the cover: solid dark glass so they read on any cover (owner, 28 Dec). */
 :root .screen.book.hero-art .book-hero .book-pills > * {
   background: rgba(12, 12, 16, 0.72) !important; border: 1px solid rgba(255, 255, 255, 0.35) !important; color: #fff !important;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); text-shadow: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); text-shadow: none;
 }
 :root .screen.book.hero-art .book-hero .book-pills button { color: #fff !important; opacity: 1 !important; }
 :root .screen.book.hero-art .book-hero .book-pills button.on { background: rgba(255, 255, 255, 0.22) !important; }
@@ -13458,8 +13458,8 @@ html[data-motion='off'] .rfy-play::before { animation: none; }
 /* Top strip (owner, 29 Dec — sample B, thin): behind the phone's status bar on every screen, frosted
    and fading out into the page — no edge. Below the top bar (back button) and every overlay. */
 body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 9; height: calc(var(--safe-top) + 56px); pointer-events: none;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, transparent) 0, color-mix(in srgb, var(--bg) 72%, transparent) var(--safe-top), color-mix(in srgb, var(--bg) 40%, transparent) calc(var(--safe-top) + 30px), transparent 100%);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 94%, transparent) 0, color-mix(in srgb, var(--bg) 88%, transparent) var(--safe-top), color-mix(in srgb, var(--bg) 40%, transparent) calc(var(--safe-top) + 30px), transparent 100%);
+  /* no blur: it repainted on every scroll frame (owner: lagging) */
   -webkit-mask-image: linear-gradient(#000 0, #000 calc(var(--safe-top) + 14px), transparent 100%); mask-image: linear-gradient(#000 0, #000 calc(var(--safe-top) + 14px), transparent 100%); }
 /* Home: AudioYam on one side, the date on the other, small, on the strip. */
 :root .jr-home.hero-first .home-logo, :root .jr-home.hero-first .home-hello, :root .jr-home.hero-first .jr-date { display: block !important; }
@@ -13592,7 +13592,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index:
 .laurel-tag {
   position: absolute; left: 6px; bottom: 6px; z-index: 2; max-width: calc(100% - 12px);
   display: flex; align-items: center; gap: 4px; padding: 4px 7px 4px 5px; border-radius: 999px;
-  background: rgba(14, 12, 20, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  background: rgba(14, 12, 20, 0.82);
   border: 1px solid rgba(227, 207, 166, 0.45); color: #f0dcae;
   font: 700 8.5px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden;
 }
