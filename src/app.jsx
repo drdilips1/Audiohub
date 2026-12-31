@@ -1,3 +1,4 @@
+import { Watchroom } from './components/film-lazy.jsx';
 import { seenNow } from './lib/seen.js';
 import * as qbit from './sources/qbit.js';
 import { Ask } from './screens/Ask.jsx';
@@ -153,7 +154,7 @@ const KeptTab = memo(function KeptTab({ Root }) {
   );
 });
 
-const ROUTES = { opds: Opds, book: Book, browse: Browse, reader: Reader, shelf: Shelf, toplist: TopList, podcast: Podcast, ask: Ask, stats: Stats, timemachine: TimeMachine, notes: Notes, downloads: Downloads, person: Person, find: FindBooks };
+const ROUTES = { opds: Opds, book: Book, browse: Browse, reader: Reader, shelf: Shelf, toplist: TopList, podcast: Podcast, ask: Ask, stats: Stats, timemachine: TimeMachine, notes: Notes, downloads: Downloads, person: Person, find: FindBooks, watchroom: Watchroom };
 
 export function App() {
   const [route, setRoute] = useState(nav.state());

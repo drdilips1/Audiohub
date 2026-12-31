@@ -1,3 +1,4 @@
+import { BooksBehindFilms } from '../components/film-lazy.jsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
 import { Grid, Empty, Skeleton, AskButton } from '../components/common.jsx';
@@ -128,6 +129,7 @@ export function Discover() {
               </div>
             </section>
           )}
+          {!typing && <BooksBehindFilms />}
           <DiscoverBrowse />
         </>
       ) : (

@@ -1,3 +1,4 @@
+import { WatchroomEntry } from '../components/film-lazy.jsx';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Grid, Empty, BookCover, toast, BookCard, openDirect } from '../components/common.jsx';
 import { Icon } from '../components/icons.jsx';
@@ -468,7 +469,10 @@ export function Library() {
       ) : (
         <>
       {!detail ? (
+        <>
+        <WatchroomEntry />
         <LibraryHome groups={groups} shelves={shelves} stats={stats} openTab={openTab} openPhone={localSrc.available ? () => (libView.set((v) => ({ ...v, tab: 'audio', where: 'phone', open: true })), window.scrollTo(0, 0)) : null} />
+        </>
       ) : (
         <>
       <div class="segmented scroll lib-tabs">
@@ -501,6 +505,7 @@ export function Library() {
           ))}
         </div>
       )}
+      {tab === 'progress' && <WatchroomEntry />}
       {tab === 'text' && <EbookSearchBox q={ebookQ} setQ={setEbookQ} />}
       {tab === 'comics' && <ComicMemories />}
       {findingEbook ? (
