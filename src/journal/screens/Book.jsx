@@ -140,7 +140,15 @@ export function Book({ book: initial, surprise: fromDice }) {
     const t = setTimeout(() => setSlow(true), 6000);
     return () => clearTimeout(t);
   }, [initial.uid, loading]);
-  const settled = !loading || slow;
+  // Sources and related books wait at most 1.5 s for the details (owner, 1 Jan: they waited for the
+  // cover, "too laggy"); a catalogue book needs no details to search them, so they start at once.
+  const [soon, setSoon] = useState(false);
+  useEffect(() => {
+    setSoon(false);
+    const t = setTimeout(() => setSoon(true), 1500);
+    return () => clearTimeout(t);
+  }, [initial.uid]);
+  const settled = !loading || slow || soon || initial.kind === "discover";
   const [error, setError] = useState(null);
   const [, setExpanded] = useState(false);
   // About and Book details fold away beside the publisher's name; Sources start open (owner, 28 Dec).
