@@ -116,7 +116,7 @@ export function yourBooks(name, role) {
 
 /** More of their books from Audible's catalogue (newest first), without the ones you have. */
 export async function moreBy(name, role, have = []) {
-  const { audible } = await import('../../sources/catalogs.js');
+  const { audible } = await import('../sources/catalogs.js');
   const list = await (role === 'narrator' ? audible.byNarrator(name) : audible.byAuthor(name)).catch(() => []);
   const field = role === 'narrator' ? 'narrator' : 'author';
   const mine = new Set(have.map((x) => mainTitle(x.book?.title || x.title || '').toLowerCase()));

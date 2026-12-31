@@ -2,7 +2,7 @@
 // catalogue. Works for any book: the Audible match is looked up by title/author.
 import { useEffect, useState } from 'preact/hooks';
 import { Row } from './common.jsx';
-import { audible } from '../../sources/catalogs.js';
+import { audible } from '../sources/catalogs.js';
 import { enabled } from '../sources/index.js';
 import { lookup } from '../lib/meta.js';
 import { mainTitle } from '../../lib/match.js';

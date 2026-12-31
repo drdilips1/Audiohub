@@ -2,7 +2,7 @@ import { neutral } from '../lib/edition.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
 import { Component } from 'preact';
-import { hashHue, fmtDuration, cardCover } from '../lib/format.js';
+import { hashHue, fmtDuration, cardCover, hiResCover } from '../lib/format.js';
 import { SOURCES, sourceOf } from '../sources/index.js';
 import { Icon } from './icons.jsx';
 import { nav } from '../lib/nav.js';
@@ -23,7 +23,7 @@ import { isComicBook } from '../lib/comics.js';
 
 const FREE_SOURCES = new Set(['lv', 'ia', 'gba']);
 
-export function Cover({ book, class: cls = '', eager, natural = false }) {
+export function Cover({ book, class: cls = '', eager, natural = false, hq = false }) {
   // A tall print cover: the square audiobook cover (Apple Books / Audible) instead, once found.
   const [tall, setTall] = useState(false);
   // A cover you chose (your own picture, or one picked in "Find cover") is never swapped.
@@ -32,7 +32,8 @@ export function Cover({ book, class: cls = '', eager, natural = false }) {
   // covers: the audiobook cover from Apple Books / Audible when one is found, tall or not.
   const free = FREE_SOURCES.has(book?.source);
   const square = useSquareCover(book?.kind === 'text' || book?.comic || chosen ? null : book, tall || free);
-  const { src, failed: proxyFailed } = useImage(square || cardCover(book?.cover || ''));
+  // `hq`: the big book-page cover (owner, 31 Dec: soft, pixelated) — the 1200 px picture, not the 400 px card one.
+  const { src, failed: proxyFailed } = useImage(hq ? (!chosen && book?.coverHi) || hiResCover(square || cardCover(book?.cover || '')) : square || cardCover(book?.cover || ''));
   // A tall (or wide) cover is shown whole — not cropped to the square — on a blur of itself.
   const [ratio, setRatio] = useState(0);
   const [failed, setFailed] = useState(!book?.cover);
@@ -323,7 +324,7 @@ export const clearRowCache = (keys) =>
   });
 /** The last list a cached row showed (e.g. Home's recommendations), or []. */
 export const cachedRow = (key) => rowCache.get()[key] || [];
-const ROW_KEEP = ['uid', 'source', 'kind', 'title', 'author', 'narrator', 'cover', 'year', 'duration', 'addedAt', 'hash', 'format', 'fetching', 'genres', 'why', 'match'];
+const ROW_KEEP = ['uid', 'source', 'kind', 'title', 'author', 'narrator', 'cover', 'coverHi', 'year', 'duration', 'addedAt', 'hash', 'format', 'fetching', 'genres', 'why', 'match'];
 const slim = (b) => Object.fromEntries(ROW_KEEP.filter((k) => b?.[k] !== undefined).map((k) => [k, b[k]]));
 
 export function Row({ title, subtitle, load, items: given, icon, onMore, deps = [], showErrors = false, emptyText = '', cacheKey = '', shuffle = false, rec = false, minStars = 0 }) {

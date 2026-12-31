@@ -8,7 +8,7 @@ import { getJson, qs } from '../../lib/http.js';
 import { persisted, settings } from '../../lib/store.js';
 import { words, mainTitle } from '../../lib/match.js';
 import { stripHtml } from '../../lib/format.js';
-import { audibleRating, audible as audibleCat, googleBooks } from '../../sources/catalogs.js';
+import { audibleRating, audible as audibleCat, googleBooks } from '../sources/catalogs.js';
 import { backgroundTurn } from '../../lib/foreground.js';
 
 export const PROVIDERS = {

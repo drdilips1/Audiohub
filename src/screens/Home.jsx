@@ -269,7 +269,7 @@ function FeatureSlide({ book: raw, active }) {
   const playable = b.kind === 'audio';
   // Audiobooks: the square audiobook cover (Apple Books / Audible), not a cropped print cover.
   const square = useSquareCover(b.kind === 'text' || /^data:/.test(b.cover || '') || meta?.fixed ? null : b, true);
-  const heroCover = square || hiResCover(b.cover);
+  const heroCover = (b.kind !== 'text' && !/^data:/.test(b.cover || '') && !meta?.fixed && b.coverHi) || square || hiResCover(b.cover); // Audible's sharp picture first
   const bits = [
     (meta?.genres || [])[0],
     b.year || meta?.year,

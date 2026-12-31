@@ -28,6 +28,7 @@ function fromAudible(p, market = '') {
     author: (p.authors || []).map((a) => a.name).slice(0, 2).join(', '),
     narrator: (p.narrators || []).map((a) => a.name).slice(0, 2).join(', '),
     cover: img['500'] || img['1024'] || '',
+    coverHi: img['1024'] || '', // the sharp picture for the big book-page cover (the 500 one is a smaller file)
     year: (p.release_date || '').slice(0, 4),
     released: p.release_date ? Date.parse(p.release_date) || 0 : 0,
     ...(p.sample_url ? { sample: p.sample_url } : {}),

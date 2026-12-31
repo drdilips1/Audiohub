@@ -25,7 +25,7 @@ import { nav, useBackClose } from '../lib/nav.js';
 import { GENRES } from '../../screens/genres.js';
 import { tasteShelves, moreLike } from '../lib/shelves.js';
 import { HINDI_ALL } from '../../screens/hindi.js';
-import { audible, realBook, worthy } from '../../sources/catalogs.js';
+import { audible, realBook, worthy } from '../sources/catalogs.js';
 import { waitlist, cancel, playNow } from '../lib/waitlist.js';
 import { toast, Cover } from '../components/common.jsx';
 import { getDetails } from '../sources/index.js';

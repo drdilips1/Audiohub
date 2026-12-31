@@ -280,7 +280,7 @@ const PLACE = { abs: 'Audiobookshelf', tb: 'TorBox', rd: 'Real-Debrid', loc: 'ph
 export async function matchBooks(list, onEach = null) {
   // A long list: your libraries matched here from one fetch each, not searched book by book.
   const quick = list.length > 15;
-  const { audible } = await import('../../sources/catalogs.js');
+  const { audible } = await import('../sources/catalogs.js');
   const one = async (want, i) => {
     const mineList = yours(want);
     let mine = mineList.find((b) => b.kind !== 'text') || mineList[0] || null;

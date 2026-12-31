@@ -12,7 +12,7 @@ import { rankForYou, fitsHours, scoreBook } from '../lib/taste.js';
 import { anchorBooks, tasteShelves, serverBooks } from '../lib/shelves.js';
 import { seriesOf, seriesBooks, statusIn, nextIn } from '../lib/series.js';
 import { fixFor } from '../lib/meta.js';
-import { audible, MARKETS, booksIn, worthy } from '../../sources/catalogs.js';
+import { audible, MARKETS, booksIn, worthy } from '../sources/catalogs.js';
 import { localCfg } from '../sources/local.js';
 import * as itunes from '../../sources/itunes.js';
 import { recommendedForYou, topicPool, tasteTopics, notOwned } from '../screens/Home.jsx';

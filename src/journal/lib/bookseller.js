@@ -5,7 +5,7 @@
 // Audible catalogue: "listeners also enjoyed" and keyword matches.
 import { aiReady, askAi, parseJson } from './ai.js';
 import { library, progress, persisted } from '../../lib/store.js';
-import { audible, googleBooks } from '../../sources/catalogs.js';
+import { audible, googleBooks } from '../sources/catalogs.js';
 import { matches, mainTitle } from '../../lib/match.js';
 import { myRatings } from './taste.js';
 import { recSeen, today0 } from '../../lib/recseen.js';

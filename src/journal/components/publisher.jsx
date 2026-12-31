@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { persisted } from '../../lib/store.js';
 import { nav } from '../lib/nav.js';
-import { audible } from '../../sources/catalogs.js';
+import { audible } from '../sources/catalogs.js';
 import { mainTitle } from '../../lib/match.js';
 
 const known = persisted('audibleFacts', {}, { delay: 3000 }); // uid -> { p, n } ({} = Audible had none)
