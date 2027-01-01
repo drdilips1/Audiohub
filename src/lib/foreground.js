@@ -22,3 +22,8 @@ export function backgroundTurn() {
     wake.push(() => (clearTimeout(t), resolve()));
   });
 }
+
+// The app's first seconds belong to what you see: the Home lists, covers, and a book you open.
+const started = Date.now();
+/** Resolves once the app has been open `ms` (at once after that). Tile ratings wait for it. */
+export const afterStart = (ms = 6000) => new Promise((resolve) => setTimeout(resolve, Math.max(0, started + ms - Date.now())));

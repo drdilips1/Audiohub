@@ -2,6 +2,7 @@
 // Books (ebooks/print). Results are "discover" items — opening one looks for a
 // playable or readable copy across the user's own sources.
 import { getJson, qs } from '../lib/http.js';
+import { cachedList } from '../lib/listcache.js';
 import { stripHtml } from '../lib/format.js';
 import { sinkCopycats } from '../lib/match.js';
 import { persisted } from '../lib/store.js';
@@ -97,7 +98,10 @@ const products = (d, key = 'products') => {
 
 export const audible = {
   /** Audible bestsellers for a genre (listing only). */
-  async genre(name) {
+  genre(name) {
+    return cachedList(`au-genre|${mk()}|${String(name).toLowerCase()}`, () => audible.genreNow(name));
+  },
+  async genreNow(name) {
     const run = (sort) => getJson(`${base()}?` + qs({ keywords: name, num_results: 40, products_sort_by: sort, response_groups: GROUPS, image_sizes: '500,1024' }));
     let d;
     try {
@@ -182,11 +186,14 @@ export const audible = {
         getJson(`${base()}?` + qs({ keywords: name, num_results: 50, page: n, products_sort_by: 'BestSellers', response_groups: GROUPS, image_sizes: '500,1024' }))
           .then((d) => products(d))
           .catch(() => []);
-      const job = Promise.all([page(1), page(2), page(3)]).then((pages) => {
-        const seen = new Set();
-        const out = pages.flat().filter((b) => !seen.has(b.uid) && seen.add(b.uid)).map((b, i) => ({ ...b, rank: i + 1 }));
-        if (!out.length) pools.delete(key); // try again next time
-        return out;
+      const job = cachedList(`au-pool|${key}`, () =>
+        Promise.all([page(1), page(2), page(3)]).then((pages) => {
+          const seen = new Set();
+          return pages.flat().filter((b) => !seen.has(b.uid) && seen.add(b.uid)).map((b, i) => ({ ...b, rank: i + 1 }));
+        })
+      ).then((out) => {
+        if (!out?.length) pools.delete(key); // try again next time
+        return out || [];
       });
       pools.set(key, job);
     }
