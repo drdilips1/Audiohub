@@ -13212,8 +13212,9 @@ html[data-motion='off'] :is(.spinner, .spinner::before, .spinner::after) {
 :root .screen.book { overflow-x: clip; }
 :root .screen.book .book-hero-content > .book-cover {
   width: 100vw; margin: 0 0 6px calc(50% - 50vw); animation: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
+  /* The fade starts low (was 62 %): the author's name at the foot of a cover stays readable (owner, 1 Jan). */
+  -webkit-mask-image: linear-gradient(180deg, #000 80%, rgba(0, 0, 0, 0.7) 90%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 80%, rgba(0, 0, 0, 0.7) 90%, transparent 100%);
 }
 :root .screen.book .book-hero-bg { inset: 0 0 auto; height: calc(100vw + 90vw); background: var(--bg); overflow: hidden; }
 :root .screen.book .book-hero-bg img {
