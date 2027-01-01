@@ -94,7 +94,20 @@ export async function adaptations(book) {
   return list;
 }
 
-const cine = (type, imdb) => getJson(`https://v3-cinemeta.strem.io/meta/${type}/${imdb}.json`, { timeout: 15000 }).then((j) => j?.meta || null, () => null);
+// Kept for the session (owner, 1 Jan: film pages slow): a film seen in a row or opened once opens at once.
+const cineMemo = new Map();
+const cine = (type, imdb) => {
+  const k = `${type}/${imdb}`;
+  if (!cineMemo.has(k))
+    cineMemo.set(
+      k,
+      getJson(`https://v3-cinemeta.strem.io/meta/${k}.json`, { timeout: 15000 }).then(
+        (j) => j?.meta || null,
+        () => (cineMemo.delete(k), null),
+      ),
+    );
+  return cineMemo.get(k);
+};
 
 /** "The Shining" ~ "Shining", "A Game of Thrones" ~ "Game of Thrones", "Shōgun" ~ "Shogun". */
 export const sameTitle = (a, b) => {
