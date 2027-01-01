@@ -77,7 +77,8 @@ export function useImage(url) {
 const frames = new Map();
 const small = (url) => (/media-amazon\.com|images-amazon\.com/.test(url) ? url.replace(/\._[A-Z0-9_,]+_\.(jpg|jpeg|png)/i, '._SL96_.$1') : url);
 // v2: frames found before the even-padding rule could cut a cream cover's own top line.
-const FRAME_KEY = 'coverFrames2';
+// v3: frames kept from before the picture-edge check (cream text covers zoomed) are forgotten.
+const FRAME_KEY = 'coverFrames3';
 let saved = null;
 function savedFrames() {
   if (saved) return saved;
@@ -169,6 +170,19 @@ function findFrame(img) {
   let b = H - 1;
   while (t < H / 2 && plainRow(t, l, r)) t++;
   while (b > H / 2 && plainRow(b, l, r)) b--;
+  // Real padding ends at the edge of a picture: the first row / column inside it is mostly picture.
+  // A cream cover with its title and author set in the middle ends in a few letters — not padding,
+  // so it isn't zoomed (owner, 1 Jan: "The Invention of Yesterday" lost its title and author).
+  const fill = (xs, ys) => {
+    let n = 0, all = 0;
+    for (const y of ys) for (const x of xs) (all++, !near(px(x, y), bg) && n++);
+    return all ? n / all : 1;
+  };
+  const span = (a, z) => Array.from({ length: Math.max(0, z - a + 1) }, (_, i) => a + i);
+  const edges = [];
+  if (t > 0) edges.push(fill(span(l, r), [t]), fill(span(l, r), [b]));
+  if (l > 0) edges.push(fill([l], span(t, b)), fill([r], span(t, b)));
+  if (edges.length && edges.reduce((x, y) => x + y, 0) / edges.length < 0.6) return null;
   return paddedBox(l, r, t, b, W, H);
 }
 
