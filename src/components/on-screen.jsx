@@ -10,6 +10,11 @@ import { fmtDuration } from '../lib/format.js';
 import { sameWork } from '../lib/works.js';
 import { nav } from '../lib/nav.js';
 import { Cover } from './common.jsx';
+import { useSharp } from '../lib/image.js';
+
+// Speed (owner, 1 Jan: "these all load too slow"): a small episode picture (w300, ~18 KB, was w780 ~94 KB),
+// and the top picture from the film's ID at once — a small one first, the medium one swapped in when loaded.
+const epThumb = (film, v) => (v.thumb || `https://episodes.metahub.space/${film.imdb}/${v.season}/${v.episode}/w780.jpg`).replace(/\/w780\.jpg$/, '/w300.jpg');
 
 const say = (t) => window.dispatchEvent(new CustomEvent('inkwell-toast', { detail: t }));
 const Web = registerPlugin('InkwellWeb');
@@ -279,10 +284,12 @@ function FilmDetails({ film, meta, book, onWatch, onSources, onFilm, onBookPage,
   const m = meta || {};
   const type = (m.type || film.type) === 'series' ? (m.videos?.length && m.videos.length <= 10 ? 'Miniseries' : 'Series') : 'Film';
   const haveAddon = movieAddons().length > 0;
+  const bgSmall = `https://images.metahub.space/background/small/${film.imdb}/img`;
+  const bgSharp = useSharp(m.background || `https://images.metahub.space/background/medium/${film.imdb}/img`);
   return (
     <div class="os-dim os-full" onClick={onClose}>
       <div class="os-sheet os-details" onClick={(e) => e.stopPropagation()}>
-        <div class="os-hero" style={m.background ? { backgroundImage: `url(${m.background})` } : null}>
+        <div class="os-hero" style={{ backgroundImage: `url(${bgSharp || bgSmall})` }}>
           <button class="os-x" aria-label="Back" onClick={onClose}>
             ‹
           </button>
@@ -409,11 +416,11 @@ function Episodes({ film, meta, book, onSources }) {
           ))}
         </div>
       )}
-      {(all ? eps : eps.slice(0, 8)).map((v) => {
+      {(all ? eps : eps.slice(0, 8)).map((v, i) => {
         const p = places[v.id];
         return (
           <button class="os-ep" {...press(() => quickPlay({ film, meta, book, ep: v }), () => onSources(v))}>
-            <img src={v.thumb || `https://episodes.metahub.space/${film.imdb}/${v.season}/${v.episode}/w780.jpg`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            <img src={epThumb(film, v)} alt="" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
             <span class="os-ep-t">
               <b>
                 {v.episode} · {v.name}
