@@ -7,7 +7,7 @@ import { persisted } from './store.js';
 import { words, mainTitle, searchTitle } from './match.js';
 import * as hcSrc from '../sources/hardcover.js';
 import { logError } from './report.js';
-import { backgroundTurn } from './foreground.js';
+import { backgroundTurn, afterStart } from './foreground.js';
 
 const logged = new Set();
 
@@ -97,7 +97,10 @@ function limited(fn) {
   return new Promise((resolve, reject) => {
     const go = () => {
       running++;
-      backgroundTurn()
+      // Not in the app's first 6 s, and never ahead of a search you started (owner, 1 Jan: lists and
+      // source results slow until the tile ratings — dozens of Audible calls — were done).
+      afterStart()
+        .then(backgroundTurn)
         .then(fn)
         .then(resolve, reject)
         .finally(() => {
@@ -105,7 +108,7 @@ function limited(fn) {
           waiting.length && waiting.shift()();
         });
     };
-    running < 3 ? go() : waiting.push(go);
+    running < 2 ? go() : waiting.push(go);
   });
 }
 // Goodreads has its own queue, so nothing else can hold it up.
@@ -115,7 +118,8 @@ function grLimited(fn) {
   return new Promise((resolve, reject) => {
     const go = () => {
       grRunning++;
-      backgroundTurn()
+      afterStart()
+        .then(backgroundTurn)
         .then(fn)
         .then(resolve, reject)
         .finally(() => {
@@ -123,7 +127,7 @@ function grLimited(fn) {
           grWaiting.length && grWaiting.shift()();
         });
     };
-    grRunning < 4 ? go() : grWaiting.push(go);
+    grRunning < 2 ? go() : grWaiting.push(go);
   });
 }
 
