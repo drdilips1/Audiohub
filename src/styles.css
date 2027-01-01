@@ -14822,4 +14822,8 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
 .full-player.fp-full .fp-top .badge { background: rgba(0, 0, 0, 0.5) !important; border-color: rgba(255, 255, 255, 0.25) !important; color: #fff !important; }
 /* Clearer text everywhere (owner, 1 Jan: "text in general is faded throughout the app"): the second-line grey
    is 74 % of the text colour on the page colour, in every theme, light or dark (was ~4:1 on Ivory). */
-:root { --muted: color-mix(in srgb, var(--text) 74%, var(--bg)) !important; }
+/* Text that stands out (owner, 1 Jan, a white-on-dark sample): pure white on dark themes, near-black on light
+   ones, and the second line 80 % of it. */
+:root[data-mode='dark'], :root[data-mode='amoled'] { --text: #ffffff !important; }
+:root[data-mode='light'] { --text: #15120e !important; }
+:root { --muted: color-mix(in srgb, var(--text) 80%, var(--bg)) !important; }
