@@ -510,7 +510,7 @@ export function SourceResults({ title: rawTitle = '', author: rawAuthor = '', qu
     g.items.length > 1 && !g.key.startsWith('h:') ? (
       <SourceFolder key={g.key} g={g} provider={provider} providers={providers} book={book} account={account} onChanged={refreshAccount} />
     ) : (
-      <SourceRow key={g.items[0].key} r={withAlso(g)} provider={provider} providers={providers} book={book} inAccount={account.get(g.items[0].hash)} onChanged={refreshAccount} compact={compact} />
+      <SourceRow key={g.items[0].key} r={withAlso(g)} provider={provider} providers={providers} book={book} inAccount={account.get(g.items[0].hash)} onChanged={refreshAccount} first={g === audioGroups[0]} compact={compact} />
     );
   // Folded: the best three from EACH source, so one busy source can't hide another (owner, 28 Dec).
   const topEach = (groups) => {
@@ -744,7 +744,9 @@ function seedClass(n) {
   return n >= 10 ? 'good' : n > 0 ? 'low' : 'none';
 }
 
-function SourceRow({ r, provider, providers = [], book, inAccount, onChanged, compact = false }) {
+const warmedCopies = new Map(); // `${hash}|${provider}` -> { at, details }: the BEST copy, ready to play
+
+function SourceRow({ r, provider, providers = [], book, inAccount, onChanged, first = false, compact = false }) {
   const [extra, setExtra] = useState(false); // RD, links and tracker search, behind ⋯
   const [busy, setBusy] = useState(null); // 'add:<provider>' | 'play'
   const [status, setStatus] = useState(null); // { text, pct (0..1) | null }
@@ -760,6 +762,27 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged, co
   const ready = providers.some(readyOn);
   const dead = !ready && !inAccount && r.seeders === 0 && !!(r.magnet || r.hash);
   const downloading = providers.map((p) => [p, acc(p)]).find(([, a]) => a && !a.ready);
+  // The BEST copy, already ready in your account: got ready to play a few seconds after the page settles (owner,
+  // 2 Jan: first plays took 4–17 s) — its file list, audio link and a warm-up of the file. Nothing is added to the account.
+  const accReady = !!acc(playVia)?.ready;
+  useEffect(() => {
+    if (!first || !accReady || !r.hash || !playVia) return;
+    const key = `${r.hash}|${playVia}`;
+    if (warmedCopies.has(key)) return;
+    const t = setTimeout(() => {
+      warmedCopies.set(key, { at: Date.now(), details: null });
+      cloud
+        .prepareMagnet(playVia, r, () => {})
+        .then((stub) => getDetails({ ...stub, title: book?.title || stub.title, author: book?.author || r.author || stub.author, cover: book?.cover || stub.cover }))
+        .then((d) => player.prepare(d))
+        .then((d) => {
+          const w = warmedCopies.get(key);
+          if (w && d?.tracks?.length) w.details = d;
+        })
+        .catch(() => warmedCopies.delete(key));
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [first, accReady, r.hash, playVia]);
 
   const need = () => {
     if (provider) return true;
@@ -860,15 +883,21 @@ function SourceRow({ r, provider, providers = [], book, inAccount, onChanged, co
     setBusy(via === playVia ? 'play' : 'play:' + via);
     setStatus({ text: readyOn(via) ? `Getting it from your ${LABEL[via]}…` : 'Contacting ' + LABEL[via] + '…', pct: null });
     try {
-      const stub = await cloud.prepareMagnet(via, r, (text, pct) => setStatus({ text, pct }));
-      autoSend();
-      setStatus({ text: 'Opening the player…', pct: 1 });
-      const details = await getDetails({
-        ...stub,
-        title: book?.title || stub.title,
-        author: book?.author || r.author || stub.author,
-        cover: book?.cover || stub.cover,
-      });
+      // Got ready on this page already (the BEST copy): straight to the player.
+      const w = warmedCopies.get(`${r.hash}|${via}`);
+      let details = w?.details && Date.now() - w.at < 15 * 60e3 ? w.details : null;
+      if (details) warmedCopies.delete(`${r.hash}|${via}`);
+      else {
+        const stub = await cloud.prepareMagnet(via, r, (text, pct) => setStatus({ text, pct }));
+        autoSend();
+        setStatus({ text: 'Opening the player…', pct: 1 });
+        details = await getDetails({
+          ...stub,
+          title: book?.title || stub.title,
+          author: book?.author || r.author || stub.author,
+          cover: book?.cover || stub.cover,
+        });
+      }
       nav.openOverlay('player');
       player.playBook(details, { exact: true });
       setStatus(null);
