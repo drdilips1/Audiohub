@@ -200,7 +200,7 @@ export function Book({ book: initial, surprise: fromDice }) {
         if (!alive) return;
         setBook(d);
         // Fetch the audio link now, so Play starts at once.
-        if (d.kind === "audio" && player.getState().book?.uid !== d.uid) player.prepare(d);
+        if (d.kind === "audio") player.getState().book?.uid !== d.uid ? player.prepare(d) : player.prefetch(d); // the paused book: warm it up
       })
       .catch((e) => {
         if (!alive) return;

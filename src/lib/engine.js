@@ -91,6 +91,8 @@ function nativeEngine(h) {
     setSkips: (forward, back) => Native.setSkips({ forward: Number(forward) || 30, back: Number(back) || 15 }),
     /** The parts after the current one, played next by the phone itself. */
     queue: (items) => Native.queue({ items }),
+    /** Warm a file up before play (first 64 KB; M4B/MP4 also its end, where the index often is). */
+    warm: (url, headers, tail) => Native.warm({ url, headers: headers || {}, tail: !!tail }).catch(() => {}),
     play: () => ((wantPlay = true), Native.play()),
     pause: () => ((wantPlay = false), Native.pause()),
     seek(t) {
