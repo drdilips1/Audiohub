@@ -116,7 +116,7 @@ export function sameBook(copy, title, author = '') {
   if (!words(t).length || !matches(t, name)) return false;
   const own = copy?.title || copy?.rawName || '';
   if (otherBook(own, t, author) && (!copy?.rawName || otherBook(copy.rawName, t, author))) return false;
-  const sn = surname(author);
+  const sn = /^(anonymous|anon\.?|unknown|various|various authors|traditional)$/i.test(String(author).trim()) ? '' : surname(author); // no real author: the title decides
   return !sn || !copy?.author || words(`${copy.author} ${name}`).includes(sn);
 }
 

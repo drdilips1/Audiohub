@@ -369,6 +369,8 @@ const NOISE = /^(\d+|\d+kbps|kbps|mp3|m4b|m4a|aac|flac|opus|epub|pdf|mobi|azw3|a
 // One or two words that say which book ("The Secret", "Hero"): too common to search alone.
 const shortTitle = (title) => words(searchTitle(title)).filter((w) => !NOISE.test(w)).length <= 2;
 
+const NO_AUTHOR = /^(|anonymous|anon\.?|unknown|unknown author|various|various authors|traditional|folklore|folk tale|n\/a)$/i;
+
 export function sameBook(list, title, author) {
   // A title that carries its author ("Hero by Rhonda Byrne", from a file name): the title alone.
   const { last: sur } = names(author);
@@ -384,8 +386,11 @@ export function sameBook(list, title, author) {
     let ok = false;
     if (matches(t, text)) {
       const hay = new Set(words(text));
+      // No real author ("Anonymous", folk tales, old epics): copies go by their translator or reader
+      // (owner, 2 Jan: The Arabian Nights' audiobooks were all "loose"), so the title is enough.
+      if (NO_AUTHOR.test(String(author || '').trim())) ok = true;
       // The surname, or near it ("Dawkin" in a file name for "Dawkins").
-      if (last.some((n) => hay.has(n) || (n.length >= 4 && [...hay].some((h) => h.startsWith(n) && h.length - n.length <= 2)))) ok = true;
+      else if (last.some((n) => hay.has(n) || (n.length >= 4 && [...hay].some((h) => h.startsWith(n) && h.length - n.length <= 2)))) ok = true;
       else if (long && r.score >= 0.6) ok = true;
       else if (first.some((n) => hay.has(n))) {
         const rest = words(r.title).filter((w) => !tw.has(w) && !first.includes(w) && !NOISE.test(w));

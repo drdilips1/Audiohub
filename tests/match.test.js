@@ -167,3 +167,15 @@ describe('otherBook: a series name in front of the title', () => {
     expect(otherBook('Children of Dune', 'Dune', 'Frank Herbert')).toBe(true);
   });
 });
+
+describe('sameBook: books with no real author', () => {
+  it('keeps copies named by their translator when the author is Anonymous', async () => {
+    const { sameBook } = await import('../src/sources/sourceaddons.js');
+    const out = sameBook(
+      [{ title: 'The Arabian Nights - Andrew Lang', score: 0.5 }, { title: 'The Arabian Nights - Sir Richard Burton', score: 0.5 }, { title: 'Dune - Frank Herbert', score: 0.5 }],
+      'The Arabian Nights',
+      'Anonymous',
+    );
+    expect(out.map((r) => !!r.loose)).toEqual([false, false, true]);
+  });
+});
