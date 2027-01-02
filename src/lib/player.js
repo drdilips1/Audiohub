@@ -870,12 +870,21 @@ export async function prepare(details) {
       t.urlAt = Date.now();
       t.early = true;
     }
+    // Warm the file up too (owner, 2 Jan: starts took 3 s one time and 9 s another): the server gets it ready and
+    // the connection stays open, so play starts sooner. Once per link; under 0.6 MB.
+    if (t?.url && /^https?:/.test(t.url) && engine.warm && t.warmed !== t.url) {
+      t.warmed = t.url;
+      engine.warm(t.url, t.headers, details.tracks.length === 1 || /\.(m4b|m4a|mp4)(\?|$)/i.test(t.url));
+    }
   } catch {} // e.g. still downloading: playing will show that
   return details;
 }
 
 /** Get a book ready to play (details + link), kept for 15 minutes. */
 export function prefetch(book, getDetails) {
+  // The book already in the player, paused: warm its part up for when play is pressed.
+  if (book?.uid && state.book?.uid === book.uid && !state.playing && !state.loading && state.tracks?.length)
+    return void prepare({ ...state.book, tracks: state.tracks });
   if (!book?.uid || ready.has(book.uid) || state.book?.uid === book.uid) return;
   const entry = { t: Date.now(), details: null };
   ready.set(book.uid, entry);

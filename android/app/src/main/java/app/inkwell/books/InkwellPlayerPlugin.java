@@ -25,9 +25,9 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
-import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
+import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.DefaultLoadControl;
@@ -41,6 +41,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.HashMap;
+import java.util.concurrent.TimeUnit;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -56,6 +60,64 @@ import java.util.Map;
 public class InkwellPlayerPlugin extends Plugin {
 
     private static final Map<String, String> requestHeaders = new HashMap<>();
+    private static final String UA = "Inkwell/1.2 (Android) ExoPlayer";
+    private static OkHttpClient audioClient;
+
+    private static synchronized OkHttpClient audioHttp() {
+        if (audioClient == null) {
+            audioClient = new OkHttpClient.Builder()
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .connectionPool(new okhttp3.ConnectionPool(4, 5, TimeUnit.MINUTES))
+                .build();
+        }
+        return audioClient;
+    }
+
+    /** Read one byte range and throw it away (the server gets the file ready; the connection stays open). */
+    private static long warmRange(String url, Map<String, String> headers, String range) throws Exception {
+        Request.Builder b = new Request.Builder().url(url).header("User-Agent", UA).header("Range", range);
+        for (Map.Entry<String, String> h : headers.entrySet()) b.header(h.getKey(), h.getValue());
+        try (Response r = audioHttp().newCall(b.build()).execute()) {
+            long total = -1;
+            String cr = r.header("Content-Range"); // bytes 0-65535/123456789
+            if (cr != null && cr.contains("/")) {
+                try { total = Long.parseLong(cr.substring(cr.lastIndexOf('/') + 1).trim()); } catch (NumberFormatException ignored) {}
+            }
+            if (r.body() != null) {
+                java.io.InputStream in = r.body().byteStream();
+                byte[] buf = new byte[16384];
+                long left = 700_000; // never more than this, even if the server ignores Range
+                int n;
+                while (left > 0 && (n = in.read(buf)) > 0) left -= n;
+            }
+            return total;
+        }
+    }
+
+    /**
+     * Warm a file up before play is pressed: its first 64 KB, and for M4B / MP4 its last 512 KB (where many keep
+     * their index). Under 0.6 MB, on a background thread; failures are silent (play works as before).
+     */
+    @PluginMethod
+    public void warm(PluginCall call) {
+        String url = call.getString("url");
+        boolean tail = call.getBoolean("tail", false);
+        JSObject hs = call.getObject("headers", new JSObject());
+        Map<String, String> headers = new HashMap<>();
+        Iterator<String> keys = hs.keys();
+        while (keys.hasNext()) { String k = keys.next(); headers.put(k, hs.optString(k)); }
+        call.resolve();
+        if (url == null || !url.startsWith("http")) return;
+        new Thread(() -> {
+            try {
+                long total = warmRange(url, headers, "bytes=0-65535");
+                if (tail && total > 2_000_000) warmRange(url, headers, "bytes=" + (total - 524_288) + "-");
+            } catch (Exception ignored) {}
+        }, "audio-warm").start();
+    }
 
     private final Handler main = new Handler(Looper.getMainLooper());
     // The running app (for Android Auto: a book picked in the car is prepared by the app).
@@ -87,11 +149,11 @@ public class InkwellPlayerPlugin extends Plugin {
     private void ensurePlayer() {
         if (player != null) return;
 
-        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setUserAgent("Inkwell/1.2 (Android) ExoPlayer")
-            .setConnectTimeoutMs(20000)
-            .setReadTimeoutMs(30000);
+        // One OkHttp client for the player and warm() (owner, 2 Jan: starts 3 s one time, 9 s another): the
+        // connection warm() opened to TorBox / Real-Debrid is reused when play is pressed, and M4B's jumps
+        // (start, index at the end, your place) go over the same connection instead of three new ones.
+        OkHttpDataSource.Factory http = new OkHttpDataSource.Factory(audioHttp())
+            .setUserAgent(UA);
         DataSource.Factory upstream = new DefaultDataSource.Factory(getContext(), http);
         DataSource.Factory withHeaders = new ResolvingDataSource.Factory(upstream, dataSpec -> {
             if (requestHeaders.isEmpty()) return dataSpec;

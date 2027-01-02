@@ -89,6 +89,8 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer:$media3Version"
     implementation "androidx.media3:media3-session:$media3Version"
     implementation "androidx.media3:media3-datasource:$media3Version"
+    // The audio player over one shared OkHttp connection pool (reused connections, HTTP/2), also used to warm files up.
+    implementation "androidx.media3:media3-datasource-okhttp:$media3Version"
     // Films from the book page ("On screen"): the video screen and HLS streams.
     implementation "androidx.media3:media3-ui:$media3Version"
     implementation "androidx.media3:media3-exoplayer-hls:$media3Version"
