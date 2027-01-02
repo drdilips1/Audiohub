@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { coverGlow } from '../lib/color.js';
-import { loadImage } from '../lib/image.js';
+import { loadImage, imagePixels } from '../lib/image.js';
 import { settings, useStore } from '../lib/store.js';
 
-/** The cover's two glow colours ({ a, b }), or null until ready / with cover colours off. */
+/** The cover's three glow colours ({ a, b, c }), or null until ready / with cover colours off. */
 export function useCoverGlow(book) {
   const st = useStore(settings);
   const [c, setC] = useState(null);
@@ -13,6 +13,7 @@ export function useCoverGlow(book) {
     loadImage(book.cover)
       .catch(() => '')
       .then((src) => coverGlow(src, book.title))
+      .then((g) => (g?.fb ? imagePixels(book.cover).then((d) => (d ? coverGlow(d, book.title) : g)) : g))
       .then((g) => alive && setC(g));
     return () => (alive = false);
   }, [book?.cover, st.dynamicColor]);
@@ -27,7 +28,7 @@ export function useCoverGlow(book) {
 export function Glow({ book, class: cls = '' }) {
   const g = useCoverGlow(book);
   return (
-    <div class={'glow ' + cls + (g ? ' on' : '')} aria-hidden="true" style={g ? { '--g1': g.a, '--g2': g.b } : null}>
+    <div class={'glow ' + cls + (g ? ' on' : '')} aria-hidden="true" style={g ? { '--g1': g.a, '--g2': g.b, '--g3': g.c || g.b } : null}>
       <i />
       <i />
       <i />
