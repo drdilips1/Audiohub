@@ -763,7 +763,7 @@ const HOME_SECTIONS = [
   ['canon', 'From the canon', 'Unread books from famous top-100 lists and prize winners, new each week'],
   ['awards', 'Award winners', 'The latest Booker, Pulitzer, Hugo, Nebula and Goodreads Choice winners'],
   ['thisyear', 'New this year', 'The year’s most popular new books and TIME’s must-reads'],
-  ['films', 'Books behind the films', 'Films and series, each with the book it came from'],
+  ...(STORE ? [] : [['films', 'Books behind the films', 'Films and series, each with the book it came from']]),
   ['sources', 'Your services', neutral('Audiobookshelf, phone, TorBox, Real-Debrid, Hardcover… (their order: Settings → Sources)')],
 ];
 // Offline (r/Audiohubapp, 1 Dec: "I'd rather see my local files on the home page"): your own
