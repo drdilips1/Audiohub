@@ -14827,3 +14827,15 @@ html[data-fx-blur] :is(.tabbar, .mini-player, .sheet, .topbar .icon-btn.glass) {
 :root[data-mode='dark'], :root[data-mode='amoled'] { --text: #ffffff !important; }
 :root[data-mode='light'] { --text: #15120e !important; }
 :root { --muted: color-mix(in srgb, var(--text) 80%, var(--bg)) !important; }
+
+/* Book page glow (owner, 2 Jan: "why just green … combination of colours from cover, should trickle"):
+   three of the cover's colours, placed where the page shows (not under the cover), drifting slowly for
+   about two minutes and then still. Transforms only, so the phone's compositor moves them. */
+.glow.page-glow { background: color-mix(in srgb, var(--g1) 20%, var(--bg)); }
+.glow.page-glow > i { width: 70vmax; height: 70vmax; will-change: transform; animation: glow-a 26s ease-in-out 4 alternate both; }
+.glow.page-glow > i:nth-child(1) { left: -28vmax; top: 30vh; background: radial-gradient(closest-side, color-mix(in srgb, var(--g1) 90%, transparent), transparent); }
+.glow.page-glow > i:nth-child(2) { right: -30vmax; left: auto; top: 48vh; background: radial-gradient(closest-side, color-mix(in srgb, var(--g2) 88%, transparent), transparent); animation-name: glow-b; animation-duration: 32s; }
+.glow.page-glow > i:nth-child(3) { left: -6vmax; top: auto; bottom: -34vmax; opacity: 0.9; background: radial-gradient(closest-side, color-mix(in srgb, var(--g3, var(--g2)) 88%, transparent), transparent); animation-name: glow-c; animation-duration: 38s; }
+.full-player .fp-flow .glow > i:nth-child(3) { background: radial-gradient(closest-side, color-mix(in srgb, var(--g3, var(--g2)) 80%, transparent), transparent); }
+html.app-hidden .glow > i, html[data-motion='off'] .glow > i { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .glow.page-glow > i { animation: none; } }

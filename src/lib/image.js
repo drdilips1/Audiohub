@@ -36,6 +36,26 @@ export function loadImage(url) {
   return p;
 }
 
+/** On the phone, a cover as a data URL fetched by the app itself, so its colours can be read even when its
+ *  site doesn't allow pages to read them (the glow then fell back to a made-up colour). Only asked for then. */
+const pix = new Map();
+export function imagePixels(url) {
+  if (!native || !/^https:\/\//i.test(url || '')) return Promise.resolve('');
+  if (!pix.has(url))
+    pix.set(
+      url,
+      CapacitorHttp.get({ url, responseType: 'blob', connectTimeout: 10000, readTimeout: 15000 })
+        .then((res) => {
+          if (res.status >= 400 || !res.data) return '';
+          const h = res.headers || {};
+          const type = (h['Content-Type'] || h['content-type'] || 'image/jpeg').split(';')[0];
+          return typeof res.data === 'string' && res.data.startsWith('data:') ? res.data : `data:${type};base64,${res.data}`;
+        })
+        .catch(() => ''),
+    );
+  return pix.get(url);
+}
+
 /**
  * The sharp picture once it has loaded in the background; until then (or if it fails) null, so the
  * normal one shows at once (owner, 31 Dec: covers too slow when the big file was waited for).
