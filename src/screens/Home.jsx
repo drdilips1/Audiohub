@@ -50,6 +50,7 @@ import { pickForNow, slotWords, slotNow, dayKey } from '../lib/timeofday.js';
 import { aiOn, aiReady } from '../lib/ai.js';
 import { rollTheme, previousLook } from '../lib/theme.js';
 import { FilmContinueLine } from '../components/film-lazy.jsx';
+import { BooksBehindFilms } from '../components/film-lazy.jsx';
 
 // Picks for the banner: the user's own services first; free classics only as a fallback.
 // Shows the last banner instantly, then merges each service as it answers
@@ -1006,6 +1007,9 @@ export function Home() {
             return <Row minStars={HOME_MIN_STARS} key={id} title="New releases" subtitle={`New in ${topicNames()}`} icon="flame" cacheKey="homeNew" shuffle rec load={newReleases} deps={[]} />;
           case 'top':
             return <Row minStars={HOME_MIN_STARS} key={id} title="Top titles this month" subtitle="The best-rated non-fiction right now" icon="star" cacheKey="homeTopNF" shuffle load={topThisMonth} deps={[]} />;
+          case 'films':
+            // Owner, 2 Jan: "keep the books behind the films row on Home somewhere" (low down; also in Discover).
+            return <BooksBehindFilms key={id} />;
           case 'canon':
             return <Row minStars={HOME_MIN_STARS} key={id} title="Classics to read next" subtitle="From TIME, Modern Library, BBC and prize lists · new each week" icon="star" cacheKey="homeCanon" rec load={canonRow} deps={[]} onMore={() => nav.push('toplist', { from: 'From the canon', title: 'Not read yet', note: 'Books from the famous lists and prize winners you haven’t read, authors you like first', load: () => canonRow(100) })} />;
           case 'awards':
@@ -1079,6 +1083,7 @@ const HOME_SECTIONS = [
   ['canon', 'From the canon', 'Unread books from famous top-100 lists and prize winners, new each week'],
   ['awards', 'Award winners', 'The latest Booker, Pulitzer, Hugo, Nebula and Goodreads Choice winners'],
   ['thisyear', 'New this year', 'The year’s most popular new books and TIME’s must-reads'],
+  ['films', 'Books behind the films', 'Films and series, each with the book it came from'],
   ['sources', 'Your services', neutral('Audiobookshelf, phone, TorBox, Real-Debrid, Hardcover… (their order: Settings → Sources)')],
 ];
 // Offline (r/Audiohubapp, 1 Dec: "I'd rather see my local files on the home page"): your own
